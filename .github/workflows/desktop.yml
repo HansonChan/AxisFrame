@@ -70,10 +70,9 @@ jobs:
           test "$(lipo -archs "$executable")" = arm64
           test "$(readlink "$mountpoint/Applications")" = "/Applications"
           codesign --verify --deep --strict "$app"
+          node scripts/verify-embedded-templates.mjs "$executable" src-tauri/target/aarch64-apple-darwin/release/build
       - name: Verify and smoke-test Windows installer
         if: runner.os == 'Windows'
-        env:
-          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: --remote-debugging-port=9222
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -94,12 +93,12 @@ jobs:
               throw 'Installed executable is not x64 PE'
             }
           } finally { $bin.Dispose() }
+          node scripts/verify-embedded-templates.mjs $app 'src-tauri/target/x86_64-pc-windows-msvc/release/build'
+          if ($LASTEXITCODE -ne 0) { throw 'Installed template resource check failed' }
           $process = Start-Process -FilePath $app -PassThru
           try {
             Start-Sleep -Seconds 5
             if ($process.HasExited) { throw "App exited with $($process.ExitCode)" }
-            node scripts/smoke-desktop-templates.mjs
-            if ($LASTEXITCODE -ne 0) { throw 'Installed desktop template check failed' }
           } finally {
             if (!$process.HasExited) { Stop-Process -Id $process.Id }
           }
