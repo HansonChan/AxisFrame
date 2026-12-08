@@ -1,0 +1,4 @@
+interface:
+  display_name: "AxisFrame 光轴 DIY 设计师"
+  short_description: "生成可导入、支持镜像与螺纹脚轮装配的光轴 DIY 方案"
+  default_prompt: "使用 $axisframe-diy-designer，先确认载荷、尺寸、光轴、板材与外观，再按最新孔径上限、镜像端口、螺纹关系和实体间隙规则生成可直接导入 AxisFrame 的 DIY 项目。"

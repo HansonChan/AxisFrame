@@ -71,12 +71,36 @@ npm run preview
 
 生产文件会生成在 `dist/`，预览服务默认使用本机地址。若要部署到静态托管平台，发布 `dist/` 目录即可。
 
+## 用 Codex Skill 设计光轴结构
+
+仓库内的 [`axisframe-diy-designer`](skills/axisframe-diy-designer/SKILL.md) 可把尺寸和使用需求转成可在 AxisFrame 编辑的结构方案，适合光轴置物架、支架和推车等。它是 Codex 的设计工作流，不是网页里的自动生成按钮。
+
+1. 按上面的步骤克隆仓库并运行 `npm ci`，在 Codex 打开仓库根目录。本 Skill 的校验脚本需要 Node.js 22.18+ 和 Python 3.10+。
+2. 在 Codex 指向 `skills/axisframe-diy-designer/SKILL.md`，例如：
+
+   > 按 `skills/axisframe-diy-designer/SKILL.md` 设计一台 600 × 320 × 900 mm（宽 × 深 × 高）的双层落地置物架，每层约放 5 kg，想用木纹板。请推荐光轴直径并生成 AxisFrame 项目 JSON 和零件清单。
+
+3. 回答影响方案的问题，例如尺寸是外径还是净空、载荷、摆放方式、光轴直径、层板和表面处理。有已确认的项目时，可附上原项目 JSON 并说明要修改的位置。
+4. 在 AxisFrame 的 **创建 → 导入 JSON** 中选取生成的 `AxisFrame_*.json` 项目文件。配套设计说明包含零件清单、切料尺寸和装配顺序。`*.validation.json` 是工程校验输入，不能导入。
+
+若 Codex 已发现此 Skill，也可用 `$axisframe-diy-designer` 调用。执行校验时仍需打开 AxisFrame 仓库，因为脚本会直接加载当前项目格式和组件规则。
+
+开发者可在仓库根目录运行 Skill 的回归测试：
+
+```bash
+python3 -B -m unittest discover -s skills/axisframe-diy-designer/scripts -p test_validate_design.py
+node --test skills/axisframe-diy-designer/scripts/test_validate_project_import.mjs skills/axisframe-diy-designer/scripts/test_validate_project_clearances.mjs
+```
+
+校验覆盖组件匹配、支撑关系、项目格式和模型干涉，不代表实物承重认证。采购或加工前应核实零件额定载荷、供应尺寸和安装条件。
+
 ## 项目结构
 
 ```text
 AxisFrame/
 ├── src/             # 页面、3D 场景、编辑器和领域逻辑
 ├── public/assets/   # 网页运行时使用的模型、图片与预览资源
+├── skills/          # 光轴 DIY 设计 Skill、规则和校验脚本
 ├── index.html       # Web 入口
 ├── package.json     # 依赖与运行命令
 └── vite.config.ts   # Vite 开发服务器配置

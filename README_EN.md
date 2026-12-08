@@ -73,12 +73,36 @@ npm run preview
 
 The production bundle is generated in `dist/`. To deploy AxisFrame to a static hosting service, publish the contents of that directory.
 
+## Design with the Codex Skill
+
+The bundled [`axisframe-diy-designer`](skills/axisframe-diy-designer/SKILL.md) turns dimensions and practical requirements into an editable AxisFrame design for shaft-based shelves, stands, and carts. It runs in Codex, not as a generation button in the web editor.
+
+1. Clone the repository and run `npm ci` as above, then open the repository root in Codex. The skill's validation scripts require Node.js 22.18+ and Python 3.10+.
+2. Point Codex at `skills/axisframe-diy-designer/SKILL.md`, for example:
+
+   > Use `skills/axisframe-diy-designer/SKILL.md` to design a 600 × 320 × 900 mm (width × depth × height) two-tier floor shelf for about 5 kg per tier, with wood-grain panels. Recommend a shaft diameter and generate an AxisFrame project JSON and a bill of materials.
+
+3. Answer the questions that affect the design, such as outer limits versus usable clearance, load, placement, shaft diameter, panel material, and finish. To revise an existing project, attach its project JSON and specify what should change.
+4. In AxisFrame, select **Create → Import JSON** and choose the generated `AxisFrame_*.json` project file. The design notes include a bill of materials, cut lengths, and assembly order. A `*.validation.json` file is input to the engineering checks and cannot be imported.
+
+If Codex has already discovered the skill, invoke it with `$axisframe-diy-designer`. Keep the AxisFrame repository open when running the checks, since the scripts load the checked-out project schema and component rules.
+
+Developers can run the skill's regression tests from the repository root:
+
+```bash
+python3 -B -m unittest discover -s skills/axisframe-diy-designer/scripts -p test_validate_design.py
+node --test skills/axisframe-diy-designer/scripts/test_validate_project_import.mjs skills/axisframe-diy-designer/scripts/test_validate_project_clearances.mjs
+```
+
+The checks cover fit, support topology, project format, and modeled interference. They do not certify physical load capacity. Confirm part ratings, available stock, and installation conditions before purchasing or cutting material.
+
 ## Project Structure
 
 ```text
 AxisFrame/
 ├── src/             # Pages, 3D scenes, editor behavior, and domain logic
 ├── public/assets/   # Runtime models, images, and preview assets
+├── skills/          # Shaft DIY design skill, references, and validation scripts
 ├── index.html       # Web entry point
 ├── package.json     # Dependencies and runtime commands
 └── vite.config.ts   # Vite development server configuration
