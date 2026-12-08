@@ -40,6 +40,27 @@ AxisFrame is a constraint-driven 3D design tool for DIY makers and lightweight s
 
 AxisFrame is built with React 19, TypeScript, Three.js, React Three Fiber, Vite 7, and ExcelJS. It is a client-side web application and does not require a separate backend or database.
 
+## Desktop App (Tauri 2)
+
+Download the installer for your platform from [GitHub Releases](https://github.com/HansonChan/AxisFrame/releases):
+
+- macOS: Apple Silicon (M-series, macOS 12+), `*_aarch64.dmg`.
+- Windows: Windows 11 x64, `*_x64-setup.exe`. The installer includes the offline WebView2 runtime.
+
+Preview builds may lack production code signing or Apple notarization; check the release notes. The desktop app does not require a local server. It stores projects and settings separately from the browser app, and project JSON import/export can move projects between them. JSON, Excel, component-layout PNG, and GLB exports use the native save dialog. The Codex skill still runs inside Codex; its project JSON can also be imported into the desktop app.
+
+To build locally, install the [Tauri 2 platform prerequisites](https://v2.tauri.app/start/prerequisites/) and run the corresponding command on each platform:
+
+```bash
+npm ci
+# Apple Silicon Mac
+npm run tauri -- build --target aarch64-apple-darwin --bundles dmg -- --locked
+# Windows x64 (Visual Studio C++ Build Tools)
+npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
+```
+
+Installers are written to `src-tauri/target/<target>/release/bundle/`. Use `npm run tauri -- dev` to start desktop development (port 5173 must be available). The [desktop build workflow](.github/workflows/desktop.yml) produces installers on native macOS and Windows runners for verification before publishing a release.
+
 ## Requirements
 
 - Node.js `^20.19.0 || >=22.12.0`
@@ -101,6 +122,7 @@ The checks cover fit, support topology, project format, and modeled interference
 ```text
 AxisFrame/
 ├── src/             # Pages, 3D scenes, editor behavior, and domain logic
+├── src-tauri/       # Tauri 2 desktop window, export permissions, and packaging
 ├── public/assets/   # Runtime models, images, and preview assets
 ├── skills/          # Shaft DIY design skill, references, and validation scripts
 ├── index.html       # Web entry point

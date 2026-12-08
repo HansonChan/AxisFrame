@@ -4,6 +4,7 @@ import { buildComponentBoardGroups, type ComponentBoardGroup } from "../../domai
 import type { OrderDataInput, OrderPartKind } from "../../domain/bom/orderData";
 import { findDominantPreviewContentBounds } from "../../domain/graphics/previewContentBounds";
 import { createPreviewContourAlpha } from "../../domain/graphics/previewContour";
+import { saveExport } from "../../platform/saveExport";
 import type { Lang } from "../../shared/i18n/types";
 import { DialogFocusTrap } from "../../shared/ui/DialogFocusTrap";
 import "./component-board.css";
@@ -270,6 +271,7 @@ export function ComponentBoardDialog({ lang, input, onClose }: { lang: Lang; inp
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const groups = useMemo(() => buildComponentBoardGroups(input), [input]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -284,14 +286,15 @@ export function ComponentBoardDialog({ lang, input, onClose }: { lang: Lang; inp
   const download = () => {
     const canvas = canvasRef.current;
     if (!canvas || status !== "ready") return;
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `AxisFrame_${safeFilename(input.projectName)}_组件排布图.png`;
-      anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setSaveFailed(false);
+    canvas.toBlob(async (blob) => {
+      try {
+        if (!blob) throw new Error("LAYOUT_PNG_ENCODING_FAILED");
+        await saveExport(blob, `AxisFrame_${safeFilename(input.projectName)}_组件排布图.png`);
+      } catch (error) {
+        console.error("Layout PNG export failed", error);
+        setSaveFailed(true);
+      }
     }, "image/png");
   };
 
@@ -303,6 +306,7 @@ export function ComponentBoardDialog({ lang, input, onClose }: { lang: Lang; inp
           <div><span>{lang === "zh" ? "项目输出" : "PROJECT OUTPUT"}</span><h2 id="component-board-title">{lang === "zh" ? "组件排布图" : "COMPONENT LAYOUT"}</h2><p>{lang === "zh" ? "同规格自动编组，3:4 白底画布" : "AUTO-GROUPED SPECIFICATIONS ON A 3:4 WHITE CANVAS"}</p></div>
           <div className="component-board-actions"><button type="button" className="primary-button" disabled={status !== "ready" || groups.length === 0} onClick={download}><Download size={16} />{lang === "zh" ? "导出 PNG" : "EXPORT PNG"}</button><button type="button" aria-label={lang === "zh" ? "关闭组件排布图" : "CLOSE COMPONENT LAYOUT"} onClick={onClose}><X size={18} /></button></div>
         </header>
+        {saveFailed && <p role="alert">{lang === "zh" ? "PNG 保存失败，请重试。" : "COULD NOT SAVE PNG. TRY AGAIN."}</p>}
         <div className="component-board-stage" aria-busy={status === "loading"}>
           <canvas ref={canvasRef} width={BOARD_WIDTH} height={BOARD_HEIGHT} role="img" aria-label={`${input.projectName} ${lang === "zh" ? "组件排布图" : "component layout"}`} />
           {status === "loading" && <div className="component-board-state" role="status"><Grid3X3 size={26} /><strong>{lang === "zh" ? "正在整理组件" : "ARRANGING COMPONENTS"}</strong></div>}

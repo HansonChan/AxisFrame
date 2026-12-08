@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop-exports",
+  "description": "Allow the local editor to save exported files at paths picked in the native dialog.",
+  "windows": ["main"],
+  "permissions": ["dialog:allow-save", "fs:allow-write-file"]
+}

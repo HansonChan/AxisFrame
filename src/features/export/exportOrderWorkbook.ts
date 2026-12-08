@@ -106,18 +106,11 @@ export function createOrderWorkbook(input: OrderExportInput) {
 }
 
 export async function downloadOrderWorkbook(input: OrderExportInput) {
+  const { saveExport } = await import("../../platform/saveExport");
   const buffer = await createOrderWorkbook(input).xlsx.writeBuffer();
   const date = new Date();
   const stamp = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, "0")}${String(date.getDate()).padStart(2, "0")}`;
   const filename = `AxisFrame_${input.dimensions.width}x${input.dimensions.depth}x${input.dimensions.height}_${stamp}.xlsx`;
   const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return filename;
+  return saveExport(blob, filename);
 }

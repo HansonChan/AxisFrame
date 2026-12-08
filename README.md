@@ -38,6 +38,27 @@ AxisFrame 是一款面向 DIY 创客与轻量结构设计者的约束驱动 3D �
 
 React 19、TypeScript、Three.js、React Three Fiber、Vite 7 和 ExcelJS。应用为纯前端项目，不需要单独配置后端或数据库。
 
+## 桌面版（Tauri 2）
+
+从 [GitHub Releases](https://github.com/HansonChan/AxisFrame/releases) 下载对应安装包：
+
+- macOS：Apple Silicon（M 系列，macOS 12+），选择 `*_aarch64.dmg`。
+- Windows：Windows 11 x64，选择 `*_x64-setup.exe`。安装器已带 WebView2 离线运行时。
+
+预览版可能没有正式代码签名或 Apple 公证，请以对应 Release 的说明为准。桌面版无需启动本地服务，项目和设置与浏览器版分别保存；可通过导入、导出项目 JSON 迁移。JSON、Excel、组件排布图 PNG 和 GLB 通过系统保存对话框导出。Codex Skill 仍在 Codex 内运行，生成的项目 JSON 也可导入桌面版。
+
+自行构建时，先安装 [Tauri 2 的平台构建依赖](https://v2.tauri.app/start/prerequisites/)，然后在对应平台运行：
+
+```bash
+npm ci
+# Apple Silicon Mac
+npm run tauri -- build --target aarch64-apple-darwin --bundles dmg -- --locked
+# Windows x64（Visual Studio C++ 构建工具）
+npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
+```
+
+安装包在 `src-tauri/target/<target>/release/bundle/`；运行 `npm run tauri -- dev` 可独立启动桌面开发版（需先释放 5173 端口）。[桌面构建工作流](.github/workflows/desktop.yml) 分别在原生 macOS 和 Windows runner 产出安装包，验证后再发布到 Release。
+
 ## 安装与运行
 
 准备以下环境：
@@ -99,6 +120,7 @@ node --test skills/axisframe-diy-designer/scripts/test_validate_project_import.m
 ```text
 AxisFrame/
 ├── src/             # 页面、3D 场景、编辑器和领域逻辑
+├── src-tauri/       # Tauri 2 桌面窗口、导出权限和安装包配置
 ├── public/assets/   # 网页运行时使用的模型、图片与预览资源
 ├── skills/          # 光轴 DIY 设计 Skill、规则和校验脚本
 ├── index.html       # Web 入口

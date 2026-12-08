@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { stripModelContours } from "../../domain/graphics/modelContours";
+import { saveExport } from "../../platform/saveExport";
 
 export type ComponentGlbExportDescriptor = {
   model: string;
@@ -82,7 +83,7 @@ export function prepareComponentGlbScene(
 export async function exportComponentGlb(
   source: THREE.Object3D,
   descriptor: ComponentGlbExportDescriptor,
-): Promise<ComponentGlbExportResult> {
+): Promise<ComponentGlbExportResult | null> {
   const [{ GLTFExporter }] = await Promise.all([
     import("three/addons/exporters/GLTFExporter.js"),
   ]);
@@ -95,15 +96,9 @@ export async function exportComponentGlb(
   });
   if (!(payload instanceof ArrayBuffer)) throw new Error("COMPONENT_EXPORT_NOT_BINARY");
 
-  const filename = componentGlbFilename(descriptor.model);
-  const url = URL.createObjectURL(new Blob([payload], { type: "model/gltf-binary" }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.hidden = true;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
-  return { filename, byteLength: payload.byteLength };
+  const filename = await saveExport(
+    new Blob([payload], { type: "model/gltf-binary" }),
+    componentGlbFilename(descriptor.model),
+  );
+  return filename === null ? null : { filename, byteLength: payload.byteLength };
 }

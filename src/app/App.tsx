@@ -131,7 +131,8 @@ import { DialogFocusTrap } from "../shared/ui/DialogFocusTrap";
 import { attachImportedModelContours, BooleanPrimitiveContours, ModelContour } from "../features/modelRendering/ModelContour";
 import { AppNav, type AppPage } from "./AppNav";
 import { DevServerHealthNotice } from "./DevServerHealthNotice";
-import { createProjectBackup, downloadJsonFile, parseProjectImport, PROJECT_SCHEMA_VERSION } from "../domain/projects/projectSchema";
+import { createProjectBackup, parseProjectImport, PROJECT_SCHEMA_VERSION } from "../domain/projects/projectSchema";
+import { downloadJsonFile } from "../platform/saveExport";
 import {
   mergeDesignBounds,
   orientedBoxBounds,
@@ -3118,7 +3119,7 @@ function ComponentLibraryPage({ lang, theme, parts, onPartsChange, onBackToDesig
         })),
       });
       setGlbExportResult(result);
-      setGlbExportStatus("success");
+      setGlbExportStatus(result === null ? "idle" : "success");
     } catch (error) {
       console.error("Component GLB export failed", error);
       setGlbExportStatus("error");
@@ -8709,13 +8710,19 @@ export function App() {
     }
   };
 
-  const exportProjectBackup = () => {
+  const exportProjectBackup = async () => {
     const date = new Date().toISOString().slice(0, 10).replaceAll("-", "");
-    downloadJsonFile(`AxisFrame_projects_${date}.json`, createProjectBackup(savedProjects));
-    setTemplateNotice(lang === "zh" ? "项目 JSON 备份已导出" : "PROJECT BACKUP EXPORTED");
+    try {
+      if (await downloadJsonFile(`AxisFrame_projects_${date}.json`, createProjectBackup(savedProjects))) {
+        setTemplateNotice(lang === "zh" ? "项目 JSON 备份已导出" : "PROJECT BACKUP EXPORTED");
+      }
+    } catch (error) {
+      console.error("Project backup export failed", error);
+      setTemplateNotice(lang === "zh" ? "项目 JSON 备份导出失败" : "COULD NOT EXPORT PROJECT BACKUP");
+    }
   };
 
-  const exportCurrentProjectJson = useCallback(() => {
+  const exportCurrentProjectJson = useCallback(async () => {
     const now = new Date();
     const timestamp = now.toISOString();
     const existing = savedProjects.find((project) => project.id === currentProjectId);
@@ -8732,8 +8739,14 @@ export function App() {
       .replace(/\s+/g, "_")
       .slice(0, 60) || "project";
     const date = timestamp.slice(0, 10).replaceAll("-", "");
-    downloadJsonFile(`AxisFrame_${safeProjectName}_${date}.json`, createProjectBackup([project], now));
-    setTemplateNotice(lang === "zh" ? "当前项目 JSON 已导出" : "CURRENT PROJECT JSON EXPORTED");
+    try {
+      if (await downloadJsonFile(`AxisFrame_${safeProjectName}_${date}.json`, createProjectBackup([project], now))) {
+        setTemplateNotice(lang === "zh" ? "当前项目 JSON 已导出" : "CURRENT PROJECT JSON EXPORTED");
+      }
+    } catch (error) {
+      console.error("Project JSON export failed", error);
+      setTemplateNotice(lang === "zh" ? "当前项目 JSON 导出失败" : "COULD NOT EXPORT CURRENT PROJECT JSON");
+    }
   }, [captureSnapshot, currentProjectId, currentProjectName, lang, savedProjects]);
 
   const importProjectBackup = async (file: File) => {
@@ -10621,10 +10634,13 @@ export function App() {
     try {
       const { downloadOrderWorkbook } = await import("../features/export/downloadOrderWorkbookInWorker");
       await downloadOrderWorkbook(orderInput);
+    } catch (error) {
+      console.error("Order workbook export failed", error);
+      setClipboardNotice(lang === "zh" ? "Excel 导出失败" : "COULD NOT EXPORT EXCEL");
     } finally {
       setExporting(false);
     }
-  }, [exporting, orderInput]);
+  }, [exporting, lang, orderInput]);
 
   useEffect(
     () => () => {

@@ -1,0 +1,98 @@
+name: Desktop packages (Tauri 2)
+
+on:
+  push:
+    branches: [main, codex/tauri-desktop]
+    paths:
+      - ".github/workflows/desktop.yml"
+      - "index.html"
+      - "package*.json"
+      - "public/**"
+      - "src/**"
+      - "src-tauri/**"
+      - "tsconfig*.json"
+      - "vite.config.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macOS Apple Silicon
+            os: macos-15
+            target: aarch64-apple-darwin
+            bundle: dmg
+            asset: "dmg/*.dmg"
+          - label: Windows x64
+            os: windows-2025
+            target: x86_64-pc-windows-msvc
+            bundle: nsis
+            asset: "nsis/*-setup.exe"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: npm ci
+      - name: Regression tests
+        if: runner.os == 'macOS'
+        run: |
+          python3 -B -m unittest discover -s skills/axisframe-diy-designer/scripts -p test_validate_design.py
+          node --test src/platform/saveExport.test.mjs skills/axisframe-diy-designer/scripts/test_validate_project_import.mjs skills/axisframe-diy-designer/scripts/test_validate_project_clearances.mjs
+      - name: Build installer
+        run: npm run tauri -- build --target ${{ matrix.target }} --bundles ${{ matrix.bundle }} -- --locked
+      - name: Verify macOS disk image and executable
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle=src-tauri/target/aarch64-apple-darwin/release/bundle
+          hdiutil verify "$bundle"/dmg/*.dmg
+          executable="$bundle/macos/AxisFrame.app/Contents/MacOS/axisframe"
+          test "$(lipo -archs "$executable")" = arm64
+          codesign --verify --deep --strict "$bundle/macos/AxisFrame.app"
+      - name: Verify and smoke-test Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bundle = 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle'
+          $installer = Get-ChildItem "$bundle/nsis/*-setup.exe"
+          if (@($installer).Count -ne 1) { throw 'Expected one NSIS installer' }
+          Get-AuthenticodeSignature $installer.FullName | Select-Object Status
+          $installDir = Join-Path $env:RUNNER_TEMP 'axisframe-smoke'
+          $setup = Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=$installDir") -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }
+          $app = Join-Path $installDir 'axisframe.exe'
+          $bin = [System.IO.File]::OpenRead($app)
+          try {
+            $reader = [System.IO.BinaryReader]::new($bin)
+            $bin.Position = 0x3c
+            $bin.Position = $reader.ReadInt32()
+            if ($reader.ReadUInt32() -ne 0x4550 -or $reader.ReadUInt16() -ne 0x8664) {
+              throw 'Installed executable is not x64 PE'
+            }
+          } finally { $bin.Dispose() }
+          $process = Start-Process -FilePath $app -PassThru
+          try {
+            Start-Sleep -Seconds 5
+            if ($process.HasExited) { throw "App exited with $($process.ExitCode)" }
+          } finally {
+            if (!$process.HasExited) { Stop-Process -Id $process.Id }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: axisframe-${{ matrix.target }}
+          path: src-tauri/target/${{ matrix.target }}/release/bundle/${{ matrix.asset }}
+          if-no-files-found: error

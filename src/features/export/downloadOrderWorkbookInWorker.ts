@@ -1,4 +1,5 @@
 import type { OrderExportInput } from "./exportOrderWorkbook";
+import { saveExport } from "../../platform/saveExport";
 
 function workbookFilename(input: OrderExportInput) {
   const date = new Date();
@@ -28,13 +29,5 @@ export async function downloadOrderWorkbook(input: OrderExportInput) {
   });
   const filename = workbookFilename(input);
   const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
-  return filename;
+  return saveExport(blob, filename);
 }
