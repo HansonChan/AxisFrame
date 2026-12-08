@@ -49,6 +49,8 @@ Download the installer for your platform from [GitHub Releases](https://github.c
 
 Preview builds may lack production code signing or Apple notarization; check the release notes. The desktop app does not require a local server. It stores projects and settings separately from the browser app, and project JSON import/export can move projects between them. JSON, Excel, component-layout PNG, and GLB exports use the native save dialog. The Codex skill still runs inside Codex; its project JSON can also be imported into the desktop app.
 
+Starting in 0.1.1, open **Create** to use four built-in templates offline: Single-tier shelf, Two-tier shelf, Pegboard stand, and Display shelf. The template JSON ships with the app and does not need to be imported. Existing personal templates remain stored separately.
+
 To build locally, install the [Tauri 2 platform prerequisites](https://v2.tauri.app/start/prerequisites/) and run the corresponding command on each platform:
 
 ```bash

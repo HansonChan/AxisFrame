@@ -47,6 +47,8 @@ React 19、TypeScript、Three.js、React Three Fiber、Vite 7 和 ExcelJS。应�
 
 预览版可能没有正式代码签名或 Apple 公证，请以对应 Release 的说明为准。桌面版无需启动本地服务，项目和设置与浏览器版分别保存；可通过导入、导出项目 JSON 迁移。JSON、Excel、组件排布图 PNG 和 GLB 通过系统保存对话框导出。Codex Skill 仍在 Codex 内运行，生成的项目 JSON 也可导入桌面版。
 
+从 0.1.1 起，打开 **创建** 即可离线使用四个内置结构模板：单层置物架、双层置物架、洞洞板支架、手办架。模板 JSON 随程序打包，不必手动导入；已有的本地模板仍单独保存。
+
 自行构建时，先安装 [Tauri 2 的平台构建依赖](https://v2.tauri.app/start/prerequisites/)，然后在对应平台运行：
 
 ```bash

@@ -119,7 +119,8 @@ import {
   writeSavedProjects,
   writeSavedTemplates,
 } from "../features/projects/projectRepository";
-import { savedTemplateDefinition } from "../features/projects/projectTemplates";
+import { builtInTemplateDefinitions, savedTemplateDefinition } from "../features/projects/projectTemplates";
+import templateBackupUrl from "../../sample/projects/AxisFrame_projects_20260724.json?url&no-inline";
 import { upsertAutosavedProject } from "../features/projects/projectAutosave";
 import type {
   ProjectTemplate,
@@ -131,7 +132,7 @@ import { DialogFocusTrap } from "../shared/ui/DialogFocusTrap";
 import { attachImportedModelContours, BooleanPrimitiveContours, ModelContour } from "../features/modelRendering/ModelContour";
 import { AppNav, type AppPage } from "./AppNav";
 import { DevServerHealthNotice } from "./DevServerHealthNotice";
-import { createProjectBackup, parseProjectImport, PROJECT_SCHEMA_VERSION } from "../domain/projects/projectSchema";
+import { createProjectBackup, parseProjectBackup, parseProjectImport, PROJECT_SCHEMA_VERSION } from "../domain/projects/projectSchema";
 import { downloadJsonFile } from "../platform/saveExport";
 import {
   mergeDesignBounds,
@@ -8338,14 +8339,16 @@ export function App() {
   const [partPickerOpen, setPartPickerOpen] = useState(false);
   const [partPickerPlacement, setPartPickerPlacement] = useState<SmartPlacement | null>(null);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [packagedTemplates, setPackagedTemplates] = useState<RackTemplateDefinition[]>([]);
+  const [packagedTemplateStatus, setPackagedTemplateStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [partClipboard, setPartClipboard] = useState<PartClipboardItem[]>([]);
   const [clipboardNotice, setClipboardNotice] = useState("");
   const [templateNotice, setTemplateNotice] = useState("");
   const [alignmentNotice, setAlignmentNotice] = useState("");
   const clipboardPasteCount = useRef(0);
   const availableTemplates = useMemo(
-    () => [...savedTemplates.map((template) => savedTemplateDefinition(template, allPartIds.length)), ...rackTemplates],
-    [savedTemplates],
+    () => [...savedTemplates.map((template) => savedTemplateDefinition(template, allPartIds.length)), ...rackTemplates, ...packagedTemplates],
+    [packagedTemplates, savedTemplates],
   );
   const [focusRequest, setFocusRequest] = useState(0);
   const [exporting, setExporting] = useState(false);
@@ -8694,9 +8697,25 @@ export function App() {
     setActivePage("design");
   };
 
+  const loadPackagedTemplates = async () => {
+    if (packagedTemplateStatus === "loading" || packagedTemplateStatus === "ready") return;
+    setPackagedTemplateStatus("loading");
+    try {
+      const response = await fetch(templateBackupUrl);
+      if (!response.ok) throw new Error(`Built-in templates returned HTTP ${response.status}`);
+      const backup = parseProjectBackup(await response.text(), isSavedProject);
+      setPackagedTemplates(builtInTemplateDefinitions(backup.projects));
+      setPackagedTemplateStatus("ready");
+    } catch (error) {
+      console.error("Built-in templates failed to load", error);
+      setPackagedTemplateStatus("error");
+    }
+  };
+
   const openTemplateCreator = () => {
     setActivePage("design");
     setTemplatePickerOpen(true);
+    void loadPackagedTemplates();
   };
 
   const deleteSavedProject = (projectId: string) => {
@@ -10958,6 +10977,8 @@ export function App() {
       {templatePickerOpen && (
         <TemplatePickerDialog
           templates={availableTemplates}
+          builtInStatus={packagedTemplateStatus}
+          onRetryBuiltIn={loadPackagedTemplates}
           builtInPartCount={allPartIds.length}
           lang={lang}
           onClose={() => setTemplatePickerOpen(false)}

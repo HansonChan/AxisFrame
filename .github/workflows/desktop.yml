@@ -8,6 +8,8 @@ on:
       - "index.html"
       - "package*.json"
       - "public/**"
+      - "sample/projects/**"
+      - "scripts/**"
       - "src/**"
       - "src-tauri/**"
       - "tsconfig*.json"
@@ -49,7 +51,7 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           python3 -B -m unittest discover -s skills/axisframe-diy-designer/scripts -p test_validate_design.py
-          node --test src/platform/saveExport.test.mjs skills/axisframe-diy-designer/scripts/test_validate_project_import.mjs skills/axisframe-diy-designer/scripts/test_validate_project_clearances.mjs
+          node --test src/features/projects/projectTemplates.test.mjs src/platform/saveExport.test.mjs skills/axisframe-diy-designer/scripts/test_validate_project_import.mjs skills/axisframe-diy-designer/scripts/test_validate_project_clearances.mjs
       - name: Build installer
         run: npm run tauri -- build --target ${{ matrix.target }} --bundles ${{ matrix.bundle }} -- --locked
       - name: Verify macOS disk image and executable
@@ -70,6 +72,8 @@ jobs:
           codesign --verify --deep --strict "$app"
       - name: Verify and smoke-test Windows installer
         if: runner.os == 'Windows'
+        env:
+          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: --remote-debugging-port=9222
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -94,6 +98,8 @@ jobs:
           try {
             Start-Sleep -Seconds 5
             if ($process.HasExited) { throw "App exited with $($process.ExitCode)" }
+            node scripts/smoke-desktop-templates.mjs
+            if ($LASTEXITCODE -ne 0) { throw 'Installed desktop template check failed' }
           } finally {
             if (!$process.HasExited) { Stop-Process -Id $process.Id }
           }

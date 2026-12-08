@@ -15,6 +15,8 @@ function templatePreviewImage<TSnapshot>(template: ProjectTemplate<TSnapshot>) {
 
 export function TemplatePickerDialog<TSnapshot extends SnapshotPartShape>({
   templates,
+  builtInStatus,
+  onRetryBuiltIn,
   builtInPartCount,
   lang,
   onClose,
@@ -23,6 +25,8 @@ export function TemplatePickerDialog<TSnapshot extends SnapshotPartShape>({
   onImportProject,
 }: {
   templates: ProjectTemplate<TSnapshot>[];
+  builtInStatus: "idle" | "loading" | "ready" | "error";
+  onRetryBuiltIn: () => void;
   builtInPartCount: number;
   lang: Lang;
   onClose: () => void;
@@ -83,6 +87,13 @@ export function TemplatePickerDialog<TSnapshot extends SnapshotPartShape>({
               : ""}
           </p>
         </div>
+        {builtInStatus === "loading" && <p role="status">{isZh ? "正在读取内置模板…" : "LOADING BUILT-IN TEMPLATES…"}</p>}
+        {builtInStatus === "error" && (
+          <p role="alert">
+            {isZh ? "无法读取内置模板。" : "COULD NOT LOAD BUILT-IN TEMPLATES."}{" "}
+            <button className="secondary-button" type="button" onClick={onRetryBuiltIn}>{isZh ? "重试" : "RETRY"}</button>
+          </p>
+        )}
         <div className="template-picker-list">
           {templates.map((template, index) => {
             const partCount = template.snapshot
