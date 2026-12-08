@@ -1,0 +1,55 @@
+name: Stage verified Windows preview installer
+
+on:
+  push:
+    branches: [codex/tauri-release-staging]
+    paths: [".github/workflows/stage-desktop-preview.yml"]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  stage:
+    if: github.repository == 'HansonChan/AxisFrame'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      RELEASE_TAG: v0.1.0-desktop.1
+      SOURCE_COMMIT: 207ee0c4099cf64d2a75c6fffc4a4fbac5f0629a
+      MAC_SHA: 74d3fd6385521d78b2eba4924e58f43b57f16dc9276bb460b1414e78e9e9e312
+    steps:
+      - name: Confirm artifact and draft provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/jobs/147361834133" --jq '.conclusion')" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16155314004" --jq '.digest')" = 'sha256:d0ccad931c20bf157026f40b1889094ddc8a7a34eb0ff46cad7f4949a6023665'
+          draft=$(gh api "repos/$GITHUB_REPOSITORY/releases" | jq -ce --arg tag "$RELEASE_TAG" '.[] | select(.tag_name == $tag)')
+          jq -e --arg target "$SOURCE_COMMIT" --arg digest "sha256:$MAC_SHA" '
+            .draft and .prerelease and .target_commitish == $target
+            and (.assets | length) == 1
+            and ([.assets[] | select(.name == "AxisFrame_0.1.0_aarch64.dmg" and .digest == $digest and .state == "uploaded")] | length) == 1
+          ' <<< "$draft" >/dev/null
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: "48032796817"
+          artifact-ids: "16155314004"
+          path: assets
+          digest-mismatch: error
+      - name: Stage installer and checksums without publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd assets
+          installer=AxisFrame_0.1.0_x64-setup.exe
+          test "$(head -c 2 "$installer")" = MZ
+          test "$(stat -c %s "$installer")" -gt 100000000
+          {
+            printf '%s  %s\n' "$MAC_SHA" AxisFrame_0.1.0_aarch64.dmg
+            sha256sum "$installer"
+          } | tee SHA256SUMS.txt
+          gh release upload "$RELEASE_TAG" "$installer" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
