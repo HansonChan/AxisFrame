@@ -57,11 +57,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bundle=src-tauri/target/aarch64-apple-darwin/release/bundle
-          hdiutil verify "$bundle"/dmg/*.dmg
-          executable="$bundle/macos/AxisFrame.app/Contents/MacOS/axisframe"
+          images=(src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg)
+          test "${#images[@]}" -eq 1
+          hdiutil verify "${images[0]}"
+          mountpoint=$(mktemp -d "${RUNNER_TEMP}/axisframe-dmg.XXXXXX")
+          hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$mountpoint" "${images[0]}"
+          trap 'hdiutil detach "$mountpoint"' EXIT
+          app="$mountpoint/AxisFrame.app"
+          executable="$app/Contents/MacOS/axisframe"
           test "$(lipo -archs "$executable")" = arm64
-          codesign --verify --deep --strict "$bundle/macos/AxisFrame.app"
+          test "$(readlink "$mountpoint/Applications")" = "/Applications"
+          codesign --verify --deep --strict "$app"
       - name: Verify and smoke-test Windows installer
         if: runner.os == 'Windows'
         shell: pwsh
