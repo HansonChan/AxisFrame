@@ -16,9 +16,9 @@ jobs:
     timeout-minutes: 15
     env:
       RELEASE_TAG: v0.1.1-desktop.1
-      SOURCE_COMMIT: 79b4ac5837126243b370964705dffa58009ab43c
-      WINDOWS_RUN: "48038855562"
-      WINDOWS_JOB: "147382565070"
+      SOURCE_COMMIT: 0fe75c5f54c2abc033f6c284d4fc7d719b16a095
+      WINDOWS_RUN: "48040520290"
+      WINDOWS_JOB: "147388323277"
       MAC_SHA: 61a3f1f6f048eb688207e55b65623b25f2979f0214a83c172091b05205236b48
       TEMPLATE_SHA: 8432a89f56d4710eafe4e5287fe8cef169df4ae41b8aaa62547ea98efcc95596
     steps:
@@ -37,7 +37,7 @@ jobs:
             and ([.assets[] | select(.name == "AxisFrame_0.1.1_aarch64.dmg" and .digest == $mac and .state == "uploaded")] | length) == 1
             and ([.assets[] | select(.name == "AxisFrame_builtin_templates.json" and .digest == $template and .state == "uploaded")] | length) == 1
           ' <<< "$draft" >/dev/null
-          echo "Waiting for the installed Windows template smoke test"
+          echo "Waiting for the installed Windows resource and launch smoke test"
           for i in {1..40}; do
             job=$(gh api "$api/jobs/$WINDOWS_JOB")
             if jq -e '.status == "completed"' <<< "$job" >/dev/null; then break; fi
