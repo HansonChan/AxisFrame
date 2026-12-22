@@ -58,3 +58,7 @@ bindGroup('.tabs button', async button => {
   shot.replaceChildren(image);
   document.querySelector('#detail').textContent = captions[name];
 });
+
+document.querySelector('a[href="#signing"]').addEventListener('click', () => {
+  document.querySelector('#signing').open = true;
+});

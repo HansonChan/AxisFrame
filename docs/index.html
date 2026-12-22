@@ -34,7 +34,7 @@
 </div>
 <div class="alternatives"><a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-macOS-arm64.pkg">Mac 安装包 · PKG ↓</a>
 <a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-Windows-x64-Portable.zip">Windows 便携版 · ZIP ↓</a></div>
-<div class="note"><a href="license.html">MIT 开源协议</a> · 本地运行 <b> / </b><a href="#guide">安装前请看签名说明</a></div>
+<div class="note"><a href="license.html">MIT 开源协议</a> · 本地运行 <b> / </b><a href="#signing">签名与首次打开</a></div>
 </div>
 <figure class="model">
 <svg viewBox="0 0 590 506" role="img" aria-labelledby="model-title">
@@ -125,7 +125,14 @@
 </div></section>
 <section id="guide" class="wrap guide"><h2>安装指南</h2><div>
 <details open><summary>如何安装桌面版？</summary><p>先保存工程并退出旧版。</p><p><b>Mac（Apple M 芯片）</b> 打开 DMG，将 AxisFrame 2.0 拖到 Applications 文件夹。也可以下载 PKG，按向导安装。两种方式任选一种。</p><p><b>Windows x64</b> 打开 EXE，按向导安装后从开始菜单启动。</p><p><b>Windows 便携版</b> 将 ZIP 完整解压到可写文件夹，双击 AxisFrame.exe。工程默认保存在 Data/Projects。设置、模板和自动保存都在 Data 中。换电脑前退出程序并复制整个文件夹。升级前备份 Data，另存到其他位置的文件需单独复制。</p></details>
-<details open><summary>为什么会提示来源未知？</summary><p>Mac 应用使用临时签名，DMG 和 PKG 未经 Developer ID 签名和公证。Windows 安装包和便携版均未做 Authenticode 签名。请从<a href="https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.16">官方发布页</a>下载，并与 <a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/SHA256SUMS.txt">SHA-256 校验值</a>核对。来源不确定时请停止安装。</p></details>
+<details id="signing" open>
+<summary>签名与首次打开</summary>
+<p><strong>Mac</strong>　应用采用临时签名（ad hoc），无法验证开发者身份。DMG 和 PKG 均未签名，未经过 Apple 公证。如果只提示无法验证开发者，请先核对文件。确认信任后，可按 <a href="https://support.apple.com/zh-cn/102445">Apple 官方指引</a>在「系统设置 → 隐私与安全性」中找到 AxisFrame，选择「仍要打开」。</p>
+<p><strong>Windows</strong>　安装程序和便携版中的可执行文件 均未签名，系统可能显示“未知发布者”或 <a href="https://learn.microsoft.com/zh-cn/windows/apps/package-and-deploy/smartscreen-reputation">SmartScreen 提醒</a>。请先核对下载来源和文件，无需关闭系统防护。</p>
+<p><strong>如何核对文件？</strong>　从<a href="https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.16">官方发布页</a>下载，在文件所在文件夹打开终端或 PowerShell。把下方的“文件名”换成实际下载的文件名，包含扩展名。</p>
+<p>Mac　<code>shasum -a 256 "文件名"</code><br>Windows　<code>Get-FileHash -LiteralPath "文件名" -Algorithm SHA256</code></p>
+<p>将结果与 <a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/SHA256SUMS.txt">SHA256SUMS.txt</a> 中同名文件的校验值对比，核对全部 64 个字符，忽略字母大小写。校验值一致只说明文件与发布版本相符。来源不明、校验不符或系统报告恶意软件时，请停止安装。</p>
+</details>
 <details><summary>原来的工程还能打开吗？</summary><p>保留原来的 JSON 备份，在桌面版里点「打开」，选择备份并导入所需工程。检查连接和尺寸，再另存为 .axisframe 文件。</p></details>
 <details><summary>导出的图纸能直接加工吗？</summary><p>Excel 包含采购汇总、零件明细、孔位和板材尺寸图。加工前请核对模型缩放、孔心位置、孔径和加工余量。</p></details>
 </div></section>

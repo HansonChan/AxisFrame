@@ -16,7 +16,16 @@ On a Mac, open the DMG and drag AxisFrame 2.0 into Applications, or run the PKG 
 
 For Windows Portable, extract the ZIP to a writable folder. Projects default to `Data/Projects`. Settings, templates and drafts stay under `Data`. Quit and copy the entire folder when moving to another PC. Back up Data before upgrades. Copy files saved elsewhere separately.
 
-[Check SHA-256](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/SHA256SUMS.txt). The Mac app is ad hoc signed. Neither the DMG nor the PKG has a Developer ID signature or notarization. The Windows installer and portable app have no Authenticode signature. Your system may warn about an unknown publisher. Verify the source and checksums first. Save your work and quit the app before updating.
+Save and quit before updating.
+
+### Signing and first launch
+
+- **Mac** uses an ad hoc signature for the app. It does not verify the developer’s identity. The DMG and PKG are unsigned and have not been notarized by Apple.
+- **Windows** Setup and AxisFrame.exe in the portable ZIP are unsigned. You may see “Unknown publisher” or a SmartScreen warning.
+
+Compare the downloaded file against [SHA256SUMS.txt](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/SHA256SUMS.txt). A match confirms that the file matches the release. Stop if the source is uncertain, the hash differs or the system reports malware.
+
+In the download folder, replace `filename` with the full file name and run `shasum -a 256 "filename"` in Terminal on Mac or `Get-FileHash -LiteralPath "filename" -Algorithm SHA256` in PowerShell on Windows. See [Apple’s guidance](https://support.apple.com/en-us/102445) and [Microsoft SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
 
 [![AxisFrame 2.0](docs/studio.webp)](https://hansonchan.github.io/AxisFrame/#preview)
 

@@ -117,3 +117,6 @@ footer strong{width:100%}
 .license a{color:var(--accent);border-bottom:1px solid}
 .license pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:clamp(16px,3vw,32px);margin:28px 0;background:#fff;border:1px solid var(--line);border-radius:14px;font:14px/1.65 ui-monospace,monospace}
 @media(max-width:580px){.license pre{white-space:pre-line;font-size:13px}nav .github:last-child{display:inline-flex}footer .wrap{display:grid;grid-template-columns:1fr 1fr}footer strong{grid-column:1/-1}}
+
+#signing{scroll-margin-top:16px}
+#signing code{font-size:.9em;overflow-wrap:anywhere;background:#efeee8;padding:3px 5px;border-radius:4px}
