@@ -10,10 +10,13 @@ Design shelving with shafts, connectors and panels. Assemble the model, adjust d
 | --- | --- | --- |
 | macOS · Apple M-series | [Download DMG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-macOS-arm64.dmg) · [Download PKG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-macOS-arm64.pkg) | Applications → AxisFrame 2.0 |
 | Windows · x64 | [Download EXE](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-Windows-x64-Setup.exe) | Current user’s Start menu |
+| Windows · x64 Portable | [Download ZIP](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-Windows-x64-Portable.zip) | Extract the entire folder and run AxisFrame.exe |
 
 On a Mac, open the DMG and drag AxisFrame 2.0 into Applications, or run the PKG installer. Choose one method.
 
-[Check SHA-256](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/SHA256SUMS.txt). The Mac app is ad hoc signed. Neither the DMG nor the PKG has a Developer ID signature or notarization. The Windows installer has no Authenticode signature. Your system may warn about an unknown publisher. Verify the source and checksums first. Save your work and quit the app before updating.
+For Windows Portable, extract the ZIP to a writable folder. Projects default to `Data/Projects`. Settings, templates and drafts stay under `Data`. Quit and copy the entire folder when moving to another PC. Back up Data before upgrades. Copy files saved elsewhere separately.
+
+[Check SHA-256](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/SHA256SUMS.txt). The Mac app is ad hoc signed. Neither the DMG nor the PKG has a Developer ID signature or notarization. The Windows installer and portable app have no Authenticode signature. Your system may warn about an unknown publisher. Verify the source and checksums first. Save your work and quit the app before updating.
 
 [![AxisFrame 2.0](docs/studio.webp)](https://hansonchan.github.io/AxisFrame/#preview)
 

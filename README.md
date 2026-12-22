@@ -10,10 +10,13 @@
 | --- | --- | --- |
 | macOS · Apple M 芯片 | [下载 DMG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-macOS-arm64.dmg) · [下载 PKG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-macOS-arm64.pkg) | 应用程序 → AxisFrame 2.0 |
 | Windows · x64 | [下载 EXE](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-Windows-x64-Setup.exe) | 当前用户的开始菜单 |
+| Windows · x64 便携版 | [下载 ZIP](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-Windows-x64-Portable.zip) | 完整解压后运行 AxisFrame.exe |
 
 Mac 上打开 DMG，将 AxisFrame 2.0 拖到 Applications 文件夹，或使用 PKG 按向导安装。两种方式任选一种。
 
-[核对 SHA-256](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/SHA256SUMS.txt)。Mac 应用仅作本机临时签名，DMG 和 PKG 未做 Developer ID 签名或公证。Windows 安装包未作 Authenticode 签名。系统可能提示来源未知，请先核实来源和校验值。升级前请保存工程并退出应用。
+Windows 便携版请解压到可写文件夹。工程默认保存在 `Data/Projects`，设置、模板和自动保存也在 `Data` 里。换电脑前请退出软件并复制整个文件夹，升级前备份 Data。另存到外部的文件要单独复制。
+
+[核对 SHA-256](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/SHA256SUMS.txt)。Mac 应用仅作本机临时签名，DMG 和 PKG 未做 Developer ID 签名或公证。Windows 安装包和便携版均未作 Authenticode 签名。系统可能提示来源未知，请先核实来源和校验值。升级前请保存工程并退出应用。
 
 [![AxisFrame 2.0](docs/studio.webp)](https://hansonchan.github.io/AxisFrame/#preview)
 
