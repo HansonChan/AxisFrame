@@ -9,15 +9,18 @@ New-Item -Force -ItemType Directory -Path target | Out-Null
 '1 ICON "assets\\AxisFrame.ico"' | Set-Content target\icon.rc -Encoding ascii
 & $rc.FullName /fo target\icon.res target\icon.rc
 if ($LASTEXITCODE) { throw 'Icon compilation failed' }
+# Apply the same C runtime to native dependencies and the executable.
+$target = 'x86_64-pc-windows-msvc'
+$env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'
 if ($Portable) {
-    cargo rustc --features portable --release --locked --bin axisframe-studio -- -C target-feature=+crt-static -C "link-arg=$PWD\target\icon.res"
+    cargo rustc --target $target --features portable --release --locked --bin axisframe-studio -- -C "link-arg=$PWD\target\icon.res"
     if ($LASTEXITCODE) { throw 'Portable build failed' }
     New-Item -Force -ItemType Directory -Path dist | Out-Null
     $stage = Join-Path $env:TEMP ([Guid]::NewGuid().ToString())
     $root = Join-Path $stage 'AxisFrame Portable'
     New-Item -ItemType Directory -Path $root -Force | Out-Null
     try {
-        Copy-Item target\release\axisframe-studio.exe "$root\AxisFrame.exe"
+        Copy-Item "target\$target\release\axisframe-studio.exe" "$root\AxisFrame.exe"
         Copy-Item LICENSE,assets\fonts\SourceHanSans-LICENSE.txt -Destination $root
         Copy-Item scripts\portable.txt "$root\README.txt"
         Compress-Archive -LiteralPath $root -DestinationPath "dist\AxisFrame-$version-Windows-x64-Portable.zip" -Force
@@ -26,7 +29,7 @@ if ($Portable) {
     }
     return
 }
-cargo rustc --locked --release --bin axisframe-studio -- -C "link-arg=$PWD\target\icon.res"
+cargo rustc --target $target --locked --release --bin axisframe-studio -- -C "link-arg=$PWD\target\icon.res"
 if ($LASTEXITCODE) { throw 'Build failed' }
 & $iscc "/DVersion=$version" scripts\windows.iss
 if ($LASTEXITCODE) { throw 'Installer build failed' }

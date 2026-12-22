@@ -17,7 +17,7 @@ SolidCompression=yes
 WizardStyle=modern
 DisableProgramGroupPage=yes
 [Files]
-Source: "..\target\release\axisframe-studio.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\target\x86_64-pc-windows-msvc\release\axisframe-studio.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"
 Source: "..\assets\fonts\SourceHanSans-LICENSE.txt"; DestDir: "{app}"
 [Icons]

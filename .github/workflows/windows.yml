@@ -17,7 +17,8 @@ jobs:
             ~\.cargo\registry
             ~\.cargo\git
             target\release
-          key: win-x64-v1-${{ hashFiles('Cargo.lock') }}
+            target\x86_64-pc-windows-msvc\release
+          key: win-x64-static-v2-${{ hashFiles('Cargo.lock') }}
           save-always: true
       - name: Build and check extracted portable application
         run: |
@@ -31,7 +32,7 @@ jobs:
             $p = Start-Process "$folder\AxisFrame.exe" -WorkingDirectory $tmp -ArgumentList '--check-portable' -Wait -PassThru
             if ($p.ExitCode -ne 0 -or !(Test-Path "$folder\Data\Projects") -or (Test-Path "$env:LOCALAPPDATA\AxisFrame 2.0")) { throw "Unexpected storage location or startup failure $($p.ExitCode)" }
           }
-          cargo test --features portable --release --locked --bin axisframe-studio -- portable_move
+          cargo test --target x86_64-pc-windows-msvc --features portable --release --locked --bin axisframe-studio -- portable_move
       - uses: actions/upload-artifact@v4
         with:
           name: AxisFrame-Portable-x64
@@ -45,7 +46,7 @@ jobs:
           $path = Join-Path $env:RUNNER_TEMP AxisFrameTest
           $p = Start-Process $exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$path" -PassThru -Wait
           if ($p.ExitCode) { throw "Install failed $($p.ExitCode)" }
-          if ((Get-FileHash "$path\axisframe-studio.exe").Hash -ne (Get-FileHash target\release\axisframe-studio.exe).Hash) { throw 'Unexpected payload' }
+          if ((Get-FileHash "$path\axisframe-studio.exe").Hash -ne (Get-FileHash target\x86_64-pc-windows-msvc\release\axisframe-studio.exe).Hash) { throw 'Unexpected payload' }
           $p = Start-Process "$path\unins000.exe" -ArgumentList '/VERYSILENT','/NORESTART' -PassThru -Wait
           if ($p.ExitCode -or (Test-Path "$path\axisframe-studio.exe")) { throw 'Removal failed' }
       - uses: actions/upload-artifact@v4
@@ -54,4 +55,6 @@ jobs:
           path: dist/*-Setup.exe
           if-no-files-found: error
       - name: Test project import, exports and model
-        run: "cargo test --release --locked --bin axisframe-studio -- model:: export:: assembly::"
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
+        run: "cargo test --target x86_64-pc-windows-msvc --release --locked --bin axisframe-studio -- model:: export:: assembly::"
