@@ -4,13 +4,13 @@
 
 用光轴、连接件和层板设计置物架。直接在电脑上搭建模型、调整尺寸、检查孔位，再导出采购清单和板材尺寸图。无需账号或本地服务器。
 
-## 下载安装 · 0.8.16
+## 下载安装 · 0.8.17
 
 | 系统 | 安装包 | 安装位置 |
 | --- | --- | --- |
-| macOS · Apple M 芯片 | [下载 DMG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-macOS-arm64.dmg) · [下载 PKG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-macOS-arm64.pkg) | 应用程序 → AxisFrame 2.0 |
-| Windows · x64 | [下载 EXE](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-Windows-x64-Setup.exe) | 当前用户的开始菜单 |
-| Windows · x64 便携版 | [下载 ZIP](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-Windows-x64-Portable.zip) | 完整解压后运行 AxisFrame.exe |
+| macOS · Apple M 芯片 | [下载 DMG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.17/AxisFrame-0.8.17-macOS-arm64.dmg) · [下载 PKG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.17/AxisFrame-0.8.17-macOS-arm64.pkg) | 应用程序 → AxisFrame 2.0 |
+| Windows · x64 | [下载 EXE](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.17/AxisFrame-0.8.17-Windows-x64-Setup.exe) | 当前用户的开始菜单 |
+| Windows · x64 便携版 | [下载 ZIP](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.17/AxisFrame-0.8.17-Windows-x64-Portable.zip) | 完整解压后运行 AxisFrame.exe |
 
 Mac 上打开 DMG，将 AxisFrame 2.0 拖到 Applications 文件夹，或使用 PKG 按向导安装。两种方式任选一种。
 
@@ -23,7 +23,7 @@ Windows 便携版请解压到可写文件夹。工程默认保存在 `Data/Proje
 - **Mac**　应用采用临时签名（ad hoc），无法验证开发者身份。DMG 和 PKG 均未签名，未经过 Apple 公证。
 - **Windows**　安装程序和便携版中的可执行文件 均未签名，系统可能显示“未知发布者”或 SmartScreen 提醒。
 
-请核对 [SHA-256 校验值](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/SHA256SUMS.txt)。校验值一致只说明文件与发布版本相符。来源不明、校验不符或系统报告恶意软件时，请停止安装。 [查看校验步骤和首次打开说明](https://hansonchan.github.io/AxisFrame/#signing)
+请核对 [SHA-256 校验值](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.17/SHA256SUMS.txt)。校验值一致只说明文件与发布版本相符。来源不明、校验不符或系统报告恶意软件时，请停止安装。 [查看校验步骤和首次打开说明](https://hansonchan.github.io/AxisFrame/#signing)
 
 [![AxisFrame 2.0](docs/studio.webp)](https://hansonchan.github.io/AxisFrame/#preview)
 
@@ -39,7 +39,7 @@ Windows 便携版请解压到可写文件夹。工程默认保存在 `Data/Proje
 
 ## 检查更新（0.8.17 起）
 
-在「工程 → 检查更新」里可以立即查询，也可以关闭自动检查。默认在启动时和持续运行期间每 24 小时向 GitHub 查询[最新正式版](https://github.com/HansonChan/AxisFrame/releases/latest)，不发送工程内容。发现新版会显示提示条，可查看发布页或稍后提醒。下载和安装由你决定。自动检查遇到网络问题不会弹窗，手动检查可以重试。0.8.16 用户须先从发布页手动升级到带此功能的版本。
+在「工程 → 检查更新」里可以立即查询，也可以关闭自动检查。默认在启动时和持续运行期间每 24 小时向 GitHub 查询[最新正式版](https://github.com/HansonChan/AxisFrame/releases/latest)，不发送工程内容。发现新版会显示提示条，可查看发布页或稍后提醒。下载和安装由你决定。自动检查遇到网络问题不会弹窗，手动检查可以重试。使用更早版本的用户请先手动升级到 0.8.17 或更高版本。
 
 ## 开发与打包
 
