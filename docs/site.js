@@ -18,7 +18,7 @@ function bindGroup(selector, update) {
 bindGroup('.swatches button', button => {
   model.dataset.tone = button.dataset.tone;
   document.querySelector('#model-title').textContent =
-    '三层' + button.ariaLabel + '置物架示意图，宽 600 毫米、深 300 毫米';
+    '四根光轴贯穿三层' + button.ariaLabel + '层板的置物架，宽 600 毫米、深 300 毫米';
 });
 bindGroup('.tabs button', button => {
   const name = button.dataset.image;

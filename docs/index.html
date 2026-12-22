@@ -7,12 +7,13 @@
 <meta name="description" content="在 Mac 和 Windows 上用光轴、连接件和层板搭建 3D 置物架，检查孔位，导出 Excel 采购清单和尺寸图。免费下载 AxisFrame 2.0。">
 <meta name="theme-color" content="#faf9f5">
 <link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="site.css">
 <script src="site.js" defer></script>
 </head>
 <body>
 <header><nav class="wrap">
-<a class="brand" href="#download"><img src="icon.png" alt="" width="39" height="39">AxisFrame</a>
+<a class="brand" href="#download"><img src="axisframe-official-logo.webp" alt="AxisFrame 标志" width="62" height="62">AxisFrame</a>
 <a href="#preview">功能预览</a><a href="#guide">安装指南</a>
 <a class="github" href="https://github.com/HansonChan/AxisFrame">GitHub <span aria-hidden="true">↗</span></a>
 </nav></header>
@@ -24,18 +25,18 @@
 <h2>先在电脑上，搭好你的架子。</h2>
 <p>从一根光轴到一整套置物架。在 3D 画布里调整层高、安排孔位，搭好后直接导出采购清单和板材尺寸图。</p>
 <div class="downloads">
-<a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-macOS-arm64.pkg">
+<a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-macOS-arm64.dmg">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.1 1c.1 2.8-2.2 5.2-4.9 5.1C12 3.5 14.4 1.1 17.1 1ZM21.6 17.3c-.6 1.6-2.6 5.6-5 5.6-1.6 0-2.2-.9-4.1-.9-1.8 0-2.6.9-4.1.9-2.2 0-5.8-5.2-5.8-10.2 0-3.8 2.5-6.3 5.5-6.3 1.6 0 3.1 1.1 4.1 1.1 1 0 2.9-1.3 4.8-1.2 2 .1 3.4.8 4.5 2.3-3.9 2.3-3.7 6.9.1 8.7Z"/></svg>
-<span>下载 macOS 版<small>Apple 芯片 · PKG</small></span></a>
+<span>下载 macOS 版<small>Apple M 芯片 · DMG</small></span></a>
 <a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-Windows-x64-Setup.exe">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 3.8 10 2.5V11H1zm10.5-1.5L23 .7V11H11.5zM1 12.5h9V21l-9-1.3zm10.5 0H23v10.3l-11.5-1.6z"/></svg>
 <span>下载 Windows 版<small>64 位 · EXE</small></span></a>
 </div>
-<div class="note">免费开源 · 本地运行 <b> / </b><a href="#guide">安装前请看签名说明</a></div>
+<div class="note"><a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-macOS-arm64.pkg">下载 macOS 安装包（PKG）↓</a> <b> / </b><a href="#guide">安装前请看签名说明</a></div>
 </div>
 <figure class="model">
 <svg viewBox="0 0 590 506" role="img" aria-labelledby="model-title">
-<title id="model-title">三层透明琥珀色置物架示意图，宽 600 毫米、深 300 毫米</title>
+<title id="model-title">四根光轴贯穿三层琥珀色层板的置物架，宽 600 毫米、深 300 毫米</title>
 <defs>
 <linearGradient id="steel">
 <stop stop-color="#484746"/><stop offset=".22" stop-color="#afaeaa"/><stop offset=".38" stop-color="#fff"/><stop offset=".57" stop-color="#dddcd9"/><stop offset=".79" stop-color="#777671"/><stop offset="1" stop-color="#323230"/>
@@ -47,24 +48,34 @@
 <filter id="shadow" x="-50%" width="200%" y="-70%" height="240%"><feGaussianBlur stdDeviation="14"/></filter>
 <g id="ring"><path fill="url(#steel)" d="M-11 0v9a11 5 0 0 0 22 0V0Z"/><ellipse rx="11" ry="5" fill="#bdbcb9" stroke="#f9f8f5"/><circle cx="7" cy="8" r="1.55" fill="#333"/></g>
 <g id="foot"><ellipse rx="18" ry="8" cy="3" fill="#55514b" opacity=".26"/><path fill="url(#steel)" d="M-18 0v3a18 8 0 0 0 36 0V0Z"/><ellipse rx="18" ry="8" fill="#d1cfca"/><use href="#ring" y="-10"/></g>
-<g id="rod"><path d="M-4 -87H4V0Q0 4-4 0Z" fill="url(#steel)"/><ellipse cy="-87" rx="4" ry="2" fill="#ccc"/></g>
-<g id="short"><use href="#rod" transform="scale(1 .24)"/></g>
-<g id="post"><use href="#ring"/><use href="#rod" style="transform:scaleY(var(--rise,1.1))"/></g>
+<!-- One continuous shaft from the base to the cap, with supports below the panels. -->
+<g id="shaft">
+<use href="#foot" y="224"/>
+<path d="M-4 -24H4V214Q0 218-4 214Z" fill="url(#steel)"/>
+<ellipse cy="-24" rx="4" ry="2" fill="#e4e2db" stroke="#89877f" stroke-width=".7"/>
+<use href="#ring" y="10"/><use href="#ring" y="106"/><use href="#ring" y="202"/>
+</g>
+<g id="bore">
+<ellipse rx="8" ry="4" fill="var(--deep)" stroke="#fff" stroke-width="1.1"/>
+<ellipse cy="1.4" rx="6.3" ry="2.5" fill="var(--light)"/>
+<!-- Repaint only the exposed length in front of this sheet. -->
+<rect x="-4" y="-96" width="8" height="96" fill="url(#steel)" style="transform:scaleY(var(--exposed,1))"/>
+<path d="M-4 -2H4V1Q0 4-4 1Z" fill="url(#steel)"/>
+<path d="M-7 1Q0 7 7 1" fill="none" stroke="var(--edge)" stroke-width="1.2"/>
+</g>
 <g id="layer">
-<path fill="url(#side)" stroke="var(--deep)" stroke-width=".6" d="M70 78v9l303 82 149-83v-9l-149 82Z"/>
-<path fill="url(#acrylic)" fill-opacity=".78" stroke="var(--edge)" stroke-width="1.3" d="M70 78 219 -4 522 77 373 159Z"/>
+<path fill="url(#side)" fill-opacity=".78" stroke="var(--deep)" stroke-width=".6" d="M70 78v9l303 82 149-83v-9l-149 82Z"/>
+<path fill="url(#acrylic)" fill-opacity=".55" stroke="var(--edge)" stroke-width="1.3" d="M70 78 219 -4 522 77 373 159Z"/>
 <path fill="none" stroke="#fff" opacity=".85" d="M72 78 373 159 521 77"/>
-<use href="#post" x="224" y="10"/><use href="#post" x="495" y="81"/><use href="#post" x="97" y="80"/><use href="#post" x="368" y="152"/>
+<use href="#bore" x="224" y="10"/><use href="#bore" x="495" y="81"/>
+<use href="#bore" x="97" y="80"/><use href="#bore" x="368" y="152"/>
 </g>
 </defs>
 <path d="M58 357 228 277 551 367 373 463Z" filter="url(#shadow)" fill="#584535" opacity=".23"/>
-<g transform="translate(0 292)">
-<use href="#foot" x="224" y="10"/><use href="#foot" x="495" y="81"/><use href="#foot" x="97" y="80"/><use href="#foot" x="368" y="152"/>
-<use href="#short" x="224" y="1"/><use href="#short" x="495" y="72"/><use href="#short" x="97" y="71"/><use href="#short" x="368" y="143"/>
-</g>
-<use href="#layer" y="260"/><use href="#layer" y="164"/>
 <g transform="translate(0 68)">
-<use href="#layer" style="--rise:.18"/>
+<use href="#shaft" x="224" y="10"/><use href="#shaft" x="495" y="81"/>
+<use href="#shaft" x="97" y="80"/><use href="#shaft" x="368" y="152"/>
+<use href="#layer" y="192"/><use href="#layer" y="96"/><use href="#layer" style="--exposed:.25"/>
 </g>
 <g class="dim" fill="none" stroke="currentColor" stroke-width="1">
 <path d="M56 162 20 182m36 161-36 20m15-189v181m-5-176 10-10m-10 191 10-10M62 129 28 119m181-76-33-10M45 124l149-86M42 116l6 16m143-102 6 16M84 396l-22 16m293 55-22 16M74 404l270 71m-274-64 8-14m262 85 8-14"/>
@@ -89,12 +100,12 @@
 <div class="samples"><strong>试试双层板示例</strong><a href="sample.axisframe" download>下载工程 ↓</a><a href="sample.xlsx" download>下载 Excel 清单 ↓</a></div>
 </div></section>
 <section id="guide" class="wrap guide"><h2>安装指南</h2><div>
-<details open><summary>如何安装桌面版？</summary><p>先保存工程并退出旧版。Apple 芯片的 Mac 打开 PKG，安装后在「应用程序」启动 AxisFrame 2.0。Windows x64 打开 EXE，按向导安装后从开始菜单启动。</p></details>
-<details open><summary>为什么会提示来源未知？</summary><p>Mac 应用使用临时签名，安装包未经 Developer ID 签名和公证。Windows 安装包未做 Authenticode 签名。请从<a href="https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.16">官方发布页</a>下载，并与 <a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/SHA256SUMS.txt">SHA-256 校验值</a>核对。来源不确定时请停止安装。</p></details>
+<details open><summary>如何安装桌面版？</summary><p>先保存工程并退出旧版。</p><p><b>Mac（Apple M 芯片）</b> 打开 DMG，将 AxisFrame 2.0 拖到 Applications 文件夹。也可以下载 PKG，按向导安装。两种方式任选一种。</p><p><b>Windows x64</b> 打开 EXE，按向导安装后从开始菜单启动。</p></details>
+<details open><summary>为什么会提示来源未知？</summary><p>Mac 应用使用临时签名，DMG 和 PKG 未经 Developer ID 签名和公证。Windows 安装包未做 Authenticode 签名。请从<a href="https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.16">官方发布页</a>下载，并与 <a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/SHA256SUMS.txt">SHA-256 校验值</a>核对。来源不确定时请停止安装。</p></details>
 <details><summary>原来的工程还能打开吗？</summary><p>保留原来的 JSON 备份，在桌面版里点「打开」，选择备份并导入所需工程。检查连接和尺寸，再另存为 .axisframe 文件。</p></details>
 <details><summary>导出的图纸能直接加工吗？</summary><p>Excel 包含采购汇总、零件明细、孔位和板材尺寸图。加工前请核对模型缩放、孔心位置、孔径和加工余量。</p></details>
 </div></section>
 </main>
-<footer><div class="wrap"><strong>AxisFrame 2.0</strong><a href="https://github.com/HansonChan/AxisFrame/issues">反馈问题 ↗</a><a href="https://github.com/HansonChan/AxisFrame/releases">历史版本 ↗</a><a href="#download">返回下载 ↑</a></div></footer>
+<footer><div class="wrap"><strong><img src="axisframe-official-logo.webp" alt="AxisFrame" width="72" height="72">AxisFrame 2.0</strong><a href="https://github.com/HansonChan/AxisFrame/issues">反馈问题 ↗</a><a href="https://github.com/HansonChan/AxisFrame/releases">历史版本 ↗</a><a href="#download">返回下载 ↑</a></div></footer>
 </body>
 </html>

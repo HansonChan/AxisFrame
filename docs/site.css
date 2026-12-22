@@ -11,7 +11,9 @@ header{border-bottom:1px solid var(--line)}
 nav,footer .wrap{height:80px;gap:32px}
 .brand,footer strong{margin-right:auto}
 .brand{font-weight:700;letter-spacing:-1px;gap:10px;font-size:22px}
-.brand img{border-radius:10px;border:1px solid #e6e3db}
+.brand img,footer img{border-radius:14px;border:1px solid #e6e3db}
+footer strong{display:flex;align-items:center;gap:12px}
+footer .wrap{height:auto;padding-block:20px}
 .github{border:1px solid #cac9c0;border-radius:22px;padding:6px 17px;font-weight:550}
 .github span{margin-left:4px}
 nav a:hover,footer a:hover,.note a:hover,.version:hover span{color:var(--accent)}
@@ -31,6 +33,7 @@ h2{font-size:clamp(26px,2.4vw,34px);line-height:1.35;letter-spacing:-.04em}
 .downloads svg{width:25px;height:25px;fill:currentColor}
 small{font-size:12px;font-weight:400;display:block;margin-top:4px;opacity:.76}
 .note{margin-top:18px;color:var(--muted);font-size:13px}
+.note a:first-child{color:var(--accent)}
 .note b{color:#bab8ae;font-weight:400;margin:0 6px}
 .note a,details a{border-bottom:1px solid #bab8ae}
 .model,[data-tone=orange]{--edge:#ef8237;--light:#ffdda5;--glass:#ffbb6d;--deep:#b34f16}
@@ -82,7 +85,8 @@ h1{font-size:clamp(45px,11vw,72px)}
 nav,footer .wrap{height:auto;min-height:68px;gap:14px;font-size:13px;flex-wrap:wrap}
 nav>a:nth-child(2){display:none}
 .brand{font-size:18px;gap:6px}
-.brand img{width:33px;height:33px}
+.brand img{width:46px;height:46px}
+footer img{width:54px;height:54px}
 .github{border:none;padding:0}
 h2{font-size:clamp(21px,5.8vw,28px)}
 .copy p,#detail,details p{font-size:15px}
