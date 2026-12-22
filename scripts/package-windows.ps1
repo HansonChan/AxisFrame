@@ -1,13 +1,31 @@
+param([switch]$Portable)
 $ErrorActionPreference = 'Stop'
 Set-Location "$PSScriptRoot\.."
 $version = (Get-Content Cargo.toml | Select-String '^version = "(.+)"').Matches[0].Groups[1].Value
 $rc = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\rc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
 $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-if (!$rc -or !(Test-Path $iscc)) { throw 'Install Windows SDK and Inno Setup 6.' }
+if (!$rc -or (!$Portable -and !(Test-Path $iscc))) { throw 'Install Windows SDK and Inno Setup 6.' }
 New-Item -Force -ItemType Directory -Path target | Out-Null
 '1 ICON "assets\\AxisFrame.ico"' | Set-Content target\icon.rc -Encoding ascii
 & $rc.FullName /fo target\icon.res target\icon.rc
 if ($LASTEXITCODE) { throw 'Icon compilation failed' }
+if ($Portable) {
+    cargo rustc --features portable --release --locked --bin axisframe-studio -- -C target-feature=+crt-static -C "link-arg=$PWD\target\icon.res"
+    if ($LASTEXITCODE) { throw 'Portable build failed' }
+    New-Item -Force -ItemType Directory -Path dist | Out-Null
+    $stage = Join-Path $env:TEMP ([Guid]::NewGuid().ToString())
+    $root = Join-Path $stage 'AxisFrame Portable'
+    New-Item -ItemType Directory -Path $root -Force | Out-Null
+    try {
+        Copy-Item target\release\axisframe-studio.exe "$root\AxisFrame.exe"
+        Copy-Item LICENSE,assets\fonts\SourceHanSans-LICENSE.txt -Destination $root
+        Copy-Item scripts\portable.txt "$root\README.txt"
+        Compress-Archive -LiteralPath $root -DestinationPath "dist\AxisFrame-$version-Windows-x64-Portable.zip" -Force
+    } finally {
+        Remove-Item -LiteralPath $stage -Recurse -Force
+    }
+    return
+}
 cargo rustc --locked --release --bin axisframe-studio -- -C "link-arg=$PWD\target\icon.res"
 if ($LASTEXITCODE) { throw 'Build failed' }
 & $iscc "/DVersion=$version" scripts\windows.iss

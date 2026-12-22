@@ -1,4 +1,4 @@
-name: Windows installer
+name: Windows installer and portable ZIP
 on:
   workflow_dispatch:
   push:
@@ -19,6 +19,24 @@ jobs:
             target\release
           key: win-x64-v1-${{ hashFiles('Cargo.lock') }}
           save-always: true
+      - name: Build and check extracted portable application
+        run: |
+          ./scripts/package-windows.ps1 -Portable
+          $tmp = Join-Path $env:RUNNER_TEMP 'Portable Test'
+          Expand-Archive (Get-Item dist\*-Portable.zip).FullName -DestinationPath $tmp
+          $root = Join-Path $tmp 'AxisFrame Portable'
+          $env:LOCALAPPDATA = Join-Path $tmp 'Profile'
+          foreach ($folder in @($root, "$tmp\Moved copy")) {
+            if ($folder -ne $root) { Move-Item $root $folder }
+            $p = Start-Process "$folder\AxisFrame.exe" -WorkingDirectory $tmp -ArgumentList '--check-portable' -Wait -PassThru
+            if ($p.ExitCode -ne 0 -or !(Test-Path "$folder\Data\Projects") -or (Test-Path "$env:LOCALAPPDATA\AxisFrame 2.0")) { throw "Unexpected storage location or startup failure $($p.ExitCode)" }
+          }
+          cargo test --features portable --release --locked --bin axisframe-studio -- portable_move
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AxisFrame-Portable-x64
+          path: dist/*-Portable.zip
+          if-no-files-found: error
       - name: Build desktop client and installer
         run: ./scripts/package-windows.ps1
       - name: Test installation and removal

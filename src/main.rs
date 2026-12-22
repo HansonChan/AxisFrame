@@ -61,7 +61,7 @@ fn confirm(text: &str) -> bool {
         == MessageDialogResult::Custom(discard.into())
 }
 fn file_dialog() -> FileDialog {
-    FileDialog::new().add_filter("AxisFrame 2.0", &["axisframe"])
+    projects::project_dialog().add_filter("AxisFrame 2.0", &["axisframe"])
 }
 static SOURCE_HAN: shadcn_egui::FontFiles = shadcn_egui::FontFiles {
     name: "source-han-sans-cn",
@@ -519,6 +519,23 @@ fn native_options(exe: Option<&std::path::Path>) -> eframe::NativeOptions {
     options
 }
 fn main() -> eframe::Result {
+    #[cfg(feature = "portable")]
+    {
+        let check = std::env::args_os()
+            .nth(1)
+            .is_some_and(|a| a == "--check-portable");
+        if let Err(error) = projects::check_data() {
+            if !check {
+                MessageDialog::new().set_level(rfd::MessageLevel::Error)
+                    .set_title("AxisFrame 2.0 Portable")
+                    .set_description(format!("请将整个 ZIP 解压到可写文件夹后再运行。\nExtract the ZIP into a writable folder before launching.\n{error}")).show();
+            }
+            std::process::exit(1);
+        }
+        if check {
+            return Ok(());
+        }
+    }
     let options = native_options(std::env::current_exe().ok().as_deref());
     eframe::run_native(
         "AxisFrame 2.0",

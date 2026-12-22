@@ -32,6 +32,6 @@ Mac 上打开 DMG，将 AxisFrame 2.0 拖到 Applications 文件夹，或使用 
 使用 Rust 1.93 或更高版本，界面基于 egui，渲染使用 wgpu。运行 `cargo run --locked --release`。
 
 - macOS 需要 Xcode 命令行工具。运行 `cargo test --release --locked --all-targets` 和 `./scripts/package-macos.sh`。再运行 `./scripts/package-dmg.sh`，从 PKG 中提取同一份应用制作 DMG。
-- Windows x64 需要 MSVC、Windows SDK 和 Inno Setup 6。在 PowerShell 运行 `./scripts/package-windows.ps1`。图形界面回归测试依赖 Mac 的 Metal 环境。
+- Windows x64 需要 MSVC、Windows SDK 和 Inno Setup 6。在 PowerShell 运行 `./scripts/package-windows.ps1`。图形界面回归测试依赖 Mac 的 Metal 环境。 运行 `./scripts/package-windows.ps1 -Portable` 可生成带独立 Data 目录的免安装 ZIP。
 
 安装包生成在 `dist/`。项目采用 [MIT 许可](LICENSE)，思源黑体遵循 [SIL OFL](assets/fonts/SourceHanSans-LICENSE.txt)。

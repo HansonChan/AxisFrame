@@ -23,13 +23,17 @@ impl Library {
     }
 }
 pub fn folder(kind: &str) -> Result<PathBuf, String> {
-    #[cfg(windows)]
+    #[cfg(feature = "portable")]
+    let root = std::env::current_exe()
+        .map_err(|e| e.to_string())?
+        .with_file_name("Data");
+    #[cfg(all(windows, not(feature = "portable")))]
     let root = PathBuf::from(
         std::env::var_os("LOCALAPPDATA")
             .ok_or(tr!("无法定位本地应用目录", "Local app data unavailable"))?,
     )
     .join("AxisFrame 2.0");
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, feature = "portable")))]
     let root = PathBuf::from(
         std::env::var_os("HOME").ok_or(tr!("无法定位用户目录", "Home folder unavailable"))?,
     )
@@ -38,8 +42,26 @@ pub fn folder(kind: &str) -> Result<PathBuf, String> {
     fs::create_dir_all(&path).map_err(|e| e.to_string())?;
     Ok(path)
 }
+#[cfg(feature = "portable")]
+pub fn check_data() -> Result<(), String> {
+    let dir = folder("Projects")?;
+    let probe = dir.join(format!(".write-{}", std::process::id()));
+    let file = fs::File::create_new(&probe).map_err(|e| e.to_string())?;
+    drop(file);
+    fs::remove_file(probe).map_err(|e| e.to_string())
+}
+
+pub fn project_dialog() -> FileDialog {
+    let dialog = FileDialog::new();
+    #[cfg(feature = "portable")]
+    if let Ok(dir) = folder("Projects") {
+        return dialog.set_directory(dir);
+    }
+    dialog
+}
+
 pub fn open_dialog() -> FileDialog {
-    FileDialog::new().add_filter(
+    project_dialog().add_filter(
         tr!("AxisFrame 工程或旧版备份", "AxisFrame or legacy JSON"),
         &["axisframe", "json"],
     )

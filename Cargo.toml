@@ -4,6 +4,9 @@ version = "0.8.16"
 edition = "2024"
 rust-version = "1.93"
 
+[features]
+portable = []
+
 [dependencies]
 boolmesh = "=0.2.3"
 gltf = {version="=1.4.1", default-features=false, features=["utils"]}

@@ -32,6 +32,6 @@ Save projects as .axisframe files. Use Open to import legacy JSON backups. Save 
 Use Rust 1.93 or later. The UI uses egui and rendering uses wgpu. Run `cargo run --locked --release`.
 
 - macOS requires Xcode Command Line Tools. Run `cargo test --release --locked --all-targets` and `./scripts/package-macos.sh`. Then run `./scripts/package-dmg.sh` to create a DMG from the app in the PKG.
-- Windows x64 requires MSVC, the Windows SDK and Inno Setup 6. Run `./scripts/package-windows.ps1` in PowerShell. Graphical regression tests require Metal on a Mac.
+- Windows x64 requires MSVC, the Windows SDK and Inno Setup 6. Run `./scripts/package-windows.ps1` in PowerShell. Graphical regression tests require Metal on a Mac. Run `./scripts/package-windows.ps1 -Portable` to build a standalone ZIP with a local Data folder.
 
 Installers are written to `dist/`. The project uses the [MIT license](LICENSE). Source Han Sans is distributed under the [SIL OFL](assets/fonts/SourceHanSans-LICENSE.txt).

@@ -27,6 +27,28 @@ struct Restored {
     draft: PathBuf,
     title: Option<String>,
 }
+// Never reuse another computer's absolute paths after moving a portable copy.
+fn index_source(root: &Path, path: &Path) -> Option<PathBuf> {
+    if cfg!(feature = "portable") {
+        Some(path.strip_prefix(root).ok()?.to_owned())
+    } else {
+        Some(path.to_owned())
+    }
+}
+fn source_path(root: &Path, path: PathBuf) -> Option<PathBuf> {
+    if cfg!(feature = "portable") {
+        if !path
+            .components()
+            .all(|c| matches!(c, std::path::Component::Normal(_)))
+        {
+            return None;
+        }
+        Some(root.join(path))
+    } else {
+        Some(path)
+    }
+}
+
 fn latest(root: &Path) -> Option<Restored> {
     let dir = root.join("Recovery");
     if let Some(index) = fs::read(root.join(INDEX))
@@ -36,7 +58,10 @@ fn latest(root: &Path) -> Option<Restored> {
             == Some(index.draft.as_str())
     {
         let draft = dir.join(index.draft);
-        let source = index.source.filter(|s| editable(s, root));
+        let source = index
+            .source
+            .and_then(|p| source_path(root, p))
+            .filter(|s| editable(s, root));
         let disk = source.as_deref().and_then(|s| model::read(s).ok());
         if let Ok(p) = model::read(&draft) {
             // A crash between the two atomic writes, or an outside edit, must
@@ -158,7 +183,7 @@ impl Studio {
         }
         let index = LastSession {
             draft: draft.file_name().unwrap().to_string_lossy().into_owned(),
-            source: self.path.clone(),
+            source: self.path.as_deref().and_then(|p| index_source(root, p)),
             title: self.library.draft_name.clone(),
         };
         let json = serde_json::to_string(&index).map_err(|e| e.to_string())?;
@@ -182,4 +207,35 @@ impl Studio {
         .into();
         Ok(())
     }
+}
+
+#[cfg(all(test, feature = "portable"))]
+#[test]
+fn portable_move_restores_only_the_local_copy() {
+    let base = std::env::temp_dir().join(format!("af-portable-{}", std::process::id()));
+    let root = base.join("原位置/Data");
+    let moved = base.join("移动后 Data");
+    let file = root.join("Projects/test.axisframe");
+    fs::create_dir_all(root.join("Projects")).unwrap();
+    fs::create_dir_all(root.join("Recovery")).unwrap();
+    let data = include_str!("../../examples/双层贯穿与间距.axisframe");
+    fs::write(&file, data).unwrap();
+    let index = LastSession {
+        draft: "draft.axisframe".into(),
+        source: index_source(&root, &file),
+        title: None,
+    };
+    fs::write(root.join("Recovery").join(&index.draft), data).unwrap();
+    fs::write(root.join(INDEX), serde_json::to_vec(&index).unwrap()).unwrap();
+    fs::rename(&root, &moved).unwrap();
+    assert_eq!(
+        latest(&moved).unwrap().source,
+        Some(moved.join("Projects/test.axisframe"))
+    );
+    assert_eq!(source_path(&moved, file.clone()), None);
+    assert_eq!(index_source(&moved, &file), None);
+    assert_eq!(source_path(&moved, "../test.axisframe".into()), None);
+    fs::remove_file(moved.join("Projects/test.axisframe")).unwrap();
+    assert!(latest(&moved).unwrap().source.is_none());
+    fs::remove_dir_all(base).unwrap();
 }

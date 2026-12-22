@@ -1,0 +1,11 @@
+AxisFrame 2.0 | Windows x64 Portable
+
+请先把整个 ZIP 解压到可写文件夹，再双击 AxisFrame.exe。
+工程默认保存在 Data\Projects。设置、模板和自动保存也在 Data 内。
+换电脑请复制整个文件夹。升级前请退出程序并备份 Data。
+另存到其他位置的工程和导出文件需要自行复制。
+
+Extract the entire ZIP to a writable folder. Run AxisFrame.exe.
+Projects default to Data\Projects. Preferences, templates and drafts live under Data.
+Move the whole folder together. Quit and back up Data before upgrading.
+Copy projects and exports saved outside this folder separately.
