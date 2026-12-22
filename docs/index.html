@@ -36,7 +36,7 @@
 </div>
 <figure class="model">
 <svg viewBox="0 0 590 506" role="img" aria-labelledby="model-title">
-<title id="model-title">四根光轴贯穿三层琥珀色层板的置物架，宽 600 毫米、深 300 毫米</title>
+<title id="model-title">四根光轴贯穿三层琥珀色层板，每个孔上下各有一个限位器，宽 600 毫米、深 300 毫米</title>
 <defs>
 <linearGradient id="steel">
 <stop stop-color="#484746"/><stop offset=".22" stop-color="#afaeaa"/><stop offset=".38" stop-color="#fff"/><stop offset=".57" stop-color="#dddcd9"/><stop offset=".79" stop-color="#777671"/><stop offset="1" stop-color="#323230"/>
@@ -46,36 +46,58 @@
 </linearGradient>
 <linearGradient id="side"><stop stop-color="var(--edge)"/><stop offset=".28" stop-color="var(--light)"/><stop offset=".53" stop-color="var(--edge)"/><stop offset="1" stop-color="var(--deep)"/></linearGradient>
 <filter id="shadow" x="-50%" width="200%" y="-70%" height="240%"><feGaussianBlur stdDeviation="14"/></filter>
-<g id="ring"><path fill="url(#steel)" d="M-11 0v9a11 5 0 0 0 22 0V0Z"/><ellipse rx="11" ry="5" fill="#bdbcb9" stroke="#f9f8f5"/><circle cx="7" cy="8" r="1.55" fill="#333"/></g>
-<g id="foot"><ellipse rx="18" ry="8" cy="3" fill="#55514b" opacity=".26"/><path fill="url(#steel)" d="M-18 0v3a18 8 0 0 0 36 0V0Z"/><ellipse rx="18" ry="8" fill="#d1cfca"/><use href="#ring" y="-10"/></g>
-<!-- One continuous shaft from the base to the cap, with supports below the panels. -->
-<g id="shaft">
-<use href="#foot" y="224"/>
-<path d="M-4 -24H4V214Q0 218-4 214Z" fill="url(#steel)"/>
-<ellipse cy="-24" rx="4" ry="2" fill="#e4e2db" stroke="#89877f" stroke-width=".7"/>
-<use href="#ring" y="10"/><use href="#ring" y="106"/><use href="#ring" y="202"/>
+<!-- The collar origin is the centre of its upper face. All dimensions are shared by the three levels. -->
+<g id="collar">
+<path d="M-11 0v10a11 5 0 0 0 22 0V0Z" fill="url(#steel)" stroke="#514f47" stroke-width=".65"/>
+<ellipse rx="11" ry="5" fill="#d2d2cf" stroke="#64645e" stroke-width=".65"/>
+<ellipse rx="10" ry="4.3" fill="none" stroke="white" stroke-width=".8"/>
+<ellipse rx="5.2" ry="2.6" fill="#373734"/>
+<path d="M-4 -2H4V0a4 2 0 0 1-8 0Z" fill="url(#steel)"/>
+<circle cx="4.8" cy="9.3" r="1.95" fill="#2c2b29" stroke="#bbb" stroke-width=".55"/>
 </g>
+<g id="foot">
+<ellipse rx="18" ry="8" cy="4" fill="#55514b" opacity=".26"/>
+<path fill="url(#steel)" d="M-18 0v4a18 8 0 0 0 36 0V0Z"/>
+<ellipse rx="18" ry="8" fill="#d1cfca" stroke="#aaa" stroke-width=".6"/>
+<path fill="url(#steel)" d="M-8 -7h16v7a8 3.8 0 0 1-16 0Z"/>
+<ellipse cy="-7" rx="8" ry="3.8" fill="#cccac5"/>
+</g>
+<g id="shaft">
+<use href="#foot" y="233"/>
+<path d="M-4 -30H4V226Q0 230-4 226Z" fill="url(#steel)"/>
+</g>
+<!-- Each post has a lower collar at the underside and an upper collar flush with the top.
+     Draw the exposed steel only up to the previous support, never through its front face. -->
 <g id="bore">
-<ellipse rx="8" ry="4" fill="var(--deep)" stroke="#fff" stroke-width="1.1"/>
-<ellipse cy="1.4" rx="6.3" ry="2.5" fill="var(--light)"/>
-<!-- Repaint only the exposed length in front of this sheet. -->
-<rect x="-4" y="-96" width="8" height="96" fill="url(#steel)" style="transform:scaleY(var(--exposed,1))"/>
-<path d="M-4 -2H4V1Q0 4-4 1Z" fill="url(#steel)"/>
-<path d="M-7 1Q0 7 7 1" fill="none" stroke="var(--edge)" stroke-width="1.2"/>
+<ellipse rx="10.8" ry="5.5" fill="var(--deep)" opacity=".66"/>
+<path d="M-4 -12H4V0Q0 4-4 0Z" fill="url(#steel)"/>
+<use href="#collar" y="-10"/>
+<rect x="-4" y="-86" width="8" height="76" fill="url(#steel)" style="transform-origin:0 -10px;transform:scaleY(var(--exposed,1))"/>
+</g>
+<g id="cap"><ellipse cy="-30" rx="4" ry="2" fill="#e4e2db" stroke="#89877f" stroke-width=".7"/></g>
+<g id="under">
+<use href="#collar"/>
+<path d="M-4 -11H4V0a4 2 0 0 1-8 0Z" fill="url(#steel)"/>
 </g>
 <g id="layer">
-<path fill="url(#side)" fill-opacity=".78" stroke="var(--deep)" stroke-width=".6" d="M70 78v9l303 82 149-83v-9l-149 82Z"/>
-<path fill="url(#acrylic)" fill-opacity=".55" stroke="var(--edge)" stroke-width="1.3" d="M70 78 219 -4 522 77 373 159Z"/>
+<g id="lower-collars" transform="translate(0 10)">
+<use href="#under" x="223" y="10"/><use href="#under" x="486" y="81"/>
+<use href="#under" x="106" y="74"/><use href="#under" x="369" y="145"/>
+</g>
+<path fill="url(#side)" fill-opacity=".55" stroke="var(--deep)" stroke-width=".6" d="M70 78v10l303 81 149-82v-10l-149 82Z"/>
+<path fill="url(#acrylic)" fill-opacity=".47" stroke="var(--edge)" stroke-width="1.3" d="M70 78 219 -4 522 77 373 159Z"/>
 <path fill="none" stroke="#fff" opacity=".85" d="M72 78 373 159 521 77"/>
-<use href="#bore" x="224" y="10"/><use href="#bore" x="495" y="81"/>
-<use href="#bore" x="97" y="80"/><use href="#bore" x="368" y="152"/>
+<use href="#bore" x="223" y="10"/><use href="#bore" x="486" y="81"/>
+<use href="#bore" x="106" y="74"/><use href="#bore" x="369" y="145"/>
 </g>
 </defs>
 <path d="M58 357 228 277 551 367 373 463Z" filter="url(#shadow)" fill="#584535" opacity=".23"/>
 <g transform="translate(0 68)">
-<use href="#shaft" x="224" y="10"/><use href="#shaft" x="495" y="81"/>
-<use href="#shaft" x="97" y="80"/><use href="#shaft" x="368" y="152"/>
-<use href="#layer" y="192"/><use href="#layer" y="96"/><use href="#layer" style="--exposed:.25"/>
+<use href="#shaft" x="223" y="10"/><use href="#shaft" x="486" y="81"/>
+<use href="#shaft" x="106" y="74"/><use href="#shaft" x="369" y="145"/>
+<use href="#layer" y="192"/><use href="#layer" y="96"/><use href="#layer" style="--exposed:.263157895"/>
+<use href="#cap" x="223" y="10"/><use href="#cap" x="486" y="81"/>
+<use href="#cap" x="106" y="74"/><use href="#cap" x="369" y="145"/>
 </g>
 <g class="dim" fill="none" stroke="currentColor" stroke-width="1">
 <path d="M56 162 20 182m36 161-36 20m15-189v181m-5-176 10-10m-10 191 10-10M62 129 28 119m181-76-33-10M45 124l149-86M42 116l6 16m143-102 6 16M84 396l-22 16m293 55-22 16M74 404l270 71m-274-64 8-14m262 85 8-14"/>
@@ -89,14 +111,14 @@
 </section>
 <section id="preview" class="showcase">
 <div class="wrap">
-<div class="intro"><h2>从搭建到下料</h2><div role="group" aria-label="选择功能截图" class="tabs">
+<div class="intro"><h2>从设计到下单</h2><div role="group" aria-label="选择功能截图" class="tabs">
 <button aria-pressed="true" data-image="studio">自由装配</button>
 <button aria-pressed="false" data-image="fit">层板定位</button>
 <button aria-pressed="false" data-image="drill">打孔</button>
 <button aria-pressed="false" data-image="list">零件清单</button>
 </div></div>
 <p id="detail" aria-live="polite">从模板开始，或拖入光轴和连接件，吸附到合适的位置。用矩形排列一次复制四角支撑。</p>
-<a class="shot" href="studio.webp" target="_blank" rel="noopener"><img src="studio.webp" alt="AxisFrame 自由装配工作台" loading="lazy"></a>
+<a class="shot" href="studio.webp" target="_blank" rel="noopener"><img src="studio.webp" alt="AxisFrame 自由装配工作台" decoding="async"></a>
 <div class="samples"><strong>试试双层板示例</strong><a href="sample.axisframe" download>下载工程 ↓</a><a href="sample.xlsx" download>下载 Excel 清单 ↓</a></div>
 </div></section>
 <section id="guide" class="wrap guide"><h2>安装指南</h2><div>

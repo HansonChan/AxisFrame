@@ -18,12 +18,43 @@ function bindGroup(selector, update) {
 bindGroup('.swatches button', button => {
   model.dataset.tone = button.dataset.tone;
   document.querySelector('#model-title').textContent =
-    '四根光轴贯穿三层' + button.ariaLabel + '层板的置物架，宽 600 毫米、深 300 毫米';
+    '四根光轴贯穿三层' + button.ariaLabel + '层板，每个孔上下各有一个限位器，宽 600 毫米、深 300 毫米';
 });
-bindGroup('.tabs button', button => {
-  const name = button.dataset.image;
-  const image = shot.querySelector('img');
+// Keep decoded previews ready, including on file:// and GitHub project pages.
+const previews = new Map([['studio', shot.querySelector('img')]]);
+function preview(name) {
+  if (!previews.has(name)) {
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = name + '.webp';
+    previews.set(name, image);
+    image.addEventListener('error', () => previews.delete(name), {once:true});
+  }
+  return previews.get(name);
+}
+if ('IntersectionObserver' in window) {
+  const preload = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    preload.disconnect();
+    for (const name of Object.keys(captions)) preview(name).decode().catch(() => {});
+  }, {rootMargin:'450px'});
+  preload.observe(document.querySelector('#preview'));
+}
+let current = 'studio';
+bindGroup('.tabs button', async button => {
+  const name = current = button.dataset.image;
+  const image = preview(name);
+  try {
+    await image.decode();
+  } catch {
+    if (name === current) {
+      document.querySelector('#detail').textContent = '截图加载失败，请再点一次重试。';
+    }
+    return;
+  }
+  if (current !== name) return;
   image.alt = 'AxisFrame ' + button.textContent;
-  shot.href = image.src = name + '.webp';
+  shot.href = name + '.webp';
+  shot.replaceChildren(image);
   document.querySelector('#detail').textContent = captions[name];
 });
