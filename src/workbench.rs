@@ -1262,6 +1262,54 @@ mod surface_tests {
         h
     }
     #[test]
+    fn metal_update_check_and_banner() {
+        let mut h = studio();
+        let initial = h.app.project.clone();
+        let file = std::env::temp_dir().join(format!("update-{}.json", std::process::id()));
+        std::fs::write(
+            &file,
+            r#"{"english":false,"dark":false,"rgb":[32,48,60],"room":true}"#,
+        )
+        .unwrap();
+        h.app.restore_preferences(&h.ctx, file.clone());
+        assert!(!h.app.updates.disabled);
+        let next = semver::Version::new(0, 99, 0);
+        h.app.updates.fixture = Some(Ok(Some(next.clone())));
+        h.app.updates.poll(&h.ctx, true);
+        h.tick(vec![]);
+        h.tick(vec![]);
+        assert!(h.labels.contains_key("发现新版本  v0.99.0"));
+        h.click("稍后提醒");
+        assert!(!h.labels.contains_key("查看更新"));
+        h.app.updates.fixture = Some(Err(()));
+        h.click("工程");
+        h.tick(vec![]);
+        h.click("检查更新…");
+        h.tick(vec![]);
+        assert!(h.app.updates.open);
+        h.app.updates.fixture = Some(Ok(Some(next)));
+        h.click("重新检查");
+        h.tick(vec![]);
+        assert!(h.labels.contains_key("查看更新并下载"));
+        h.click("自动检查更新");
+        assert!(h.app.updates.disabled);
+        h.app.updates.disabled = false;
+        h.app.restore_preferences(&h.ctx, file.clone());
+        assert!(h.app.updates.disabled);
+        std::fs::remove_file(file).unwrap();
+        h.click("关闭");
+        assert!(!h.app.updates.open);
+        h.app.updates.fixture = Some(Ok(None));
+        h.click("工程");
+        h.tick(vec![]);
+        h.click("检查更新…");
+        h.tick(vec![]);
+        assert!(h.labels.contains_key("目前没有可用更新"));
+        h.click("关闭");
+        assert_eq!(initial, h.app.project);
+    }
+
+    #[test]
     fn each_catalog_size_is_identifiable_without_codes() {
         let mut seen = std::collections::HashSet::new();
         for d in CATALOG.iter() {

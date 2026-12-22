@@ -39,6 +39,10 @@ In the download folder, replace `filename` with the full file name and run `shas
 
 Save projects as .axisframe files. Use Open to import legacy JSON backups. Save to a new file and keep the original backup. The web version is available on the [archive branch](https://github.com/HansonChan/AxisFrame/tree/archive/axisframe-web-v1).
 
+## Check for updates (from 0.8.17)
+
+Open Project → Check for updates to check now or turn automatic checks off. By default, the app checks GitHub for the [latest stable release](https://github.com/HansonChan/AxisFrame/releases/latest) at startup and every 24 hours while running. No project content is sent. A banner lets you view the release or defer the reminder. You choose when to download and install. Background network errors are silent. Manual checks offer a retry. Users on 0.8.16 must first upgrade manually to a release with this feature.
+
 ## Development and packaging
 
 Use Rust 1.93 or later. The UI uses egui and rendering uses wgpu. Run `cargo run --locked --release`.

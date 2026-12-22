@@ -15,6 +15,7 @@ mod preferences;
 mod projects;
 mod scene;
 mod ui;
+mod updates;
 use eframe::egui::*;
 use model::*;
 use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult};
@@ -22,6 +23,7 @@ use scene::*;
 use std::path::PathBuf;
 
 struct Studio {
+    updates: updates::Updates,
     session_dir: Option<PathBuf>,
     autosave_error: Option<String>,
     preferences: Option<preferences::Preferences>,
@@ -114,6 +116,7 @@ impl Studio {
         eprintln!("AxisFrame • {:?}", rs.adapter.get_info());
         let demo = Project::free(assembly::Assembly::demo());
         let mut app = Self {
+            updates: Default::default(),
             session_dir: None,
             autosave_error: None,
             preferences: None,
@@ -454,14 +457,17 @@ impl eframe::App for Studio {
                 ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             }
         }
-        if !self.library.has_dialog()
+        self.updates
+            .poll(ctx, !cfg!(test) && self.capture.is_none());
+        if !self.updates.open
+            && !self.library.has_dialog()
             && !self.bench.block_keys()
             && let Some(file) =
                 ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
         {
             self.dropped(file);
         }
-        let file_overlay = self.library.has_dialog();
+        let file_overlay = self.library.has_dialog() || self.updates.open;
         if file_overlay {
             root.visuals_mut().disabled_alpha = 1.;
             root.disable();
@@ -474,6 +480,7 @@ impl eframe::App for Studio {
             self.keys(ctx);
         }
         self.work_header(root);
+        self.updates.notice(root);
         let old = self.project.clone();
         if self.project.assembly.is_some() {
             self.workspace(root, renaming || file_overlay);
@@ -490,7 +497,9 @@ impl eframe::App for Studio {
             self.commit();
             self.save_preferences(ctx);
         }
-        if file_overlay && !self.manage(ctx) && !self.library.imports.is_empty() {
+        if self.updates.open {
+            self.updates.dialog(ctx);
+        } else if file_overlay && !self.manage(ctx) && !self.library.imports.is_empty() {
             self.import_picker(ctx);
             if self.library.imports.is_empty() {
                 ctx.request_repaint();

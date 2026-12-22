@@ -37,6 +37,10 @@ Windows 便携版请解压到可写文件夹。工程默认保存在 `Data/Proje
 
 工程保存为 .axisframe 文件。旧版 JSON 备份可用「打开」导入，请另存新文件并保留原备份。旧网页版本保存在 [归档分支](https://github.com/HansonChan/AxisFrame/tree/archive/axisframe-web-v1)。
 
+## 检查更新（0.8.17 起）
+
+在「工程 → 检查更新」里可以立即查询，也可以关闭自动检查。默认在启动时和持续运行期间每 24 小时向 GitHub 查询[最新正式版](https://github.com/HansonChan/AxisFrame/releases/latest)，不发送工程内容。发现新版会显示提示条，可查看发布页或稍后提醒。下载和安装由你决定。自动检查遇到网络问题不会弹窗，手动检查可以重试。0.8.16 用户须先从发布页手动升级到带此功能的版本。
+
 ## 开发与打包
 
 使用 Rust 1.93 或更高版本，界面基于 egui，渲染使用 wgpu。运行 `cargo run --locked --release`。

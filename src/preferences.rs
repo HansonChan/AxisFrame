@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 pub(crate) struct Appearance {
     pub english: bool,
     pub dark: bool,
+    #[serde(default)]
+    pub updates_disabled: bool,
     pub rgb: [u8; 3],
     pub room: bool,
 }
@@ -18,6 +20,7 @@ impl Studio {
         let (rgb, room) = self.bench.background();
         Appearance {
             english: self.english,
+            updates_disabled: self.updates.disabled,
             dark: ctx.global_style().visuals.dark_mode,
             rgb,
             room,
@@ -30,6 +33,7 @@ impl Studio {
         {
             saved = settings;
             self.english = saved.english;
+            self.updates.disabled = saved.updates_disabled;
             language::set(self.english);
             self.bench.set_background(saved.rgb, saved.room);
             ctx.set_theme(if saved.dark {

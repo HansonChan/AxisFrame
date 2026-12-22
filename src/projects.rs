@@ -247,6 +247,10 @@ impl Studio {
                     ThemePreference::Light
                 });
             }
+            if ui.button(tr!("检查更新…", "Check for updates…")).clicked() {
+                ui.close();
+                self.updates.manual(ui.ctx());
+            }
             ui.separator();
             if ui.button(tr!("管理本机文件…", "Local library…")).clicked() {
                 ui.close();

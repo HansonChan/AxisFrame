@@ -1,6 +1,6 @@
 [package]
 name = "axisframe-studio"
-version = "0.8.16"
+version = "0.8.17"
 edition = "2024"
 rust-version = "1.93"
 
@@ -8,6 +8,8 @@ rust-version = "1.93"
 portable = []
 
 [dependencies]
+semver = "1"
+ureq = {version="3",default-features=false,features=["rustls"]}
 boolmesh = "=0.2.3"
 gltf = {version="=1.4.1", default-features=false, features=["utils"]}
 eframe = {version="=0.34.3", default-features=false, features=["default_fonts","wgpu"]}
