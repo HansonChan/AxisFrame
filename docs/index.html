@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AxisFrame 2.0 · DIY 置物架 3D 设计工具</title>
+<meta name="description" content="在 Mac 和 Windows 上用光轴、连接件和层板搭建 3D 置物架，检查孔位，导出 Excel 采购清单和尺寸图。免费下载 AxisFrame 2.0。">
+<meta name="theme-color" content="#faf9f5">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header><nav class="wrap">
+<a class="brand" href="#download"><img src="icon.png" alt="" width="39" height="39">AxisFrame</a>
+<a href="#preview">功能预览</a><a href="#guide">安装指南</a>
+<a class="github" href="https://github.com/HansonChan/AxisFrame">GitHub <span aria-hidden="true">↗</span></a>
+</nav></header>
+<main>
+<section class="wrap hero" id="download">
+<div class="copy">
+<a class="version" href="https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.16"><i></i>桌面版 0.8.16 <span>查看更新 ↗</span></a>
+<h1>AxisFrame <em>2.0</em></h1>
+<h2>先在电脑上，搭好你的架子。</h2>
+<p>从一根光轴到一整套置物架。在 3D 画布里调整层高、安排孔位，搭好后直接导出采购清单和板材尺寸图。</p>
+<div class="downloads">
+<a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-macOS-arm64.pkg">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.1 1c.1 2.8-2.2 5.2-4.9 5.1C12 3.5 14.4 1.1 17.1 1ZM21.6 17.3c-.6 1.6-2.6 5.6-5 5.6-1.6 0-2.2-.9-4.1-.9-1.8 0-2.6.9-4.1.9-2.2 0-5.8-5.2-5.8-10.2 0-3.8 2.5-6.3 5.5-6.3 1.6 0 3.1 1.1 4.1 1.1 1 0 2.9-1.3 4.8-1.2 2 .1 3.4.8 4.5 2.3-3.9 2.3-3.7 6.9.1 8.7Z"/></svg>
+<span>下载 macOS 版<small>Apple 芯片 · PKG</small></span></a>
+<a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/AxisFrame-0.8.16-Windows-x64-Setup.exe">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 3.8 10 2.5V11H1zm10.5-1.5L23 .7V11H11.5zM1 12.5h9V21l-9-1.3zm10.5 0H23v10.3l-11.5-1.6z"/></svg>
+<span>下载 Windows 版<small>64 位 · EXE</small></span></a>
+</div>
+<div class="note">免费开源 · 本地运行 <b> / </b><a href="#guide">安装前请看签名说明</a></div>
+</div>
+<figure class="model">
+<svg viewBox="0 0 590 506" role="img" aria-labelledby="model-title">
+<title id="model-title">三层透明琥珀色置物架示意图，宽 600 毫米、深 300 毫米</title>
+<defs>
+<linearGradient id="steel">
+<stop stop-color="#484746"/><stop offset=".22" stop-color="#afaeaa"/><stop offset=".38" stop-color="#fff"/><stop offset=".57" stop-color="#dddcd9"/><stop offset=".79" stop-color="#777671"/><stop offset="1" stop-color="#323230"/>
+</linearGradient>
+<linearGradient id="acrylic" x1="0" y1="0" x2="1" y2=".3">
+<stop stop-color="var(--edge)"/><stop offset=".39" stop-color="var(--glass)"/><stop offset=".42" stop-color="var(--light)"/><stop offset=".63" stop-color="var(--glass)"/><stop offset="1" stop-color="var(--edge)"/>
+</linearGradient>
+<linearGradient id="side"><stop stop-color="var(--edge)"/><stop offset=".28" stop-color="var(--light)"/><stop offset=".53" stop-color="var(--edge)"/><stop offset="1" stop-color="var(--deep)"/></linearGradient>
+<filter id="shadow" x="-50%" width="200%" y="-70%" height="240%"><feGaussianBlur stdDeviation="14"/></filter>
+<g id="ring"><path fill="url(#steel)" d="M-11 0v9a11 5 0 0 0 22 0V0Z"/><ellipse rx="11" ry="5" fill="#bdbcb9" stroke="#f9f8f5"/><circle cx="7" cy="8" r="1.55" fill="#333"/></g>
+<g id="foot"><ellipse rx="18" ry="8" cy="3" fill="#55514b" opacity=".26"/><path fill="url(#steel)" d="M-18 0v3a18 8 0 0 0 36 0V0Z"/><ellipse rx="18" ry="8" fill="#d1cfca"/><use href="#ring" y="-10"/></g>
+<g id="rod"><path d="M-4 -87H4V0Q0 4-4 0Z" fill="url(#steel)"/><ellipse cy="-87" rx="4" ry="2" fill="#ccc"/></g>
+<g id="short"><use href="#rod" transform="scale(1 .24)"/></g>
+<g id="post"><use href="#ring"/><use href="#rod" style="transform:scaleY(var(--rise,1.1))"/></g>
+<g id="layer">
+<path fill="url(#side)" stroke="var(--deep)" stroke-width=".6" d="M70 78v9l303 82 149-83v-9l-149 82Z"/>
+<path fill="url(#acrylic)" fill-opacity=".78" stroke="var(--edge)" stroke-width="1.3" d="M70 78 219 -4 522 77 373 159Z"/>
+<path fill="none" stroke="#fff" opacity=".85" d="M72 78 373 159 521 77"/>
+<use href="#post" x="224" y="10"/><use href="#post" x="495" y="81"/><use href="#post" x="97" y="80"/><use href="#post" x="368" y="152"/>
+</g>
+</defs>
+<path d="M58 357 228 277 551 367 373 463Z" filter="url(#shadow)" fill="#584535" opacity=".23"/>
+<g transform="translate(0 292)">
+<use href="#foot" x="224" y="10"/><use href="#foot" x="495" y="81"/><use href="#foot" x="97" y="80"/><use href="#foot" x="368" y="152"/>
+<use href="#short" x="224" y="1"/><use href="#short" x="495" y="72"/><use href="#short" x="97" y="71"/><use href="#short" x="368" y="143"/>
+</g>
+<use href="#layer" y="260"/><use href="#layer" y="164"/>
+<g transform="translate(0 68)">
+<use href="#layer" style="--rise:.18"/>
+</g>
+<g class="dim" fill="none" stroke="currentColor" stroke-width="1">
+<path d="M56 162 20 182m36 161-36 20m15-189v181m-5-176 10-10m-10 191 10-10M62 129 28 119m181-76-33-10M45 124l149-86M42 116l6 16m143-102 6 16M84 396l-22 16m293 55-22 16M74 404l270 71m-274-64 8-14m262 85 8-14"/>
+</g>
+<g class="numbers" fill="currentColor" text-anchor="middle">
+<text transform="translate(108 74) rotate(-30)">300 mm</text><text transform="translate(205 459) rotate(15)">600 mm</text><text transform="translate(23 265) rotate(-90)">400 mm</text>
+</g>
+</svg>
+<figcaption><span>层板颜色</span><div class="swatches" role="group" aria-label="预览不同层板颜色"><button aria-label="琥珀橙" aria-pressed="true" data-tone="orange"></button><button aria-label="海蓝" aria-pressed="false" data-tone="blue"></button><button aria-label="青绿" aria-pressed="false" data-tone="green"></button><button aria-label="烟灰" aria-pressed="false" data-tone="gray"></button></div></figcaption>
+</figure>
+</section>
+<section id="preview" class="showcase">
+<div class="wrap">
+<div class="intro"><h2>从搭建到下料</h2><div role="group" aria-label="选择功能截图" class="tabs">
+<button aria-pressed="true" data-image="studio">自由装配</button>
+<button aria-pressed="false" data-image="fit">层板定位</button>
+<button aria-pressed="false" data-image="drill">打孔</button>
+<button aria-pressed="false" data-image="list">零件清单</button>
+</div></div>
+<p id="detail" aria-live="polite">从模板开始，或拖入光轴和连接件，吸附到合适的位置。用矩形排列一次复制四角支撑。</p>
+<a class="shot" href="studio.webp" target="_blank" rel="noopener"><img src="studio.webp" alt="AxisFrame 自由装配工作台" loading="lazy"></a>
+<div class="samples"><strong>试试双层板示例</strong><a href="sample.axisframe" download>下载工程 ↓</a><a href="sample.xlsx" download>下载 Excel 清单 ↓</a></div>
+</div></section>
+<section id="guide" class="wrap guide"><h2>安装指南</h2><div>
+<details open><summary>如何安装桌面版？</summary><p>先保存工程并退出旧版。Apple 芯片的 Mac 打开 PKG，安装后在「应用程序」启动 AxisFrame 2.0。Windows x64 打开 EXE，按向导安装后从开始菜单启动。</p></details>
+<details open><summary>为什么会提示来源未知？</summary><p>Mac 应用使用临时签名，安装包未经 Developer ID 签名和公证。Windows 安装包未做 Authenticode 签名。请从<a href="https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.16">官方发布页</a>下载，并与 <a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/SHA256SUMS.txt">SHA-256 校验值</a>核对。来源不确定时请停止安装。</p></details>
+<details><summary>原来的工程还能打开吗？</summary><p>保留原来的 JSON 备份，在桌面版里点「打开」，选择备份并导入所需工程。检查连接和尺寸，再另存为 .axisframe 文件。</p></details>
+<details><summary>导出的图纸能直接加工吗？</summary><p>Excel 包含采购汇总、零件明细、孔位和板材尺寸图。加工前请核对模型缩放、孔心位置、孔径和加工余量。</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><strong>AxisFrame 2.0</strong><a href="https://github.com/HansonChan/AxisFrame/issues">反馈问题 ↗</a><a href="https://github.com/HansonChan/AxisFrame/releases">历史版本 ↗</a><a href="#download">返回下载 ↑</a></div></footer>
+</body>
+</html>

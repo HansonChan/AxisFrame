@@ -13,6 +13,10 @@
 
 [核对 SHA-256](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/SHA256SUMS.txt)。Mac 应用仅作本机临时签名，安装包未做 Developer ID 签名或公证。Windows 安装包未作 Authenticode 签名。系统可能提示来源未知，请先核实来源和校验值。升级前请保存工程并退出应用。
 
+[![AxisFrame 2.0](docs/studio.webp)](https://hansonchan.github.io/AxisFrame/#preview)
+
+[下载双层板示例](https://hansonchan.github.io/AxisFrame/sample.axisframe) · [查看对应的 Excel 清单和孔位图](https://hansonchan.github.io/AxisFrame/sample.xlsx)
+
 ## 从一个双层架开始
 
 1. 从模板创建，或打开 [示例工程](examples/双层贯穿与间距.axisframe)。拖入光轴和连接件，用「连接全部」连接匹配的孔。

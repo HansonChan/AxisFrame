@@ -1,0 +1,245 @@
+{
+  "format": "axisframe-studio",
+  "version": 3,
+  "project": {
+    "width": 800,
+    "depth": 380,
+    "height": 820,
+    "thickness": 18,
+    "diameter": 20,
+    "levels": [
+      55,
+      410,
+      765
+    ],
+    "finish": "Birch",
+    "assembly": {
+      "parts": [
+        {
+          "id": 1,
+          "sku": "PANEL-001",
+          "size": [
+            420,
+            24,
+            230
+          ],
+          "pos": [
+            0,
+            -95,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0
+          ],
+          "bores": [
+            {
+              "id": 0,
+              "axis": 1,
+              "at": [
+                -165,
+                0,
+                65
+              ],
+              "diameter": 12
+            },
+            {
+              "id": 1,
+              "axis": 1,
+              "at": [
+                165,
+                0,
+                65
+              ],
+              "diameter": 12
+            },
+            {
+              "id": 2,
+              "axis": 1,
+              "at": [
+                -165,
+                0,
+                -65
+              ],
+              "diameter": 12
+            },
+            {
+              "id": 3,
+              "axis": 1,
+              "at": [
+                165,
+                0,
+                -65
+              ],
+              "diameter": 12
+            },
+            {
+              "id": 4,
+              "axis": 1,
+              "at": [
+                0,
+                0,
+                0
+              ],
+              "diameter": 52
+            },
+            {
+              "id": 5,
+              "axis": 2,
+              "at": [
+                -80,
+                0,
+                0
+              ],
+              "diameter": 8
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "sku": "PANEL-001",
+          "size": [
+            420,
+            24,
+            230
+          ],
+          "pos": [
+            0,
+            95,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0
+          ],
+          "bores": [
+            {
+              "id": 0,
+              "axis": 1,
+              "at": [
+                -165,
+                0,
+                65
+              ],
+              "diameter": 12
+            },
+            {
+              "id": 1,
+              "axis": 1,
+              "at": [
+                165,
+                0,
+                65
+              ],
+              "diameter": 12
+            },
+            {
+              "id": 2,
+              "axis": 1,
+              "at": [
+                -165,
+                0,
+                -65
+              ],
+              "diameter": 12
+            },
+            {
+              "id": 3,
+              "axis": 1,
+              "at": [
+                165,
+                0,
+                -65
+              ],
+              "diameter": 12
+            },
+            {
+              "id": 4,
+              "axis": 1,
+              "at": [
+                0,
+                0,
+                0
+              ],
+              "diameter": 52
+            },
+            {
+              "id": 5,
+              "axis": 2,
+              "at": [
+                -80,
+                5,
+                0
+              ],
+              "diameter": 8
+            },
+            {
+              "id": 6,
+              "axis": 0,
+              "at": [
+                0,
+                -5,
+                -90
+              ],
+              "diameter": 6
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "sku": "SHAFT-10-500",
+          "size": [
+            10,
+            340,
+            10
+          ],
+          "pos": [
+            -165,
+            0,
+            65
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0
+          ]
+        }
+      ],
+      "links": [
+        {
+          "joint": 1,
+          "port": 0,
+          "shaft": 3
+        },
+        {
+          "joint": 2,
+          "port": 0,
+          "shaft": 3
+        }
+      ],
+      "surfaces": [
+        {
+          "fixed": 1,
+          "moving": 2,
+          "face": 3,
+          "mate": 2,
+          "gap": 166
+        }
+      ]
+    }
+  }
+}

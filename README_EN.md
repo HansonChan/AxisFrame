@@ -13,6 +13,10 @@ Design shelving with shafts, connectors and panels. Assemble the model, adjust d
 
 [Check SHA-256](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.16/SHA256SUMS.txt). The Mac app is ad hoc signed. The installer has no Developer ID signature or notarization. The Windows installer has no Authenticode signature. Your system may warn about an unknown publisher. Verify the source and checksums first. Save your work and quit the app before updating.
 
+[![AxisFrame 2.0](docs/studio.webp)](https://hansonchan.github.io/AxisFrame/#preview)
+
+[Download the two-panel sample](https://hansonchan.github.io/AxisFrame/sample.axisframe) · [View the matching Excel parts list and drawings](https://hansonchan.github.io/AxisFrame/sample.xlsx)
+
 ## Start with a two-tier shelf
 
 1. Pick a template or open the [sample project](examples/双层贯穿与间距.axisframe). Drag in shafts and connectors, then connect all matching holes.
