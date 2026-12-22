@@ -36,4 +36,4 @@ jobs:
           path: dist/*-Setup.exe
           if-no-files-found: error
       - name: Test project import, exports and model
-        run: cargo test --release --locked --bin axisframe-studio -- model:: export:: assembly::
+        run: "cargo test --release --locked --bin axisframe-studio -- model:: export:: assembly::"
