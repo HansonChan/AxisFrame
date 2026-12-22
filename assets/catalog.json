@@ -1,0 +1,2605 @@
+[
+  {
+    "family": "shaft-10",
+    "sku": "SHAFT-6-500",
+    "name": "精密光轴",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "shaft-10",
+    "sku": "SHAFT-6-1000",
+    "name": "精密光轴",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "shaft-10",
+    "sku": "SHAFT-8-500",
+    "name": "精密光轴",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "shaft-10",
+    "sku": "SHAFT-8-1000",
+    "name": "精密光轴",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "shaft-10",
+    "sku": "SHAFT-10-500",
+    "name": "精密光轴",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "shaft-10",
+    "sku": "SHAFT-10-1000",
+    "name": "精密光轴",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "shaft-10",
+    "sku": "SHAFT-12-500",
+    "name": "精密光轴",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "shaft-10",
+    "sku": "SHAFT-12-1000",
+    "name": "精密光轴",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "shaft-10",
+    "sku": "SHAFT-15-500",
+    "name": "精密光轴",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "shaft-10",
+    "sku": "SHAFT-15-1000",
+    "name": "精密光轴",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "shaft-10",
+    "sku": "SHAFT-16-500",
+    "name": "精密光轴",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "shaft-10",
+    "sku": "SHAFT-16-1000",
+    "name": "精密光轴",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "shaft-10",
+    "sku": "SHAFT-20-500",
+    "name": "精密光轴",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "shaft-10",
+    "sku": "SHAFT-20-1000",
+    "name": "精密光轴",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "equal-cross-10",
+    "sku": "EQUAL-CROSS-5-5",
+    "name": "同径双孔十字夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          -5,
+          0,
+          0
+        ],
+        "dia": 5,
+        "clearance": 0.25
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          5,
+          0,
+          0
+        ],
+        "dia": 5,
+        "clearance": 0.25
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 0,
+        "count": 3456
+      }
+    ]
+  },
+  {
+    "family": "equal-cross-10",
+    "sku": "EQUAL-CROSS-6-6",
+    "name": "同径双孔十字夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          -5,
+          0,
+          0
+        ],
+        "dia": 6,
+        "clearance": 0.25
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          5,
+          0,
+          0
+        ],
+        "dia": 6,
+        "clearance": 0.25
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 41472,
+        "count": 3495
+      }
+    ]
+  },
+  {
+    "family": "equal-cross-10",
+    "sku": "EQUAL-CROSS-8-8",
+    "name": "同径双孔十字夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          -6.5,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 0.25
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          6.5,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 0.25
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 83412,
+        "count": 3414
+      }
+    ]
+  },
+  {
+    "family": "equal-cross-10",
+    "sku": "EQUAL-CROSS-10-10",
+    "name": "同径双孔十字夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          -7.5,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 0.25
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          7.5,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 0.25
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 124380,
+        "count": 3486
+      }
+    ]
+  },
+  {
+    "family": "equal-cross-10",
+    "sku": "EQUAL-CROSS-12-12",
+    "name": "同径双孔十字夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          -8.5,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 0.25
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          8.5,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 0.25
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 166212,
+        "count": 3576
+      }
+    ]
+  },
+  {
+    "family": "equal-cross-10",
+    "sku": "EQUAL-CROSS-14-14",
+    "name": "同径双孔十字夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          -9.5,
+          0,
+          0
+        ],
+        "dia": 14,
+        "clearance": 0.25
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          9.5,
+          0,
+          0
+        ],
+        "dia": 14,
+        "clearance": 0.25
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 209124,
+        "count": 3546
+      }
+    ]
+  },
+  {
+    "family": "equal-cross-10",
+    "sku": "EQUAL-CROSS-15-15",
+    "name": "同径双孔十字夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          -10.5,
+          0,
+          0
+        ],
+        "dia": 15,
+        "clearance": 0.25
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          10.5,
+          0,
+          0
+        ],
+        "dia": 15,
+        "clearance": 0.25
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 251676,
+        "count": 3474
+      }
+    ]
+  },
+  {
+    "family": "equal-cross-10",
+    "sku": "EQUAL-CROSS-16-16",
+    "name": "同径双孔十字夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          -10.5,
+          0,
+          0
+        ],
+        "dia": 16,
+        "clearance": 0.25
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          10.5,
+          0,
+          0
+        ],
+        "dia": 16,
+        "clearance": 0.25
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 293364,
+        "count": 3489
+      }
+    ]
+  },
+  {
+    "family": "equal-cross-10",
+    "sku": "EQUAL-CROSS-17-17",
+    "name": "同径双孔十字夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          -11.5,
+          0,
+          0
+        ],
+        "dia": 17,
+        "clearance": 0.25
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          11.5,
+          0,
+          0
+        ],
+        "dia": 17,
+        "clearance": 0.25
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 335232,
+        "count": 3516
+      }
+    ]
+  },
+  {
+    "family": "equal-cross-10",
+    "sku": "EQUAL-CROSS-18-18",
+    "name": "同径双孔十字夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          -11.5,
+          0,
+          0
+        ],
+        "dia": 18,
+        "clearance": 0.25
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          11.5,
+          0,
+          0
+        ],
+        "dia": 18,
+        "clearance": 0.25
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 377424,
+        "count": 3507
+      }
+    ]
+  },
+  {
+    "family": "equal-cross-10",
+    "sku": "EQUAL-CROSS-20-20",
+    "name": "同径双孔十字夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          -12.5,
+          0,
+          0
+        ],
+        "dia": 20,
+        "clearance": 0.25
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          12.5,
+          0,
+          0
+        ],
+        "dia": 20,
+        "clearance": 0.25
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 419508,
+        "count": 3546
+      }
+    ]
+  },
+  {
+    "family": "equal-t-10",
+    "sku": "EQUAL-T-8-8",
+    "name": "同径 T 型夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -7,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      },
+      {
+        "id": "P2-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          5,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 462060,
+        "count": 11343
+      }
+    ]
+  },
+  {
+    "family": "equal-t-10",
+    "sku": "EQUAL-T-10-10",
+    "name": "同径 T 型夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -7.5,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      },
+      {
+        "id": "P2-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          2.5,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 598176,
+        "count": 10989
+      }
+    ]
+  },
+  {
+    "family": "equal-t-10",
+    "sku": "EQUAL-T-12-12",
+    "name": "同径 T 型夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -9,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      },
+      {
+        "id": "P2-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          2.9999999999999982,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 730044,
+        "count": 11811
+      }
+    ]
+  },
+  {
+    "family": "equal-t-10",
+    "sku": "EQUAL-T-15-15",
+    "name": "同径 T 型夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -12.5,
+          0,
+          0
+        ],
+        "dia": 15,
+        "clearance": 2
+      },
+      {
+        "id": "P2-Y",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 15,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 871776,
+        "count": 12996
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-6-6-C10",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -5,
+          0,
+          0
+        ],
+        "dia": 6,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          5,
+          0,
+          0
+        ],
+        "dia": 6,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 1027728,
+        "count": 11280
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-6-6-C15",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -7.5,
+          0,
+          0
+        ],
+        "dia": 6,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          7.5,
+          0,
+          0
+        ],
+        "dia": 6,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 1163088,
+        "count": 11241
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-6-6-C20",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -10,
+          0,
+          0
+        ],
+        "dia": 6,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          10,
+          0,
+          0
+        ],
+        "dia": 6,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 1297980,
+        "count": 11421
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-6-6-C25",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -12.5,
+          0,
+          0
+        ],
+        "dia": 6,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          12.5,
+          0,
+          0
+        ],
+        "dia": 6,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 1435032,
+        "count": 11268
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-8-8-C15",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -7.5,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          7.5,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 1570248,
+        "count": 11397
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-8-8-C20",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -10,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          10,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 1707012,
+        "count": 11370
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-8-8-C25",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -12.5,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          12.5,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 1843452,
+        "count": 11544
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-8-8-C30",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -15,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          15,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 1981980,
+        "count": 11604
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-10-10-C15",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -7.5,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          7.5,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 2121228,
+        "count": 11271
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-10-10-C20",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -10,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          10,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 2256480,
+        "count": 11298
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-10-10-C25",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -12.5,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          12.5,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 2392056,
+        "count": 11487
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-10-10-C30",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -15,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          15,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 2529900,
+        "count": 11373
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-12-12-C15",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -7.5,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          7.5,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 2666376,
+        "count": 11316
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-12-12-C20",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -10,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          10,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 2802168,
+        "count": 11193
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-12-12-C25",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -12.5,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          12.5,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 2936484,
+        "count": 11514
+      }
+    ]
+  },
+  {
+    "family": "para-10",
+    "sku": "PARA-12-12-C30",
+    "name": "平行夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -15,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      },
+      {
+        "id": "P2",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          15,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 3074652,
+        "count": 11313
+      }
+    ]
+  },
+  {
+    "family": "equal-swivel-10",
+    "sku": "EQUAL-SWIVEL-8-8",
+    "name": "同径旋转固定夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -13,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          13,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "left",
+        "offset": 3210408,
+        "count": 7284
+      },
+      {
+        "group": "right",
+        "offset": 3297816,
+        "count": 6387
+      }
+    ]
+  },
+  {
+    "family": "equal-swivel-10",
+    "sku": "EQUAL-SWIVEL-10-10",
+    "name": "同径旋转固定夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -14,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          14,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "left",
+        "offset": 3374460,
+        "count": 7275
+      },
+      {
+        "group": "right",
+        "offset": 3461760,
+        "count": 6891
+      }
+    ]
+  },
+  {
+    "family": "equal-swivel-10",
+    "sku": "EQUAL-SWIVEL-12-12",
+    "name": "同径旋转固定夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -15,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          15,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "left",
+        "offset": 3544452,
+        "count": 7113
+      },
+      {
+        "group": "right",
+        "offset": 3629808,
+        "count": 6507
+      }
+    ]
+  },
+  {
+    "family": "equal-swivel-10",
+    "sku": "EQUAL-SWIVEL-15-15",
+    "name": "同径旋转固定夹",
+    "review": false,
+    "ports": [
+      {
+        "id": "P1-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          -16.5,
+          0,
+          0
+        ],
+        "dia": 15,
+        "clearance": 2
+      },
+      {
+        "id": "P2-Z",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          16.5,
+          0,
+          0
+        ],
+        "dia": 15,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "left",
+        "offset": 3707892,
+        "count": 7191
+      },
+      {
+        "group": "right",
+        "offset": 3794184,
+        "count": 6504
+      }
+    ]
+  },
+  {
+    "family": "base-10",
+    "sku": "ROUND-BASE-8-D39",
+    "name": "圆形固定底座",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          2.5,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 3872232,
+        "count": 14814
+      }
+    ]
+  },
+  {
+    "family": "base-10",
+    "sku": "ROUND-BASE-10-D49",
+    "name": "圆形固定底座",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          2.5,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 4050000,
+        "count": 14742
+      }
+    ]
+  },
+  {
+    "family": "base-10",
+    "sku": "ROUND-BASE-12-D52",
+    "name": "圆形固定底座",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          2.999999999999999,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 4226904,
+        "count": 13254
+      }
+    ]
+  },
+  {
+    "family": "sk10",
+    "sku": "SK8",
+    "name": "立式固定座",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          0,
+          3.600000000000001,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 4385952,
+        "count": 9162
+      }
+    ]
+  },
+  {
+    "family": "sk10",
+    "sku": "SK10",
+    "name": "立式固定座",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          0,
+          3.600000000000001,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 4495896,
+        "count": 9132
+      }
+    ]
+  },
+  {
+    "family": "sk10",
+    "sku": "SK12",
+    "name": "立式固定座",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          0,
+          4.249999999999998,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 4605480,
+        "count": 9249
+      }
+    ]
+  },
+  {
+    "family": "sk10",
+    "sku": "SK13",
+    "name": "立式固定座",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          0,
+          4.249999999999998,
+          0
+        ],
+        "dia": 13,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 4716468,
+        "count": 9210
+      }
+    ]
+  },
+  {
+    "family": "sk10",
+    "sku": "SK16",
+    "name": "立式固定座",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          0,
+          5,
+          0
+        ],
+        "dia": 16,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 4826988,
+        "count": 9195
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D3-B8-OD16",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 3,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 4937328,
+        "count": 6513
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D4-B8-OD18",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 4,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 5015484,
+        "count": 6888
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D5-B8-OD20",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 5,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 5098140,
+        "count": 7059
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D5-B10-OD22",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 5,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 5182848,
+        "count": 6831
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D6-B8-OD20",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 6,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 5264820,
+        "count": 6795
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D6-B10-OD20",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 6,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 5346360,
+        "count": 6852
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D8-B8-OD25",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 5428584,
+        "count": 7095
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D8-B10-OD25",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 5513724,
+        "count": 6879
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D8-B12-OD25",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 5596272,
+        "count": 6834
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D8-B15-OD25",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 5678280,
+        "count": 6723
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D10-B8-OD30",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 5758956,
+        "count": 7131
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D10-B10-OD30",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 5844528,
+        "count": 6882
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D10-B12-OD30",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 5927112,
+        "count": 6705
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D10-B15-OD35",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 6007572,
+        "count": 6951
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D12-B8-OD30",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 6090984,
+        "count": 6807
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D12-B10-OD30",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 6172668,
+        "count": 6843
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D12-B12-OD30",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 6254784,
+        "count": 6594
+      }
+    ]
+  },
+  {
+    "family": "fixed-ring-10",
+    "sku": "LIMITER-D12-B15-OD35",
+    "name": "限位器",
+    "review": false,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "dia": 12,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 6333912,
+        "count": 6711
+      }
+    ]
+  },
+  {
+    "family": "single-bore-fixed-clamp-10",
+    "sku": "SINGLE-BORE-CLAMP-10",
+    "name": "单孔固定夹",
+    "review": true,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          0,
+          -3.3057851239669427,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 6414444,
+        "count": 9645
+      }
+    ]
+  },
+  {
+    "family": "shf10",
+    "sku": "SHF10",
+    "name": "法兰式光轴支座",
+    "review": true,
+    "ports": [
+      {
+        "id": "SHAFT",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "at": [
+          0,
+          2.0794223826714804,
+          0
+        ],
+        "dia": 10,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "body",
+        "offset": 6530184,
+        "count": 1668
+      }
+    ]
+  },
+  {
+    "family": "brake-caster-m8",
+    "sku": "CASTER-BRAKE-2IN-M8",
+    "name": "2 寸丝杆刹车万向轮",
+    "review": true,
+    "ports": [
+      {
+        "id": "THREAD-M8",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "at": [
+          8,
+          10,
+          0
+        ],
+        "dia": 8,
+        "clearance": 2
+      }
+    ],
+    "chunks": [
+      {
+        "group": "metal",
+        "offset": 6550200,
+        "count": 56190
+      },
+      {
+        "group": "rubber",
+        "offset": 7224480,
+        "count": 1476
+      },
+      {
+        "group": "dark-metal",
+        "offset": 7242192,
+        "count": 2994
+      }
+    ]
+  },
+  {
+    "family": "panel",
+    "sku": "PANEL-001",
+    "name": "层板",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  },
+  {
+    "family": "pegboard-600",
+    "sku": "PEGBOARD-600-450-P25",
+    "name": "孔阵洞洞板",
+    "review": false,
+    "ports": [],
+    "chunks": []
+  }
+]

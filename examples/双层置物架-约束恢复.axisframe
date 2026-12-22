@@ -1,0 +1,1834 @@
+{
+  "format": "axisframe-studio",
+  "version": 4,
+  "project": {
+    "width": 800,
+    "depth": 380,
+    "height": 820,
+    "thickness": 18,
+    "diameter": 20,
+    "levels": [
+      55,
+      410,
+      765
+    ],
+    "finish": "Birch",
+    "assembly": {
+      "axial": [
+        {
+          "link": {
+            "joint": 38,
+            "port": 0,
+            "shaft": 1
+          },
+          "moving": 38,
+          "datum": "preserve",
+          "offset": 46.2,
+          "pending": true,
+          "note": "组件已手动变换，需要重新求解",
+          "residual": 0.0
+        },
+        {
+          "link": {
+            "joint": 17,
+            "port": 1,
+            "shaft": 18
+          },
+          "moving": 18,
+          "datum": "preserve",
+          "offset": 98.3,
+          "pending": false,
+          "note": "J-034:P2-Z ↔ R-023",
+          "residual": 0.0
+        }
+      ],
+      "unresolved": [
+        {
+          "joint": 13,
+          "port": 1,
+          "shaft": 15
+        }
+      ],
+      "surfaces": [
+        {
+          "fixed": 5,
+          "moving": 17,
+          "face": 2,
+          "mate": 3,
+          "gap": 0.0,
+          "pending": false
+        },
+        {
+          "fixed": 5,
+          "moving": 14,
+          "face": 2,
+          "mate": 3,
+          "gap": 0.0,
+          "pending": false
+        }
+      ],
+      "parts": [
+        {
+          "material": "matteBlack",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 1,
+          "sku": "SHAFT-6-1000",
+          "pos": [
+            -385.0,
+            501.8,
+            -285.0
+          ],
+          "rot": [
+            -179.99998,
+            0.0,
+            -0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            6.0,
+            1000.0,
+            6.0
+          ]
+        },
+        {
+          "material": "matteBlack",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 2,
+          "sku": "SHAFT-6-1000",
+          "pos": [
+            -385.5,
+            501.8,
+            285.5
+          ],
+          "rot": [
+            -179.99998,
+            0.0,
+            -0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            6.0,
+            1000.0,
+            6.0
+          ]
+        },
+        {
+          "material": "matteBlack",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 3,
+          "sku": "SHAFT-6-1000",
+          "pos": [
+            385.5,
+            500.2,
+            -285.5
+          ],
+          "rot": [
+            -179.99998,
+            0.0,
+            -0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            6.0,
+            1000.0,
+            6.0
+          ]
+        },
+        {
+          "material": "matteBlack",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 4,
+          "sku": "SHAFT-6-1000",
+          "pos": [
+            385.5,
+            501.8,
+            285.5
+          ],
+          "rot": [
+            -179.99998,
+            0.0,
+            -0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            6.0,
+            1000.0,
+            6.0
+          ]
+        },
+        {
+          "material": "walnut",
+          "bores": [
+            {
+              "id": 0,
+              "axis": 1,
+              "at": [
+                -385.0,
+                0.0,
+                -285.0
+              ],
+              "diameter": 8.0
+            },
+            {
+              "id": 1,
+              "axis": 1,
+              "at": [
+                386.0,
+                0.0,
+                -285.0
+              ],
+              "diameter": 8.0
+            },
+            {
+              "id": 2,
+              "axis": 1,
+              "at": [
+                -385.0,
+                0.0,
+                286.0
+              ],
+              "diameter": 8.0
+            },
+            {
+              "id": 3,
+              "axis": 1,
+              "at": [
+                386.0,
+                0.0,
+                286.0
+              ],
+              "diameter": 8.0
+            }
+          ],
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 5,
+          "sku": "PANEL-001",
+          "pos": [
+            0.0,
+            988.7,
+            0.0
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            800.0,
+            12.0,
+            600.0
+          ]
+        },
+        {
+          "material": "default",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 6,
+          "sku": "ROUND-BASE-8-D39",
+          "pos": [
+            -385.5,
+            -3.899994,
+            -285.5
+          ],
+          "rot": [
+            0.0,
+            -90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            39.0,
+            18.0,
+            39.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 7,
+          "sku": "ROUND-BASE-8-D39",
+          "pos": [
+            385.5,
+            -3.899994,
+            -285.5
+          ],
+          "rot": [
+            0.0,
+            -90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            39.0,
+            18.0,
+            39.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 8,
+          "sku": "ROUND-BASE-8-D39",
+          "pos": [
+            -385.5,
+            -3.9000244,
+            285.5
+          ],
+          "rot": [
+            0.0,
+            -90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            39.0,
+            18.0,
+            39.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 9,
+          "sku": "ROUND-BASE-8-D39",
+          "pos": [
+            385.5,
+            -3.9000244,
+            285.5
+          ],
+          "rot": [
+            0.0,
+            -90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            39.0,
+            18.0,
+            39.0
+          ]
+        },
+        {
+          "material": "walnut",
+          "bores": [
+            {
+              "id": 0,
+              "axis": 1,
+              "at": [
+                -385.0,
+                0.0,
+                -285.0
+              ],
+              "diameter": 8.0
+            },
+            {
+              "id": 1,
+              "axis": 1,
+              "at": [
+                386.0,
+                0.0,
+                -285.0
+              ],
+              "diameter": 8.0
+            },
+            {
+              "id": 2,
+              "axis": 1,
+              "at": [
+                -385.0,
+                0.0,
+                286.0
+              ],
+              "diameter": 8.0
+            },
+            {
+              "id": 3,
+              "axis": 1,
+              "at": [
+                386.0,
+                0.0,
+                286.0
+              ],
+              "diameter": 8.0
+            }
+          ],
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 10,
+          "sku": "PANEL-001",
+          "pos": [
+            0.0,
+            28.299988,
+            0.0
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            800.0,
+            12.0,
+            600.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 11,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            385.5,
+            -4.799988,
+            -279.0
+          ],
+          "rot": [
+            0.0,
+            -90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 12,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            385.5,
+            505.0,
+            279.0
+          ],
+          "rot": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 13,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            -385.5,
+            505.0,
+            279.0
+          ],
+          "rot": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 14,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            -379.0,
+            975.2,
+            -285.5
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 15,
+          "sku": "SHAFT-8-1000",
+          "pos": [
+            0.0,
+            505.0,
+            279.0
+          ],
+          "rot": [
+            -89.99999,
+            0.0,
+            89.99999
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            8.0,
+            790.98883,
+            8.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 16,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            -385.5,
+            42.69995,
+            -279.0
+          ],
+          "rot": [
+            0.0,
+            -90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 17,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            -379.0,
+            975.2,
+            285.5
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "default",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 18,
+          "sku": "SHAFT-8-1000",
+          "pos": [
+            -372.5,
+            975.2,
+            0.0
+          ],
+          "rot": [
+            89.99999,
+            0.0,
+            -0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            8.0,
+            590.9852,
+            8.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 19,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            385.5,
+            42.69995,
+            -279.0
+          ],
+          "rot": [
+            0.0,
+            -90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 20,
+          "sku": "SHAFT-8-1000",
+          "pos": [
+            372.5,
+            14.700012,
+            0.0
+          ],
+          "rot": [
+            89.99999,
+            0.0,
+            -0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            8.0,
+            590.9852,
+            8.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 21,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            379.0,
+            14.699951,
+            285.5
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 22,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            379.0,
+            14.699951,
+            -285.5
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 23,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            -385.5,
+            505.0,
+            -279.0
+          ],
+          "rot": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 24,
+          "sku": "SHAFT-8-1000",
+          "pos": [
+            0.0,
+            42.700012,
+            -279.0
+          ],
+          "rot": [
+            -89.99999,
+            0.0,
+            89.99999
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            8.0,
+            790.98883,
+            8.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 25,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            385.5,
+            505.0,
+            -279.0
+          ],
+          "rot": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 26,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            -385.5,
+            42.69995,
+            279.0
+          ],
+          "rot": [
+            0.0,
+            -90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 27,
+          "sku": "SHAFT-8-1000",
+          "pos": [
+            0.0,
+            42.700012,
+            279.0
+          ],
+          "rot": [
+            -89.99999,
+            0.0,
+            89.99999
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            8.0,
+            790.98883,
+            8.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 28,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            385.5,
+            42.69995,
+            279.0
+          ],
+          "rot": [
+            0.0,
+            -90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 29,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            -385.5,
+            505.0,
+            -279.0
+          ],
+          "rot": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 30,
+          "sku": "SHAFT-8-1000",
+          "pos": [
+            0.0,
+            505.0,
+            -279.0
+          ],
+          "rot": [
+            -89.99999,
+            0.0,
+            89.99999
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            8.0,
+            790.98883,
+            8.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 31,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            385.5,
+            505.0,
+            -279.0
+          ],
+          "rot": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 32,
+          "sku": "SHAFT-8-1000",
+          "pos": [
+            372.5,
+            489.6,
+            0.0
+          ],
+          "rot": [
+            89.99999,
+            0.0,
+            -0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            8.0,
+            590.9852,
+            8.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 33,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            379.0,
+            489.59998,
+            285.5
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 34,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            379.0,
+            489.59998,
+            -285.5
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 35,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            -379.0,
+            14.699951,
+            -285.5
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 36,
+          "sku": "SHAFT-8-1000",
+          "pos": [
+            -372.5,
+            14.700012,
+            0.0
+          ],
+          "rot": [
+            89.99999,
+            0.0,
+            -0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            8.0,
+            590.9852,
+            8.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 37,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            -379.0,
+            14.699951,
+            285.5
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "default",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 38,
+          "sku": "LIMITER-D6-B8-OD20",
+          "pos": [
+            -385.0,
+            998.7,
+            -285.0
+          ],
+          "rot": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            20.0,
+            8.0,
+            19.967228
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 39,
+          "sku": "LIMITER-D6-B8-OD20",
+          "pos": [
+            385.0,
+            528.69995,
+            -285.0
+          ],
+          "rot": [
+            0.0,
+            -90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            20.0,
+            8.0,
+            19.967228
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 40,
+          "sku": "LIMITER-D6-B8-OD20",
+          "pos": [
+            385.0,
+            528.69995,
+            285.0
+          ],
+          "rot": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            20.0,
+            8.0,
+            19.967228
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 41,
+          "sku": "LIMITER-D6-B8-OD20",
+          "pos": [
+            -385.0,
+            528.69995,
+            285.0
+          ],
+          "rot": [
+            0.0,
+            -90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            20.0,
+            8.0,
+            19.967228
+          ]
+        },
+        {
+          "material": "walnut",
+          "bores": [
+            {
+              "id": 0,
+              "axis": 1,
+              "at": [
+                -385.0,
+                0.0,
+                -285.0
+              ],
+              "diameter": 8.0
+            },
+            {
+              "id": 1,
+              "axis": 1,
+              "at": [
+                386.0,
+                0.0,
+                -285.0
+              ],
+              "diameter": 8.0
+            },
+            {
+              "id": 2,
+              "axis": 1,
+              "at": [
+                -385.0,
+                0.0,
+                286.0
+              ],
+              "diameter": 8.0
+            },
+            {
+              "id": 3,
+              "axis": 1,
+              "at": [
+                386.0,
+                0.0,
+                286.0
+              ],
+              "diameter": 8.0
+            }
+          ],
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 42,
+          "sku": "PANEL-001",
+          "pos": [
+            0.0,
+            518.7,
+            0.0
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            800.0,
+            12.0,
+            600.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 43,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            379.0,
+            975.2,
+            285.5
+          ],
+          "rot": [
+            0.0,
+            180.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 44,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            379.0,
+            975.2,
+            -285.5
+          ],
+          "rot": [
+            0.0,
+            180.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 45,
+          "sku": "SHAFT-8-1000",
+          "pos": [
+            372.5,
+            975.2,
+            0.0
+          ],
+          "rot": [
+            89.99999,
+            0.0,
+            179.99998
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            8.0,
+            590.9852,
+            8.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 46,
+          "sku": "SHAFT-8-1000",
+          "pos": [
+            -372.5,
+            489.6,
+            0.5
+          ],
+          "rot": [
+            89.99999,
+            0.0,
+            179.99998
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            8.0,
+            590.0,
+            8.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 47,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            -379.0,
+            489.59998,
+            -285.5
+          ],
+          "rot": [
+            0.0,
+            180.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 48,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            -379.0,
+            489.59998,
+            285.5
+          ],
+          "rot": [
+            0.0,
+            180.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 49,
+          "sku": "LIMITER-D6-B8-OD20",
+          "pos": [
+            -385.0,
+            528.69995,
+            -285.0
+          ],
+          "rot": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            20.0,
+            8.0,
+            19.967228
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 50,
+          "sku": "LIMITER-D6-B8-OD20",
+          "pos": [
+            385.0,
+            998.7,
+            -285.0
+          ],
+          "rot": [
+            0.0,
+            -90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            20.0,
+            8.0,
+            19.967228
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 51,
+          "sku": "LIMITER-D6-B8-OD20",
+          "pos": [
+            385.5,
+            998.69995,
+            285.5
+          ],
+          "rot": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            20.0,
+            8.0,
+            19.967228
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 52,
+          "sku": "LIMITER-D6-B8-OD20",
+          "pos": [
+            -385.5,
+            998.69995,
+            285.5
+          ],
+          "rot": [
+            0.0,
+            -90.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            20.0,
+            8.0,
+            19.967228
+          ]
+        }
+      ],
+      "links": [
+        {
+          "joint": 10,
+          "port": 0,
+          "shaft": 1
+        },
+        {
+          "joint": 17,
+          "port": 1,
+          "shaft": 18
+        },
+        {
+          "joint": 38,
+          "port": 0,
+          "shaft": 1
+        },
+        {
+          "joint": 51,
+          "port": 0,
+          "shaft": 4
+        }
+      ]
+    }
+  }
+}

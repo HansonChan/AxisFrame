@@ -1,0 +1,16 @@
+{
+  "format": "axisframe-studio",
+  "version": 2,
+  "project": {
+    "width": 800, "depth": 380, "height": 820, "thickness": 18,
+    "diameter": 20, "levels": [55, 410, 765], "finish": "Birch",
+    "assembly": {
+      "parts": [
+        {"id":1,"sku":"SHAFT-10-500","pos":[0,0,0],"rot":[0,0,0],"angles":[0,0],"size":[10,260,10]},
+        {"id":2,"sku":"SHAFT-10-500","pos":[0,0,-15],"rot":[0,0,-90],"angles":[0,0],"size":[10,260,10]},
+        {"id":3,"sku":"EQUAL-CROSS-10-10","pos":[86,76,-7.5],"rot":[0,90,0],"angles":[0,0],"size":[45,20,20]}
+      ],
+      "links":[]
+    }
+  }
+}

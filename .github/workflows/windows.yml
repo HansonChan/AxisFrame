@@ -1,0 +1,39 @@
+name: Windows installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/desktop-2]
+    paths: ['src/**', 'assets/**', 'Cargo.*', 'scripts/**', '.github/workflows/windows.yml']
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~\.cargo\registry
+            ~\.cargo\git
+            target\release
+          key: win-x64-v1-${{ hashFiles('Cargo.lock') }}
+          save-always: true
+      - name: Build desktop client and installer
+        run: ./scripts/package-windows.ps1
+      - name: Test installation and removal
+        run: |
+          $exe = (Get-Item dist\*-Setup.exe).FullName
+          $path = Join-Path $env:RUNNER_TEMP AxisFrameTest
+          $p = Start-Process $exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$path" -PassThru -Wait
+          if ($p.ExitCode) { throw "Install failed $($p.ExitCode)" }
+          if ((Get-FileHash "$path\axisframe-studio.exe").Hash -ne (Get-FileHash target\release\axisframe-studio.exe).Hash) { throw 'Unexpected payload' }
+          $p = Start-Process "$path\unins000.exe" -ArgumentList '/VERYSILENT','/NORESTART' -PassThru -Wait
+          if ($p.ExitCode -or (Test-Path "$path\axisframe-studio.exe")) { throw 'Removal failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AxisFrame-Windows-x64
+          path: dist/*-Setup.exe
+          if-no-files-found: error
+      - name: Test project import, exports and model
+        run: cargo test --release --locked --bin axisframe-studio -- model:: export:: assembly::

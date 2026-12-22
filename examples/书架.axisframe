@@ -1,0 +1,13 @@
+{
+  "format": "axisframe-studio",
+  "version": 1,
+  "project": {
+    "width": 980,
+    "depth": 360,
+    "height": 1340,
+    "thickness": 24,
+    "diameter": 25,
+    "levels": [90, 365, 680, 1030, 1285],
+    "finish": "Walnut"
+  }
+}

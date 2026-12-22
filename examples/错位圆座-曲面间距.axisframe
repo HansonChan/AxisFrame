@@ -1,0 +1,94 @@
+{
+  "format": "axisframe-studio",
+  "version": 4,
+  "project": {
+    "width": 800,
+    "depth": 380,
+    "height": 820,
+    "thickness": 18,
+    "diameter": 20,
+    "levels": [
+      55,
+      410,
+      765
+    ],
+    "finish": "Birch",
+    "assembly": {
+      "surfaces": [
+        {
+          "fixed": 1,
+          "moving": 2,
+          "face": 1,
+          "mate": 0,
+          "gap": 2.5,
+          "pending": false
+        }
+      ],
+      "parts": [
+        {
+          "material": "default",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 1,
+          "sku": "ROUND-BASE-10-D49",
+          "pos": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            49.0,
+            20.0,
+            49.0
+          ]
+        },
+        {
+          "material": "default",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 2,
+          "sku": "ROUND-BASE-10-D49",
+          "pos": [
+            45.18182,
+            0.0,
+            24.0
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            49.0,
+            20.0,
+            49.0
+          ]
+        }
+      ],
+      "links": []
+    }
+  }
+}

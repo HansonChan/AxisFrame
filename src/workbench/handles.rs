@@ -1,0 +1,800 @@
+use super::*;
+use glam::Quat;
+#[derive(Clone, Copy)]
+pub(super) enum Handle {
+    Edge(usize, f32),
+    Slide(f32),
+    End(f32),
+    Spin,
+    Scale,
+    Box(bool),
+    Axis(usize),
+    Free,
+    Pan,
+    PanOrToggle(Option<u32>),
+}
+// Differential of the homogeneous projection, in pixels per 100 mm.
+pub(super) fn project_axis(view: &View, origin: V, axis: V) -> Vec2 {
+    let c = view.m * origin.extend(1.);
+    let d = view.m * axis.extend(0.);
+    let slope = (d * c.w - c * d.w) / c.w.powi(2).max(1e-8);
+    vec2(slope.x, -slope.y) * view.rect.size() * 50.
+}
+fn along(view: &View, origin: V, axis: V, delta: Vec2) -> f32 {
+    let q = project_axis(view, origin, axis);
+    let travel = 100. * delta.dot(q) / q.length_sq().max(0.0001);
+    let w = (view.m * origin.extend(1.)).w;
+    let denominator = w - travel * (view.m * axis.extend(0.)).w;
+    if denominator <= 0.0001 {
+        0.
+    } else {
+        travel * w / denominator
+    }
+}
+// The same screen-space geometry drives painting and picking, irrespective of zoom.
+#[derive(Clone, Copy)]
+struct AxisArrow {
+    axis: usize,
+    center: Pos2,
+    dir: Vec2,
+    length: f32,
+}
+impl AxisArrow {
+    fn at(self, offset: f32) -> Pos2 {
+        self.center + self.dir * (self.length + offset)
+    }
+    fn hit(self, mouse: Pos2) -> bool {
+        let delta = mouse - self.center;
+        let along = delta.dot(self.dir) - self.length;
+        let across = delta.dot(self.dir.rot90()).abs();
+        ((-11.0..=12.).contains(&along) && across <= 10.)
+            || self.at(20.).distance(mouse) < 9.
+            || (delta.dot(self.dir) > 15. && along < 0. && across <= 4.)
+    }
+    fn paint(self, p: &Painter, active: bool, hot: bool) {
+        let color = COLORS[self.axis];
+        let stroke = if hot {
+            4.
+        } else if active {
+            3.4
+        } else {
+            2.6
+        };
+        let size = if hot {
+            1.18
+        } else if active {
+            1.08
+        } else {
+            1.
+        };
+        let side = self.dir.rot90() * 7.4 * size;
+        let base = self.at(-6.5 * size);
+        let points = [self.at(10. * size), base + side, base - side];
+        let shaft = [self.center, self.at(-4.)];
+        let border = Color32::from_black_alpha(155);
+        p.line_segment(shaft, Stroke::new(stroke + 1.8, border));
+        p.line_segment(shaft, Stroke::new(stroke, color));
+        p.add(Shape::convex_polygon(
+            points.to_vec(),
+            color,
+            Stroke::new(
+                if active || hot { 1.6 } else { 1. },
+                if active || hot { WHITE } else { border },
+            ),
+        ));
+        let label = ["X", "Y", "Z"][self.axis];
+        let font = FontId::proportional(if hot || active { 14. } else { 13. });
+        let galley = p.layout_no_wrap(label.into(), font, Color32::PLACEHOLDER);
+        let pos = self.at(20.) - galley.size() * 0.5;
+        for offset in [Vec2::X, -Vec2::X, Vec2::Y, -Vec2::Y] {
+            p.galley(pos + offset, galley.clone(), Color32::from_black_alpha(205));
+        }
+        p.galley(pos, galley, if hot || active { WHITE } else { color });
+    }
+}
+
+fn arrows(v: &View, origin: V, tool: Tool, single: Option<&Part>) -> Vec<AxisArrow> {
+    let center = v.project(origin);
+    if tool == Tool::Rotate {
+        return [vec2(38., 0.), vec2(0., -38.), vec2(-27., 27.)]
+            .into_iter()
+            .enumerate()
+            .map(|(axis, d)| AxisArrow {
+                axis,
+                center,
+                dir: d.normalized(),
+                length: d.length(),
+            })
+            .collect();
+    }
+    if tool != Tool::Move {
+        return Vec::new();
+    }
+    // Keep short shaft ends, slide handles and board resize points accessible.
+    let mut reserved = Vec::new();
+    if let Some(part) = single {
+        if part.def().rod() {
+            for (_, tip, slide) in shaft_handles(v, part) {
+                reserved.extend([tip, slide]);
+            }
+        } else if part.def().panel() {
+            reserved.extend(edges(v, part).into_iter().map(|(_, _, at)| at));
+        }
+    }
+    let mut result = Vec::new();
+    for (axis, u) in AXES.iter().enumerate() {
+        let delta = project_axis(v, origin, *u);
+        if delta.length() <= v.scale_at(origin) * 9. {
+            continue;
+        }
+        let dir = delta.normalized();
+        let mut arrow = AxisArrow {
+            axis,
+            center,
+            dir,
+            length: 57.,
+        };
+        for length in [57., 39., 82., 106., 130., 154.] {
+            arrow.length = length;
+            if reserved
+                .iter()
+                .all(|pt| arrow.at(0.).distance(*pt) > 21. && arrow.at(20.).distance(*pt) > 20.)
+            {
+                break;
+            }
+        }
+        reserved.extend([arrow.at(0.), arrow.at(20.)]);
+        result.push(arrow);
+    }
+    result
+}
+
+fn hovered_axis(arrows: &[AxisArrow], pos: Pos2) -> Option<usize> {
+    arrows
+        .iter()
+        .filter(|arrow| arrow.hit(pos))
+        .min_by(|a, b| {
+            a.at(0.)
+                .distance_sq(pos)
+                .total_cmp(&b.at(0.).distance_sq(pos))
+        })
+        .map(|arrow| arrow.axis)
+}
+
+fn shaft_handles(v: &View, p: &Part) -> Vec<(f32, Pos2, Pos2)> {
+    let dir = p.axis(1);
+    let screen = project_axis(v, p.pos, dir);
+    if screen.length() < v.scale_at(p.pos) * 8. {
+        return vec![];
+    }
+    let length = p.size.y * p.factor(1);
+    [-1., 1.]
+        .into_iter()
+        .map(|sign| {
+            let tip = v.project(p.pos + dir * (length * 0.5 * sign));
+            let arrow = tip + screen.normalized() * sign * 24.;
+            (sign, tip, arrow)
+        })
+        .collect()
+}
+fn edges(v: &View, p: &Part) -> Vec<(usize, f32, Pos2)> {
+    let mut handles = Vec::new();
+    if p.def().family == "panel" {
+        for k in [0, 2] {
+            let axis = p.axis(k);
+            if project_axis(v, p.pos, axis).length() < v.scale_at(p.pos) * 8. {
+                continue;
+            }
+            for sign in [-1., 1.] {
+                handles.push((
+                    k,
+                    sign,
+                    v.project(p.pos + axis * (sign * p.size[k] * p.factor(k) * 0.5)),
+                ));
+            }
+        }
+    }
+    handles
+}
+pub(super) fn projected(v: &View, p: &Part) -> Rect {
+    let (mid, half) = p.bounds();
+    let mut r = Rect::NOTHING;
+    for i in 0..8 {
+        let sign = |k| if i & (1 << k) == 0 { 1. } else { -1. };
+        r.extend_with(v.project(p.pos + p.q() * (mid + half * V::new(sign(0), sign(1), sign(2)))));
+    }
+    r
+}
+impl Bench {
+    pub(super) fn begin(
+        &mut self,
+        a: &Assembly,
+        view: &View,
+        cam: Camera,
+        pos: Pos2,
+        button: PointerButton,
+        mods: Modifiers,
+    ) {
+        if self.moving.is_some() || self.drop.is_some() {
+            return;
+        }
+        let multi = mods.shift || mods.command;
+        let mut action = self.mode.checked_sub(1).map_or(Handle::Free, Handle::Axis);
+        let mut hit = None;
+        if button != PointerButton::Primary {
+            action = Handle::Pan;
+        } else if (multi || mods.ctrl) && !self.edit.box_mode {
+            action = Handle::PanOrToggle(if multi && !self.display.exploding() {
+                view.hit(&self.visible(a), pos)
+            } else {
+                None
+            });
+        } else if self.display.exploding() {
+            action = Handle::Free;
+        } else if self.edit.box_mode {
+            action = Handle::Box(multi);
+        } else {
+            if let Some(part) = self
+                .active()
+                .and_then(|id| a.get(id))
+                .filter(|p| self.shown(p) && !p.locked)
+            {
+                let origin = a.pivot(&self.pick);
+                let pivot = view.project(origin);
+                let d = pos.distance(pivot);
+                let axes = arrows(
+                    view,
+                    origin,
+                    self.edit.tool,
+                    (self.pick.len() == 1).then_some(part),
+                );
+                let axis_hit = hovered_axis(&axes, pos);
+                match (self.edit.tool, axis_hit) {
+                    (Tool::Rotate, Some(k)) => {
+                        self.edit.rotation_axis = k;
+                        action = Handle::Spin;
+                        hit = Some(part.id);
+                    }
+                    (Tool::Rotate, _) if (d - 75.).abs() < 12. => {
+                        action = Handle::Spin;
+                        hit = Some(part.id);
+                    }
+                    (Tool::Scale, _) if pos.distance(pivot + vec2(55., -55.)) < 13. => {
+                        action = Handle::Scale;
+                        hit = Some(part.id);
+                    }
+                    (Tool::Move, axis_hit) => {
+                        if let Some(k) = axis_hit {
+                            action = Handle::Axis(k);
+                            hit = Some(part.id);
+                        }
+                        if self.pick.len() == 1 {
+                            for (k, sign, end) in edges(view, part) {
+                                if end.distance(pos) < 10. {
+                                    action = Handle::Edge(k, sign);
+                                    hit = Some(part.id);
+                                }
+                            }
+                        }
+                        if self.pick.len() == 1 && part.def().rod() {
+                            for (sign, end, arrow) in shaft_handles(view, part) {
+                                if end.distance(pos) < 9. {
+                                    action = Handle::End(sign);
+                                    hit = Some(part.id);
+                                }
+                                if arrow.distance(pos) < 12. {
+                                    action = Handle::Slide(sign);
+                                    hit = Some(part.id);
+                                }
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if hit.is_none() {
+                hit = view.hit(&self.visible(a), pos);
+                if let Some(id) = hit {
+                    if !self.pick.contains(&id) {
+                        self.select(a, id, false);
+                    }
+                    if self.edit.tool == Tool::Scale {
+                        action = Handle::Scale;
+                    }
+                    if self.edit.tool == Tool::Rotate {
+                        action = Handle::Spin;
+                    }
+                }
+            }
+        }
+        // Build once at pointer-down. Only expose the duplicate after the drag threshold.
+        let duplicate =
+            if mods.alt && hit.is_some() && matches!(action, Handle::Free | Handle::Axis(_)) {
+                let mut scene = a.clone();
+                match scene.paste(&a.subset(&self.pick), V::ZERO, None) {
+                    Ok(ids) => Some((scene, ids)),
+                    Err(e) => {
+                        self.tip = e.into();
+                        return;
+                    }
+                }
+            } else {
+                None
+            };
+        self.moving = Some(Drag {
+            duplicate,
+            from: pos,
+            base: a.clone(),
+            cam,
+            id: hit,
+            action,
+            button,
+        });
+    }
+
+    pub(super) fn motion(
+        &mut self,
+        a: &mut Assembly,
+        view: &View,
+        cam: &mut Camera,
+        pos: Pos2,
+        release: bool,
+        snap: bool,
+    ) {
+        let Some(d) = self.moving.as_ref() else {
+            return;
+        };
+        let delta = pos - d.from;
+        if let Handle::PanOrToggle(target) = d.action {
+            if delta.length() > 2. {
+                cam.pan = d.cam.pan + delta;
+            } else {
+                *cam = d.cam;
+                if release && let Some(id) = target {
+                    self.select(a, id, true);
+                }
+            }
+            return;
+        }
+        if matches!(d.action, Handle::Pan) {
+            cam.pan = d.cam.pan + delta;
+            return;
+        }
+        if let Handle::Box(add) = d.action {
+            if release {
+                let rect = Rect::from_two_pos(d.from, pos);
+                let ids: Vec<_> = a
+                    .parts
+                    .iter()
+                    .filter(|p| self.shown(p) && rect.intersects(projected(view, p)))
+                    .map(|p| p.id)
+                    .collect();
+                if !add {
+                    self.pick.clear();
+                }
+                for id in ids {
+                    if !self.pick.contains(&id) {
+                        self.select(a, id, true);
+                    }
+                }
+                self.tip = tr_format!("已选 {} 个零件", "Selected {} parts", self.pick.len());
+            }
+            return;
+        }
+        let Some(id) = d.id else {
+            if delta.length() < 2. && release {
+                self.pick.clear();
+                self.tip.clear();
+                *cam = d.cam;
+            } else {
+                cam.yaw = d.cam.yaw + delta.x * 0.008;
+                cam.tilt = (d.cam.tilt + delta.y * 0.007).clamp(-1.5706, 1.5706);
+            }
+            return;
+        };
+        *a = d.base.clone();
+        if d.duplicate.is_none() && self.locked(a) {
+            self.tip = tr!("已锁定，按 L 解锁", "Locked. L to unlock").into();
+            return;
+        }
+        let click = delta.length() <= 2.;
+        if click && !(release && matches!(d.action, Handle::Slide(_))) {
+            if d.duplicate.is_some() {
+                self.tip.clear();
+            } else if release && matches!(d.action, Handle::Free) && self.pick.len() > 1 {
+                // Keep a multi-selection for dragging, but a stationary click can pick
+                // one independent part again immediately after breaking a group.
+                self.select(a, id, false);
+            }
+            return;
+        }
+        let mut ids = self.pick.clone();
+        if self.linked
+            && d.duplicate.is_none()
+            && matches!(d.action, Handle::Free | Handle::Axis(_))
+        {
+            let mut set = std::collections::BTreeSet::new();
+            for &item in &self.pick {
+                if !set.contains(&item) {
+                    set.extend(a.connected(item));
+                }
+            }
+            ids = set.into_iter().collect();
+        }
+        let center = a.pivot(&self.pick);
+        let pivot = view.project(center);
+        self.tip.clear();
+        match d.action {
+            Handle::Edge(k, sign) => {
+                let p = a.get_mut(id).unwrap();
+                let axis = p.axis(k);
+                let change = along(
+                    view,
+                    p.pos + axis * (sign * p.size[k] * p.factor(k) * 0.5),
+                    axis,
+                    delta,
+                ) * sign
+                    / p.factor(k);
+                let length = (p.size[k] + change).clamp(50., 6000.);
+                let pos = p.pos + axis * (sign * (length - p.size[k]) * p.factor(k) * 0.5);
+                if pos.abs().max_element() <= 20000. {
+                    let shift = (length - p.size[k]) * sign * 0.5 * p.flip()[k];
+                    for hole in &mut p.bores {
+                        if hole.axis != k {
+                            hole.at[k] -= shift;
+                        }
+                    }
+                    p.size[k] = length;
+                    p.pos = pos;
+                    if !p.bores_valid() || !crate::scene::cuts_valid(p) {
+                        *a = d.base.clone();
+                        self.tip = tr!("请保留至少 2 mm 孔边距", "Keep 2 mm hole margins").into();
+                        return;
+                    }
+                    self.tip = tr_format!(
+                        "层板  {:.1} × {:.1} mm",
+                        "Panel  {:.1} × {:.1} mm",
+                        p.size.x * p.factor(0),
+                        p.size.z * p.factor(2)
+                    );
+                    a.prune();
+                }
+            }
+            Handle::End(sign) | Handle::Slide(sign) => {
+                let p = a.get(id).unwrap();
+                let end = matches!(d.action, Handle::End(_)).then_some(sign);
+                let mm = if click {
+                    sign * self.edit.step
+                } else {
+                    along(
+                        view,
+                        p.pos + p.axis(1) * (sign * p.size.y * p.factor(1) * 0.5),
+                        p.axis(1),
+                        delta,
+                    )
+                };
+                if let Some(actual) = a.shaft_motion(id, end, mm) {
+                    let p = a.get(id).unwrap();
+                    self.tip = if end.is_some() {
+                        tr_format!(
+                            "光轴长度  {:.1} mm",
+                            "Length  {:.1} mm",
+                            p.size.y * p.factor(1)
+                        )
+                    } else {
+                        tr_format!("沿轴移动  {actual:+.1} mm", "Slide  {actual:+.1} mm")
+                    };
+                    if (actual - mm).abs() > 0.01 {
+                        self.tip.push_str(tr!("  ·  已限位", "  ·  Limited"));
+                    }
+                }
+            }
+            Handle::Spin => {
+                let dir = d.from - pivot;
+                let mut deg = if dir.length() < 8. {
+                    delta.x
+                } else {
+                    (dir.angle() - (pos - pivot).angle()).to_degrees()
+                };
+                let snap_deg = (deg / 45.).round() * 45.;
+                if (snap_deg - deg).abs() < 3. {
+                    deg = snap_deg;
+                }
+                let rot = Quat::from_axis_angle(AXES[self.edit.rotation_axis], deg.to_radians());
+                self.tip = if a.transform(&self.pick, V::ZERO, rot, 1.) {
+                    tr_format!("旋转  {deg:.1}°", "Rotate  {deg:.1}°")
+                } else {
+                    tr!("旋转超出范围", "Rotation out of range").into()
+                };
+            }
+            Handle::Scale => {
+                let factor = ((delta.x - delta.y) / 150.).exp().clamp(0.1, 10.);
+                self.tip = if a.transform(&self.pick, V::ZERO, Quat::IDENTITY, factor) {
+                    tr_format!("等比缩放  {:.1}%", "Scale  {:.1}%", factor * 100.)
+                } else {
+                    tr!("缩放超出范围", "Scale out of range").into()
+                };
+            }
+            Handle::Axis(_) | Handle::Free => {
+                let axis = if let Handle::Axis(k) = d.action {
+                    Some(AXES[k])
+                } else {
+                    None
+                };
+                let shift = axis.map_or_else(
+                    || view.motion_at(center, delta),
+                    |v| v * along(view, center, v, delta),
+                );
+                if let Some((scene, copies)) = &d.duplicate {
+                    *a = scene.clone();
+                    if !a.transform(copies, shift, Quat::IDENTITY, 1.) {
+                        *a = d.base.clone();
+                        self.tip = tr!("超出位置限制，未复制", "Copy out of range").into();
+                    } else {
+                        self.tip = tr_format!(
+                            "拖动复制  ·  {} 个零件",
+                            "Duplicate  ·  {} parts",
+                            copies.len()
+                        );
+                        if release {
+                            self.pick = copies.clone();
+                            self.edit.isolate.clear();
+                        }
+                    }
+                    return;
+                }
+                if snap
+                    && ids.len() == 1
+                    && let Some(shaft) = a.host_rod(id)
+                {
+                    let dir = shaft.axis(1);
+                    let travel = if axis.is_some() {
+                        shift.dot(dir)
+                    } else if project_axis(view, center, dir).length() < 8. * view.scale_at(center)
+                    {
+                        0.
+                    } else {
+                        along(view, center, dir, delta)
+                    };
+                    self.tip = match a.slide_stop(id, travel, |p| self.shown(p)) {
+                        Ok(true) => {
+                            tr!("限位器已沿原光轴贴合层板", "Collar moved along its shaft").into()
+                        }
+                        Ok(false) => tr!("沿原光轴移动", "Sliding along host shaft").into(),
+                        Err(e) => e.into(),
+                    };
+                    return;
+                }
+                if !a.transform(&ids, shift, Quat::IDENTITY, 1.) {
+                    self.tip = tr!("包含锁定件或超出移动范围", "Locked or out of range").into();
+                    return;
+                }
+                if snap && ids.len() == 1 {
+                    let mut candidate = self.snap_scene(a);
+                    if let Ok(links) = if axis.is_some() {
+                        candidate.solve(id, &[], SNAP)
+                    } else {
+                        candidate.drag_snap(
+                            id,
+                            view.eye_at(center + shift),
+                            view.scale_at(center + shift),
+                        )
+                    } {
+                        let at = candidate.get(id).unwrap().pos;
+                        let correction = at - a.get(id).unwrap().pos;
+                        if !axis.is_some_and(|v| correction.cross(v).length() > 0.02) {
+                            a.get_mut(id).unwrap().pos = at;
+                            a.links = candidate.links;
+                            a.unresolved = candidate.unresolved;
+                            a.axial = candidate.axial;
+                            self.tip = tr_format!(
+                                "已吸附  ·  {} 处连接",
+                                "Snap  ·  {} connections",
+                                links.len()
+                            );
+                        }
+                    }
+                    let mut contact = self.snap_scene(a);
+                    if contact.snap_contact(id, axis) {
+                        a.get_mut(id).unwrap().pos = contact.get(id).unwrap().pos;
+                        a.surfaces = contact.surfaces;
+                        a.links = contact.links;
+                        a.unresolved = contact.unresolved;
+                        a.axial = contact.axial;
+                        self.tip = tr!("已贴在零件表面", "Snapped to surface").into();
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    pub(super) fn paint_tool(&self, a: &Assembly, v: &View, p: &Painter, ctx: &Context) {
+        if let Some(d) = &self.moving
+            && matches!(d.action, Handle::Box(_))
+            && let Some(pos) = ctx.pointer_latest_pos()
+        {
+            p.rect(
+                Rect::from_two_pos(d.from, pos),
+                2,
+                Color32::from_rgba_unmultiplied(96, 195, 41, 32),
+                Stroke::new(1., ACCENT),
+                StrokeKind::Inside,
+            );
+        }
+        let Some(part) = self
+            .active()
+            .and_then(|id| a.get(id))
+            .filter(|p| self.shown(p))
+        else {
+            return;
+        };
+        let origin = a.pivot(&self.pick);
+        let center = v.project(origin);
+        let locked = self.locked(a);
+        let single = (self.pick.len() == 1).then_some(part);
+        let axes = if locked {
+            Vec::new()
+        } else {
+            arrows(v, origin, self.edit.tool, single)
+        };
+        if self.show_tags
+            && let Some(part) = single
+        {
+            // Pick a clear quadrant for the part number, inside the rotation ring.
+            let offset = if axes.is_empty() {
+                vec2(0., -22.)
+            } else {
+                [
+                    vec2(-36., -28.),
+                    vec2(36., -28.),
+                    vec2(-36., 28.),
+                    vec2(36., 28.),
+                ]
+                .into_iter()
+                .find(|d| {
+                    p.clip_rect().contains(center + *d)
+                        && axes.iter().all(|arrow| {
+                            let along = d.dot(arrow.dir).clamp(0., arrow.length + 20.);
+                            (*d - arrow.dir * along).length() > 26.
+                        })
+                })
+                .unwrap_or(vec2(-36., -28.))
+            };
+            tag(p, center + offset, &part.label(), GREEN);
+        }
+        if locked {
+            tag(p, center - vec2(0., 46.), tr!("已锁定", "Locked"), WHITE);
+            return;
+        }
+        let dragging = match self.moving.as_ref().map(|d| d.action) {
+            Some(Handle::Axis(k)) => Some(k),
+            Some(Handle::Spin) => Some(self.edit.rotation_axis),
+            _ => None,
+        };
+        let hot = if self.moving.is_none() && !Popup::is_any_open(ctx) {
+            ctx.pointer_hover_pos()
+                .filter(|pos| p.clip_rect().contains(*pos))
+                .and_then(|pos| hovered_axis(&axes, pos))
+        } else {
+            None
+        };
+        if dragging.is_some() {
+            ctx.set_cursor_icon(CursorIcon::Grabbing);
+        } else if hot.is_some() {
+            ctx.set_cursor_icon(CursorIcon::Grab);
+        }
+        for arrow in axes {
+            let active = match self.edit.tool {
+                Tool::Rotate => self.edit.rotation_axis == arrow.axis,
+                Tool::Move => self.mode == arrow.axis + 1,
+                _ => false,
+            };
+            arrow.paint(p, active, dragging.or(hot) == Some(arrow.axis));
+        }
+        match self.edit.tool {
+            Tool::Move => {
+                if self.pick.len() == 1 {
+                    for (_, _, edge) in edges(v, part) {
+                        p.rect(
+                            Rect::from_center_size(edge, Vec2::splat(12.)),
+                            3,
+                            Color32::from_rgb(242, 153, 32),
+                            Stroke::new(1.5, WHITE),
+                            StrokeKind::Inside,
+                        );
+                        if ctx
+                            .pointer_hover_pos()
+                            .is_some_and(|m| m.distance(edge) < 10.)
+                        {
+                            ctx.set_cursor_icon(CursorIcon::Grab);
+                            tag(
+                                p,
+                                edge - vec2(0., 24.),
+                                tr!("拖动调整层板，固定对边", "Drag to resize"),
+                                WHITE,
+                            );
+                        }
+                    }
+                }
+                if part.def().rod() && self.pick.len() == 1 {
+                    for (_, tip, arrow) in shaft_handles(v, part) {
+                        p.circle(
+                            tip,
+                            6.,
+                            Color32::from_rgb(242, 153, 32),
+                            Stroke::new(1.5, WHITE),
+                        );
+                        p.circle_filled(tip, 1.7, WHITE);
+                        let dir = (arrow - tip).normalized();
+                        p.arrow(
+                            tip + dir * 10.,
+                            dir * 19.,
+                            Stroke::new(3., Color32::from_rgb(0, 158, 179)),
+                        );
+                        if let Some(mouse) = ctx.pointer_hover_pos().filter(|m| v.rect.contains(*m))
+                            && (mouse.distance(tip) < 9. || mouse.distance(arrow) < 12.)
+                        {
+                            ctx.set_cursor_icon(CursorIcon::Grab);
+                            tag(
+                                p,
+                                mouse - vec2(0., 24.),
+                                if mouse.distance(tip) < 9. {
+                                    tr!("拖动端面调长", "Drag end to resize")
+                                } else {
+                                    tr!(
+                                        "点一下微调，拖动可沿光轴移动",
+                                        "Click to step or drag to slide"
+                                    )
+                                },
+                                WHITE,
+                            );
+                        }
+                    }
+                }
+            }
+            Tool::Rotate => {
+                let color = COLORS[self.edit.rotation_axis];
+                p.circle_stroke(center, 75., Stroke::new(2., color));
+                for i in 0..72 {
+                    let dir = Vec2::angled((i as f32 * 5.).to_radians());
+                    p.line_segment(
+                        [
+                            center + dir * 75.,
+                            center + dir * if i % 9 == 0 { 65. } else { 71. },
+                        ],
+                        Stroke::new(1., color),
+                    );
+                }
+            }
+            Tool::Scale => {
+                let to = center + vec2(55., -55.);
+                p.line_segment([center, to], Stroke::new(2., ACCENT));
+                p.rect_filled(Rect::from_center_size(to, Vec2::splat(14.)), 2, ACCENT);
+            }
+        }
+    }
+}
+
+#[test]
+fn off_center_perspective_drag_inverts_projection() {
+    let v = Camera {
+        perspective: true,
+        pan: vec2(37., -16.),
+        zoom: 1.2,
+        ..Default::default()
+    }
+    .assembly_view(
+        Rect::from_min_size(pos2(20., 45.), vec2(900., 680.)),
+        V::new(32., 16., -40.),
+        650.,
+    );
+    let point = V::new(-120., 115., 213.);
+    for axis in AXES {
+        let delta = v.project(point + axis * 118.) - v.project(point);
+        assert!((along(&v, point, axis, delta) - 118.).abs() < 0.01);
+    }
+    let delta = vec2(-41., 79.);
+    assert!(
+        (v.project(point + v.motion_at(point, delta)) - v.project(point) - delta).length() < 0.01
+    );
+}

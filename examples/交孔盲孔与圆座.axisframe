@@ -1,0 +1,157 @@
+{
+  "format": "axisframe-studio",
+  "version": 5,
+  "project": {
+    "width": 800,
+    "depth": 380,
+    "height": 820,
+    "thickness": 18,
+    "diameter": 20,
+    "levels": [
+      55,
+      410,
+      765
+    ],
+    "finish": "Birch",
+    "assembly": {
+      "surfaces": [
+        {
+          "nearest": true,
+          "fixed": 1,
+          "moving": 2,
+          "face": 0,
+          "mate": 1,
+          "gap": 8.0,
+          "pending": false
+        }
+      ],
+      "parts": [
+        {
+          "material": "default",
+          "bores": [
+            {
+              "id": 0,
+              "axis": 1,
+              "at": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "depth": 0.0,
+              "diameter": 14.0
+            },
+            {
+              "id": 1,
+              "axis": 0,
+              "at": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "depth": 0.0,
+              "diameter": 8.0
+            },
+            {
+              "id": 2,
+              "axis": 1,
+              "at": [
+                45.0,
+                0.0,
+                20.0
+              ],
+              "depth": 9.0,
+              "diameter": 18.0
+            }
+          ],
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "basis": [
+            1.25,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "cross_drill": true,
+          "round_bores": true,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 1,
+          "sku": "PANEL-001",
+          "pos": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            160.0,
+            30.0,
+            95.0
+          ]
+        },
+        {
+          "material": "default",
+          "bores": [
+            {
+              "id": 2000,
+              "axis": 1,
+              "at": [
+                10.0,
+                0.0,
+                5.0
+              ],
+              "depth": 0.0,
+              "diameter": 3.0
+            }
+          ],
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 2,
+          "sku": "ROUND-BASE-10-D49",
+          "pos": [
+            -55.0,
+            33.0,
+            0.0
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            49.0,
+            20.0,
+            49.0
+          ]
+        }
+      ],
+      "links": []
+    }
+  }
+}
