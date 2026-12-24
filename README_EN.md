@@ -14,6 +14,8 @@ This page and the [website](https://hansonchan.github.io/AxisFrame/#download) sy
 | Windows · x64 | [Download EXE](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/AxisFrame-0.8.18-Windows-x64-Setup.exe) | Current user’s Start menu |
 | Windows · x64 Portable | [Download ZIP](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/AxisFrame-0.8.18-Windows-x64-Portable.zip) | Extract the entire folder and run AxisFrame.exe |
 
+**Download mirrors**　[Baidu Netdisk (code gj48)](https://pan.baidu.com/s/15srqefgmg0rfBHy9vHzwfg?pwd=gj48) · [Quark Drive (code 42DM)](https://pan.quark.cn/s/2e0b76607c81?pwd=42DM)
+
 On a Mac, open the DMG and drag AxisFrame 2.0 into Applications, or run the PKG installer. Choose one method.
 
 For Windows Portable, extract the ZIP to a writable folder. Projects default to `Data/Projects`. Settings, templates and drafts stay under `Data`. Quit and copy the entire folder when moving to another PC. Back up Data before upgrades. Copy files saved elsewhere separately.
