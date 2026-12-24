@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#faf9f5">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="site.css?v=0818">
+<link rel="stylesheet" href="site.css?v=0818-history">
 <script src="site.js?v=0818" defer></script>
 </head>
 <body>
@@ -20,7 +20,7 @@
 <main>
 <section class="wrap hero" id="download">
 <div class="copy">
-<a class="version" href="https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.18"><i></i>桌面版 0.8.18 <span>查看更新 ↗</span></a>
+<a class="version" href="#history"><i></i>桌面版 0.8.18 <span>版本记录 ↓</span></a>
 <h1>AxisFrame <em>2.0</em></h1>
 <h2>先在电脑上，搭好你的架子。</h2>
 <p>拖动整组零件自动吸附，右键对齐多根光轴。在 3D 画布里调好层高、定好孔位，再导出采购清单和板材尺寸图。</p>
@@ -124,6 +124,14 @@
 <a class="shot" href="studio.webp" target="_blank" rel="noopener"><img src="studio.webp" alt="AxisFrame 自由装配工作台" decoding="async"></a>
 <div class="samples"><strong>试试双层板示例</strong><a href="sample.axisframe" download>下载工程 ↓</a><a href="sample.xlsx" download>下载 Excel 清单 ↓</a></div>
 </div></section>
+<section id="history" class="wrap guide history" aria-labelledby="history-title">
+<h2 id="history-title">版本记录</h2>
+<ol>
+<li><a href="https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.18"><strong>0.8.18</strong><time datetime="2026-12-24">2026-12-24</time><span>整组拖动可自动吸附，多选后右键可用 9 种对齐方式。</span><i aria-hidden="true">↗</i></a></li>
+<li><a href="https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.17"><strong>0.8.17</strong><time datetime="2026-12-23">2026-12-23</time><span>新增自动更新提醒，也可在「工程」菜单手动检查更新。</span><i aria-hidden="true">↗</i></a></li>
+<li><a href="https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.16"><strong>0.8.16</strong><time datetime="2026-12-22">2026-12-22</time><span>推出 Mac 和 Windows 桌面版，支持导出采购清单和层板尺寸图。</span><i aria-hidden="true">↗</i></a></li>
+</ol>
+</section>
 <section id="guide" class="wrap guide"><h2>安装指南</h2><div>
 <details open><summary>如何安装桌面版？</summary><p>先保存工程并退出旧版。</p><p><b>Mac（Apple M 芯片）</b> 打开 DMG，将 AxisFrame 2.0 拖到 Applications 文件夹。也可以下载 PKG，按向导安装。两种方式任选一种。</p><p><b>Windows x64</b> 打开 EXE，按向导安装后从开始菜单启动。</p><p><b>Windows 便携版</b> 将 ZIP 完整解压到可写文件夹，双击 AxisFrame.exe。工程默认保存在 Data/Projects。设置、模板和自动保存都在 Data 中。换电脑前退出程序并复制整个文件夹。升级前备份 Data，另存到其他位置的文件需单独复制。</p></details>
 <details id="signing" open>
