@@ -162,10 +162,12 @@ impl Part {
             .bores
             .iter()
             .map(|h| {
-                let [left, top] = h.corner_offsets(self);
+                let origin = h.plan_origin(self);
+                let [x, y] = origin.offsets(h, self);
+                let [across, down] = origin.labels();
                 tr_format!(
-                    "{} {}，距左 {left} mm，距上 {top} mm",
-                    "{} {} · left {left} mm · top {top} mm",
+                    "{} {}，{across} {x} mm，{down} {y} mm",
+                    "{} {} · {across} {x} mm · {down} {y} mm",
                     Bore::view(h.axis),
                     h.cut_label()
                 )
@@ -386,6 +388,77 @@ impl Assembly {
     }
 }
 
+/// Reference in the same 2D view the user sees. The stored bore is always
+/// relative to the part centre, irrespective of the chosen measuring corner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HoleOrigin {
+    Corner { right: bool, bottom: bool },
+    Center,
+}
+impl HoleOrigin {
+    pub const TOP_LEFT: Self = Self::Corner {
+        right: false,
+        bottom: false,
+    };
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Corner {
+                right: false,
+                bottom: false,
+            } => tr!("左上角", "Top left"),
+            Self::Corner {
+                right: true,
+                bottom: false,
+            } => tr!("右上角", "Top right"),
+            Self::Corner {
+                right: false,
+                bottom: true,
+            } => tr!("左下角", "Bottom left"),
+            Self::Corner {
+                right: true,
+                bottom: true,
+            } => tr!("右下角", "Bottom right"),
+            Self::Center => tr!("中心", "Center"),
+        }
+    }
+    pub fn labels(self) -> [&'static str; 2] {
+        match self {
+            Self::Center => [tr!("横向", "Across"), tr!("纵向", "Down")],
+            Self::Corner { right, bottom } => [
+                if right {
+                    tr!("距右", "Right")
+                } else {
+                    tr!("距左", "Left")
+                },
+                if bottom {
+                    tr!("距下", "Bottom")
+                } else {
+                    tr!("距上", "Top")
+                },
+            ],
+        }
+    }
+    pub fn offsets(self, hole: &Bore, p: &Part) -> [f32; 2] {
+        let [x, y] = hole.view_xy();
+        let [u, v] = plane_axes(hole.axis);
+        match self {
+            Self::Center => [x, y],
+            Self::Corner { .. } => {
+                let [dx, dy] = self.directions();
+                [p.size[u] * 0.5 + dx * x, p.size[v] * 0.5 + dy * y]
+            }
+        }
+    }
+    pub fn directions(self) -> [f32; 2] {
+        match self {
+            Self::Center => [1., 1.],
+            Self::Corner { right, bottom } => {
+                [if right { -1. } else { 1. }, if bottom { -1. } else { 1. }]
+            }
+        }
+    }
+}
+
 impl Bore {
     pub fn view(k: usize) -> &'static str {
         [
@@ -394,17 +467,27 @@ impl Bore {
             tr!("正视", "Front"),
         ][k]
     }
-    pub fn corner_offsets(&self, p: &Part) -> [f32; 2] {
+    pub fn view_sign(axis: usize) -> f32 {
+        if axis == 1 { 1. } else { -1. }
+    }
+    pub fn view_xy(&self) -> [f32; 2] {
         let [u, v] = plane_axes(self.axis);
-        [
-            p.size[u] * 0.5 + self.at[u],
-            p.size[v] * 0.5
-                + if self.axis == 1 {
-                    self.at[v]
-                } else {
-                    -self.at[v]
-                },
-        ]
+        [self.at[u], self.at[v] * Self::view_sign(self.axis)]
+    }
+    pub fn nearest_corner(&self) -> HoleOrigin {
+        let [x, y] = self.view_xy();
+        // Midline ties prefer left/top. Keep the same convention in exports.
+        HoleOrigin::Corner {
+            right: x > 0.,
+            bottom: y > 0.,
+        }
+    }
+    pub fn plan_origin(&self, p: &Part) -> HoleOrigin {
+        if p.def().shelf_board() {
+            self.nearest_corner()
+        } else {
+            HoleOrigin::TOP_LEFT
+        }
     }
     pub fn cut_label(&self) -> String {
         if self.depth == 0. {

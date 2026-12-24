@@ -288,6 +288,15 @@ pub(super) fn dimensions(ui: &mut Ui, p: &mut Part) {
         .is_some()
     {
         stock(ui, p);
+        if p.def().corner() {
+            let size = p.size;
+            row(ui, tr!("外形", "Body"), |ui| {
+                ui.label(format!("{} × {} × {} mm", size.x, size.z, size.y));
+            });
+            row(ui, tr!("安装", "Fit"), |ui| {
+                ui.label(tr!("中孔贯穿，两侧插入", "Through post, inset rails"));
+            });
+        }
     } else {
         if p.body.is_none() && (d.diameter() > 0. || d.family == "brake-caster-m8") {
             row(ui, tr!("规格", "Type"), |ui| {

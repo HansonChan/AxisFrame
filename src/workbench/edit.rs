@@ -1,5 +1,4 @@
 use super::*;
-use glam::Quat;
 
 #[derive(Clone, Copy, Default, PartialEq)]
 pub(super) enum Tool {
@@ -448,11 +447,21 @@ impl Bench {
         }
     }
     pub(super) fn shaft_selection(&self, a: &Assembly) -> bool {
-        self.pick.len() >= 2
-            && self
-                .pick
-                .iter()
-                .all(|&id| a.get(id).is_some_and(|p| p.def().rod() && self.shown(p)))
+        let Some((&last, targets)) = self.pick.split_last() else {
+            return false;
+        };
+        let Some(reference) = a.get(last).filter(|p| p.def().rod() && self.shown(p)) else {
+            return false;
+        };
+        !targets.is_empty()
+            && targets.iter().all(|&id| {
+                a.get(id).is_some_and(|p| {
+                    p.def().rod()
+                        && !p.locked
+                        && self.shown(p)
+                        && p.axis(1).cross(reference.axis(1)).length() <= 1e-5
+                })
+            })
     }
     pub(super) fn match_shafts(&mut self, a: &mut Assembly) {
         self.tip = match a.align_shafts(&self.pick) {
@@ -517,7 +526,9 @@ impl Bench {
             self.activate = Some(Pane::List);
         }
         if let Some(p) = self.active().and_then(|id| a.get(id))
-            && named(ui, tr!("打孔", "Drill"), !p.locked)
+            && self.pick.len() == 1
+            && p.can_drill()
+            && named(ui, tr!("打孔", "Drill"), true)
         {
             self.drill(p);
         }
@@ -611,22 +622,7 @@ impl Bench {
                 }
                 if can_edit {
                     ui.separator();
-                    for (i, axis) in AXES.iter().enumerate() {
-                        ui.horizontal(|ui| {
-                            ui.label(["X", "Y", "Z"][i]);
-                            for deg in [-90_f32, 90.] {
-                                if ui.button(format!("{deg:+}°")).clicked() {
-                                    a.transform(
-                                        &self.pick,
-                                        V::ZERO,
-                                        Quat::from_axis_angle(*axis, deg.to_radians()),
-                                        1.,
-                                    );
-                                    ui.close();
-                                }
-                            }
-                        });
-                    }
+                    self.quick_rotate(ui, a, can_edit);
                     ui.separator();
                     for (title, axis) in [
                         (tr!("水平翻转", "Flip horizontally"), horizontal),

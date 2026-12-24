@@ -58,7 +58,7 @@ impl Assembly {
                     });
                 }
             }
-            if j.def().panel() {
+            if j.can_drill() {
                 // Project once per shaft. Reject both candidates when their cuts collide.
                 let projected: Vec<_> = near
                     .iter()
@@ -107,7 +107,7 @@ impl Assembly {
         let mut next = self.clone();
         let mut links = vec![];
         for &(joint, shaft) in cuts {
-            let Some(j) = next.get(joint) else {
+            let Some(j) = next.get(joint).filter(|p| p.can_drill()) else {
                 return false;
             };
             let Some(s) = next.get(shaft) else {
@@ -288,6 +288,25 @@ impl Assembly {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_unlocked_shelf_boards_accept_automatic_cuts() {
+        for sku in [
+            "PEGBOARD-600-450-P25",
+            "ROUND-BASE-10-D49",
+            "SHAFT-10-500",
+            "PANEL-001",
+        ] {
+            let mut a = Assembly::default();
+            let board = a.add(sku, V::ZERO);
+            let rod = a.add("SHAFT-10-500", V::X * 35.);
+            a.get_mut(board).unwrap().locked = sku == "PANEL-001";
+            let before = a.clone();
+            assert!(a.suggestions(|_| true).cuts.is_empty(), "{sku}");
+            assert!(!a.drill_boards(&[(board, rod)], 0.), "{sku}");
+            assert_eq!(a, before);
+        }
+    }
+
     #[test]
     fn array_identity_and_limits() {
         let mut a = Assembly::default();

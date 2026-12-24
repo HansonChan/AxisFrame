@@ -5,11 +5,13 @@ mod affine;
 mod axial;
 pub use axial::*;
 mod contact;
+mod corner;
 mod edit;
 mod material;
 mod rack;
 mod reconnect;
 mod report;
+mod selection;
 pub use report::Report;
 pub mod spatial;
 mod stop;
@@ -69,6 +71,7 @@ impl Def {
     }
     pub fn english_title(&self) -> &str {
         match self.name.as_str() {
+            "三孔直角连接件" => "3-way corner",
             "同径双孔十字夹" => "Cross clamp",
             "层板" => "Panel",
             "平行夹" => "Parallel clamp",
@@ -93,7 +96,11 @@ impl Def {
         self.family == "brake-caster-m8"
     }
     pub fn panel(&self) -> bool {
-        matches!(self.family.as_str(), "panel" | "pegboard-600")
+        self.shelf_board() || self.family == "pegboard-600"
+    }
+    // Pegboards share board dimensions and materials, but have a predefined grid.
+    pub fn shelf_board(&self) -> bool {
+        self.family == "panel"
     }
     pub fn swivel(&self) -> bool {
         self.family == "equal-swivel-10"
@@ -164,6 +171,7 @@ pub static CATALOG: LazyLock<Vec<Def>> = LazyLock::new(|| {
             }
         }
     }
+    corner::extend(&mut all);
     all
 });
 pub fn lookup(sku: &str) -> Option<&'static Def> {
@@ -284,6 +292,9 @@ impl Part {
     }
     pub fn def(&self) -> &'static Def {
         lookup(&self.sku).unwrap()
+    }
+    pub fn can_drill(&self) -> bool {
+        !self.locked && self.def().shelf_board()
     }
     pub fn q(&self) -> Quat {
         let [x, y, z] = self.rot.to_array().map(f32::to_radians);
@@ -436,12 +447,44 @@ pub struct Assembly {
 }
 pub const SNAP: f32 = 35.;
 const EPS: f32 = 0.025;
+// Translations that seat a bore on a fixed shaft form a finite line segment.
+// A blind socket or a stem admits exactly one translation.
+#[derive(Clone, Copy)]
+struct MatePath {
+    center: V,
+    axis: V,
+    half: f32,
+}
+impl MatePath {
+    fn closest(self, to: V) -> V {
+        self.center
+            + self.axis
+                * (to - self.center)
+                    .dot(self.axis)
+                    .clamp(-self.half, self.half)
+    }
+    fn projected(self, eye: V) -> V {
+        let projected = self.axis - eye * self.axis.dot(eye);
+        // End-on views give no reliable information along the shaft.
+        if projected.length_squared() < 0.01 {
+            return self.closest(V::ZERO);
+        }
+        let t = -self.center.dot(projected) / projected.length_squared();
+        self.center + self.axis * t.clamp(-self.half, self.half)
+    }
+}
 fn gap(j: &Part, k: usize, s: &Part) -> Option<V> {
+    Some(mate_path(j, k, s)?.closest(V::ZERO))
+}
+fn mate_path(j: &Part, k: usize, s: &Part) -> Option<MatePath> {
     let (diameter, clearance) = j.bore_spec(k)?;
     if j.def().stem() || !(s.def().rod() || s.def().stem()) {
         return None;
     }
     let stem = s.def().stem();
+    if j.def().corner() && stem {
+        return None;
+    }
     if !j.fits(k, diameter, s, if stem { 0.25 } else { clearance }) {
         return None;
     }
@@ -456,8 +499,23 @@ fn gap(j: &Part, k: usize, s: &Part) -> Option<V> {
     } else {
         s.size.y * s.factor(1) * 0.5
     };
-    let t = (pos - center).dot(dir).clamp(-half, half);
-    Some(center + dir * t - pos)
+    if j.def().corner() && axis.cross(dir).length() > 0.0001 {
+        return None;
+    }
+    // A blind arm seats only the inward shaft tip. A clamp on a through
+    // shaft can slide, including the vertical bore of the same corner.
+    if j.def().socket(k) {
+        return Some(MatePath {
+            center: center - dir * (axis.dot(dir).signum() * half) - pos,
+            axis: V::ZERO,
+            half: 0.,
+        });
+    }
+    Some(MatePath {
+        center: center - pos,
+        axis: if stem { V::ZERO } else { dir },
+        half,
+    })
 }
 impl Assembly {
     pub fn get(&self, id: u32) -> Option<&Part> {
@@ -511,7 +569,12 @@ impl Assembly {
             > 8
             || self.parts.len() > 300
             || self.links.len()
-                > self.parts.len() * 2
+                > self
+                    .parts
+                    .iter()
+                    .filter_map(|p| lookup(&p.sku))
+                    .map(|d| d.ports.len())
+                    .sum::<usize>()
                     + self
                         .parts
                         .iter()
@@ -588,6 +651,27 @@ impl Assembly {
         }
         items.into_iter().collect()
     }
+    // Cheap inspector check. Leave the full multi-port position solve to the action.
+    pub fn compatible_target(&self, moving: &Part, other: &Part) -> bool {
+        let (joint, shaft) = if moving.def().rod() || moving.def().stem() {
+            (other, moving)
+        } else {
+            (moving, other)
+        };
+        joint.port_ids().any(|port| {
+            let link = Link {
+                joint: joint.id,
+                shaft: shaft.id,
+                port,
+            };
+            gap(joint, port, shaft).is_some()
+                && !self.links.iter().any(|l| {
+                    !l.has(moving.id)
+                        && (l.conflict(&link) || (shaft.def().stem() && l.shaft == shaft.id))
+                })
+        })
+    }
+
     // Only translate the active part. Project the bore onto a finite segment, then
     // try sliding along that same segment to satisfy a second non-parallel axis.
     pub fn solve(
@@ -628,12 +712,17 @@ impl Assembly {
                 if let Some(delta) = gap(j, k, s) {
                     let v = if is_rod { -delta } else { delta };
                     if v.length() <= radius + EPS {
-                        pairs.push((link, v, if s.def().rod() { s.axis(1) } else { V::ZERO }));
+                        let slide = if s.def().rod() && !j.def().socket(k) {
+                            s.axis(1)
+                        } else {
+                            V::ZERO
+                        };
+                        pairs.push((link, v, slide));
                     }
                 }
             }
         }
-        // A two-bore connector can only use two axes. Keep explicit anchors and the closest alternatives.
+        // Keep explicit anchors and the closest alternatives for each port.
         if pairs.len() > 24 && !is_rod {
             pairs.sort_by(|(l, v, _), (r, w, _)| {
                 let priority = |x: &Link| !targets.iter().any(|id| x.has(*id));
@@ -765,25 +854,11 @@ impl Assembly {
         for peer in self.parts.iter().filter(|p| p.id != id && !p.hidden) {
             let (j, s) = if reverse { (peer, m) } else { (m, peer) };
             for k in j.port_ids() {
-                if gap(j, k, s).is_none() {
+                let Some(path) = mate_path(j, k, s) else {
                     continue;
-                }
-                let (at, _) = j.port(k);
-                let (center, axis, half) = if s.def().rod() {
-                    (s.pos, s.axis(1), s.size.y * s.factor(1) * 0.5)
-                } else {
-                    (s.port(0).0, V::ZERO, 0.)
                 };
-                let proj = axis - eye * axis.dot(eye);
-                // End-on views cannot infer axial travel. Keep the nearest axial
-                // coordinate rather than moving a collar to the rod centre.
-                let t = if proj.length_squared() < 0.01 {
-                    (at - center).dot(axis)
-                } else {
-                    (at - center).dot(proj) / proj.length_squared()
-                }
-                .clamp(-half, half);
-                let offset = (center + axis * t - at) * if reverse { -1. } else { 1. };
+                let gap = path.projected(eye);
+                let offset = if reverse { -gap } else { gap };
                 let depth = offset.dot(eye);
                 let distance = (offset - eye * depth).length();
                 if distance <= SNAP && distance * scale <= 16. && depth.abs() < 2000. {
@@ -850,6 +925,13 @@ impl Part {
                     "{} Inside Ø{dia} mm · Outside Ø{outside} mm · Height {thick} mm",
                     p.title()
                 ),
+                _ if d.corner() => tr_format!(
+                    "{} 铝合金 {} {}",
+                    "{} aluminium {} {}",
+                    p.title(),
+                    d.corner_spec(),
+                    p.sku
+                ),
                 _ => format!("{} {}", p.title(), p.sku),
             }
         };
@@ -896,14 +978,14 @@ mod tests {
     const C: &str = "EQUAL-CROSS-10-10";
     #[test]
     fn catalog() {
-        assert_eq!(CATALOG.len(), 80);
+        assert_eq!(CATALOG.len(), 95);
         assert_eq!(
             CATALOG
                 .iter()
                 .map(|d| &d.family)
                 .collect::<HashSet<_>>()
                 .len(),
-            13
+            14
         );
         for d in CATALOG.iter() {
             assert!(Part::new(1, &d.sku, V::ZERO).valid());

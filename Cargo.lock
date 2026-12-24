@@ -167,7 +167,7 @@ dependencies = [
 
 [[package]]
 name = "axisframe-studio"
-version = "0.8.17"
+version = "0.8.18"
 dependencies = [
  "ab_glyph",
  "base64 0.22.1",

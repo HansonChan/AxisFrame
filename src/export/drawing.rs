@@ -1,5 +1,5 @@
 use super::*;
-use crate::assembly::{Bore, plane_axes};
+use crate::assembly::{Bore, HoleOrigin, plane_axes};
 use rust_xlsxwriter::Image;
 
 pub(super) fn sheets(a: &Assembly, book: &mut Workbook) -> Result<(), XlsxError> {
@@ -56,7 +56,7 @@ fn plan(p: &Part, k: usize, face: &[&Bore], font: &FontRef<'_>) -> Result<Vec<u8
         (w * scale).round().max(2.) as u32,
         (h * scale).round().max(2.) as u32,
     );
-    let (x, y) = (630 - width / 2, 352 - height / 2);
+    let (x, y) = (600 - width / 2, 352 - height / 2);
     let ink = Rgba([49, 80, 78, 255]);
     let line = Rgba([169, 191, 193, 255]);
     let tint = Rgba([240, 247, 245, 255]);
@@ -74,10 +74,17 @@ fn plan(p: &Part, k: usize, face: &[&Bore], font: &FontRef<'_>) -> Result<Vec<u8
         (44, 91),
         25.,
         1110.,
-        tr!(
-            "从左上角量至孔心，横向向右，纵向向下。单位 mm。",
-            "Measure from top left to hole centers, right and down, in mm."
-        ),
+        if p.def().shelf_board() {
+            tr!(
+                "每个孔从最近的板角量至孔心，单位 mm。",
+                "Measure each hole center from the nearest corner in mm."
+            )
+        } else {
+            tr!(
+                "从左上角量至孔心，单位 mm。",
+                "Measure from top left to hole centers in mm."
+            )
+        },
     );
     for i in x..=x + width {
         for j in y..=y + height {
@@ -92,44 +99,53 @@ fn plan(p: &Part, k: usize, face: &[&Bore], font: &FontRef<'_>) -> Result<Vec<u8
             );
         }
     }
-    let mut slots: [Vec<u32>; 2] = [vec![], vec![]];
+    let mut slots: [Vec<u32>; 4] = Default::default();
     for b in face {
-        let [left, top] = b.corner_offsets(p);
+        let [left, top] = HoleOrigin::TOP_LEFT.offsets(b, p);
         let cx = x + (left * scale).round() as u32;
         let cy = y + (top * scale).round() as u32;
         let r = (b.diameter * scale * 0.5).round().clamp(2., 204.) as i32;
         if face.len() <= 24 {
-            if slots[0].iter().all(|&a| a.abs_diff(cx) > 94) {
-                for j in 140..y + height {
-                    if j % 9 < 5 {
-                        img.put_pixel(cx, j, line)
-                    }
+            let origin = b.plan_origin(p);
+            let [across, vertical] = origin.offsets(b, p);
+            let [dx, dy] = origin.directions();
+            let right = dx < 0.;
+            let bottom = dy < 0.;
+            let edge_y = if bottom { y + height + 9 } else { y - 9 };
+            let edge_x = if right { x + width + 12 } else { x - 12 };
+            for j in cy.min(edge_y)..=cy.max(edge_y) {
+                if j % 9 < 5 {
+                    img.put_pixel(cx, j, line);
                 }
-                label(
-                    &mut img,
-                    font,
-                    (cx - 30, 132),
-                    23.,
-                    92.,
-                    &format!("{left:.2}"),
-                );
-                slots[0].push(cx);
             }
-            if slots[1].iter().all(|&a| a.abs_diff(cy) > 28) {
-                for i in x - 38..x + width {
-                    if i % 9 < 5 {
-                        img.put_pixel(i, cy, line)
-                    }
+            for i in cx.min(edge_x)..=cx.max(edge_x) {
+                if i % 9 < 5 {
+                    img.put_pixel(i, cy, line);
                 }
+            }
+            let side = &mut slots[usize::from(bottom)];
+            if side.iter().all(|&a| a.abs_diff(cx) > 94) {
                 label(
                     &mut img,
                     font,
-                    (x - 135, cy + 7),
-                    23.,
-                    96.,
-                    &format!("{top:.2}"),
+                    (cx - 29, if bottom { edge_y + 21 } else { edge_y - 4 }),
+                    22.,
+                    92.,
+                    &format!("{across:.2}"),
                 );
-                slots[1].push(cy);
+                side.push(cx);
+            }
+            let side = &mut slots[2 + usize::from(right)];
+            if side.iter().all(|&a| a.abs_diff(cy) > 28) {
+                label(
+                    &mut img,
+                    font,
+                    (if right { edge_x + 7 } else { edge_x - 93 }, cy + 7),
+                    22.,
+                    90.,
+                    &format!("{vertical:.2}"),
+                );
+                side.push(cy);
             }
         }
         for i in -r..=r {
@@ -151,7 +167,14 @@ fn plan(p: &Part, k: usize, face: &[&Bore], font: &FontRef<'_>) -> Result<Vec<u8
             label(
                 &mut img,
                 font,
-                (cx + 6, cy + 23),
+                (
+                    if cx > x + width / 2 { cx - 49 } else { cx + 6 },
+                    if cy > y + height / 2 {
+                        cy - 10
+                    } else {
+                        cy + 23
+                    },
+                ),
                 21.,
                 85.,
                 &format!("H{}", p.port_number(b.id)),

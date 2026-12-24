@@ -11,7 +11,7 @@ pub(super) struct Pair {
 }
 impl Bench {
     pub(super) fn drill(&mut self, p: &Part) {
-        if !p.locked {
+        if self.pick == [p.id] && p.can_drill() {
             self.edit.drill = Some(super::drill::Drill::new(p));
         }
     }

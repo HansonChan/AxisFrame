@@ -133,7 +133,9 @@ impl Part {
         if (self.mesh_cut() || (!self.def().rod() && !self.def().panel()))
             && let Some((vol, _)) = self.volume_center()
         {
-            let density = if !self.def().panel() {
+            let density = if self.def().corner() {
+                2700.
+            } else if !self.def().panel() {
                 7900.
             } else if self.finish().style().2 == 7. {
                 1190.
@@ -179,7 +181,10 @@ impl Part {
             )
         } else {
             let bounds = self.raw_bounds().1 * 2.;
-            (7900., bounds.x * bounds.y * bounds.z * 0.42)
+            (
+                if self.def().corner() { 2700. } else { 7900. },
+                bounds.x * bounds.y * bounds.z * 0.42,
+            )
         };
         (vol * density * self.linear().determinant().abs() * 1e-9).max(0.001)
     }

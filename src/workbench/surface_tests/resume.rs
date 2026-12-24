@@ -42,6 +42,7 @@ fn metal_match_shafts_autosave_restart_undo() {
     h.click("R-001");
     let pt = h.labels["R-002"];
     h.drag(pt, pt, true);
+    h.click("属性");
     h.click("对齐并等长");
     assert_eq!(h.a().get(x).unwrap().size.y, 387.);
     assert_eq!(h.a().get(x).unwrap().pos, V::ZERO);

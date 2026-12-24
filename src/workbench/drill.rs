@@ -9,7 +9,8 @@ pub(super) struct Drill {
     projected: Vec<Link>,
     axis: usize,
     selected: Option<usize>,
-    reference: usize,
+    reference: Option<HoleOrigin>,
+    editing_origin: Option<HoleOrigin>,
     zoom: f32,
     pan: Vec2,
     dragging: Option<(usize, Vec2)>,
@@ -23,15 +24,6 @@ fn names() -> [&'static str; 3] {
     ]
 }
 const AX: [&str; 3] = ["X", "Y", "Z"];
-fn references() -> [&'static str; 5] {
-    [
-        tr!("左上角", "Top left"),
-        tr!("右上角", "Top right"),
-        tr!("左下角", "Bottom left"),
-        tr!("右下角", "Bottom right"),
-        tr!("中心", "Center"),
-    ]
-}
 fn rounded(n: f32) -> f32 {
     (n * 10.).round() / 10.
 }
@@ -42,17 +34,12 @@ impl Drill {
             solid: false,
             angles: vec2(-0.57, 0.39),
             cache: None,
-            part: {
-                let mut copy = p.clone();
-                if !p.def().panel() {
-                    copy.size = p.raw_bounds().1 * 2.;
-                }
-                copy
-            },
+            part: p.clone(),
             projected: vec![],
             axis: first.map_or(1, |h| h.axis),
             selected: first.map(|h| h.id),
-            reference: 0,
+            reference: None,
+            editing_origin: None,
             zoom: 1.,
             pan: Vec2::ZERO,
             dragging: None,
@@ -65,10 +52,22 @@ impl Drill {
             .iter()
             .position(|h| Some(h.id) == self.selected)
     }
+    fn select(&mut self, id: Option<usize>) {
+        if self.selected != id {
+            self.reference = None;
+            self.editing_origin = None;
+            self.selected = id;
+        }
+    }
+    fn origin(&self, h: &Bore) -> HoleOrigin {
+        self.reference
+            .or(self.editing_origin)
+            .unwrap_or_else(|| h.nearest_corner())
+    }
     fn switch(&mut self, k: usize) {
         self.solid = false;
         self.axis = k;
-        self.selected = self.part.bores.iter().find(|h| h.axis == k).map(|h| h.id);
+        self.select(self.part.bores.iter().find(|h| h.axis == k).map(|h| h.id));
         self.zoom = 1.;
         self.pan = Vec2::ZERO;
         self.error.clear();
@@ -105,7 +104,7 @@ impl Drill {
             return;
         }
         self.part = next;
-        self.selected = Some(id);
+        self.select(Some(id));
         self.error.clear();
     }
     fn add(&mut self, xy: Vec2) {
@@ -132,7 +131,7 @@ impl Drill {
         let Some(hole) = self.part.projected_bore(s, self.axis) else {
             return false;
         };
-        self.selected = Some(hole.id);
+        self.select(Some(hole.id));
         self.projected.push(Link {
             joint: self.part.id,
             port: hole.id,
@@ -272,9 +271,9 @@ impl Drill {
         if res.dragged_by(PointerButton::Secondary) {
             self.pan += res.drag_delta();
         }
-        let scale = ((r.width() - 74.) / size.x).min((r.height() - 76.) / size.y) * self.zoom;
+        let scale = ((r.width() - 110.) / size.x).min((r.height() - 76.) / size.y) * self.zoom;
         let center = r.center() + self.pan;
-        let sign = if self.axis == 1 { 1. } else { -1. };
+        let sign = Bore::view_sign(self.axis);
         let screen = |at: V| center + vec2(at[u], at[v] * sign) * scale;
         let local = |at: Pos2| (at - center) / scale * vec2(1., sign);
         let face = Rect::from_center_size(center, size * scale);
@@ -296,14 +295,13 @@ impl Drill {
             && let Some(at) = ui.input(|i| i.pointer.press_origin())
             && let Some(h) = find(at)
         {
-            self.selected = Some(h.id);
             self.dragging = Some((h.id, screen(h.at) - at));
-        }
-        if res.clicked()
+            self.select(Some(h.id));
+        } else if res.clicked()
             && let Some(at) = res.interact_pointer_pos()
         {
             if let Some(h) = find(at) {
-                self.selected = Some(h.id);
+                self.select(Some(h.id));
             } else if face.expand(3.).contains(at) {
                 self.add(local(at));
             }
@@ -329,55 +327,19 @@ impl Drill {
             Stroke::new(1.3, INK),
             StrokeKind::Inside,
         );
-        if self.part.def().family != "panel" {
-            let mut raw = self.part.clone();
-            raw.bores.clear();
-            raw.pos = V::ZERO;
-            raw.rot = V::ZERO;
-            raw.scale = 1.;
-            raw.basis = glam::Mat3::IDENTITY;
-            raw.mirror = false;
-            raw.flip_y = false;
-            raw.flip_z = false;
-            let mid = raw.raw_bounds().0;
-            let verts = crate::scene::part_vertices(raw);
-            for tri in verts.chunks_exact(3).step_by((verts.len() / 45000).max(1)) {
-                let points = [0, 1, 2].map(|i| screen(V::from(tri[i].pos) - mid));
-                pen.add(Shape::convex_polygon(
-                    points.to_vec(),
-                    Color32::from_gray(203),
-                    Stroke::NONE,
-                ));
-            }
-            for (i, port) in self.part.ports().iter().enumerate() {
-                let rot = self.part.joint_q(i);
-                if (rot * port.axis)[self.axis].abs() > 0.99 {
-                    pen.circle_stroke(
-                        screen(rot * port.at - mid),
-                        port.dia * 0.5 * scale,
-                        Stroke::new(1.5, Color32::from_rgb(45, 102, 165)),
-                    );
-                }
-            }
-        }
         let cross = Stroke::new(1., Color32::from_rgb(187, 184, 170));
         pen.line_segment([face.center_top(), face.center_bottom()], cross);
         pen.line_segment([face.left_center(), face.right_center()], cross);
         pen.text(
-            face.center_top() - vec2(0., 7.),
-            Align2::CENTER_BOTTOM,
-            format!("{}   {:.1} mm", AX[u], size.x),
-            FontId::proportional(12.),
-            INK,
-        );
-        pen.text(
-            r.left_top() + vec2(12., 10.),
+            r.left_top() + vec2(10., 4.),
             Align2::LEFT_TOP,
-            tr_format!(
-                "{}  ·  沿 {} 加工",
-                "{}  ·  Drill {}",
+            format!(
+                "{}  ·  {} {:.1} × {} {:.1} mm",
                 names()[self.axis],
-                AX[self.axis]
+                AX[u],
+                size.x,
+                AX[v],
+                size.y
             ),
             FontId::proportional(12.),
             Color32::from_gray(94),
@@ -427,9 +389,34 @@ impl Drill {
                 for d in [Vec2::X, Vec2::Y] {
                     pen.line_segment([at - d * 6., at + d * 6.], Stroke::new(1., ACCENT));
                 }
+                let origin = self.origin(h);
+                if let HoleOrigin::Corner { right, bottom } = origin {
+                    let [x, y] = origin.offsets(h, &self.part);
+                    let corner = pos2(
+                        if right { face.right() } else { face.left() },
+                        if bottom { face.bottom() } else { face.top() },
+                    );
+                    let stroke = Stroke::new(1.4, ACCENT);
+                    let a = pos2(corner.x, at.y);
+                    let b = pos2(at.x, corner.y);
+                    for edge in [a, b] {
+                        pen.line_segment([edge, at], stroke);
+                        pen.circle_filled(edge, 2.6, ACCENT);
+                    }
+                    pen.circle_filled(corner, 3.5, ACCENT);
+                    let [dx, dy] = origin.directions();
+                    let label = |pt: Pos2, n: f32| {
+                        let text = format!("{n:.1}");
+                        let font = FontId::proportional(12.);
+                        pen.text(pt, Align2::CENTER_CENTER, text, font, ACCENT);
+                    };
+                    label(pos2((at.x + corner.x) * 0.5, corner.y - dy * 10.), x);
+                    label(pos2(corner.x - dx * 27., (at.y + corner.y) * 0.5), y);
+                }
+                let direction = if at.y > center.y { -1. } else { 1. };
                 tag(
                     &pen,
-                    at - vec2(0., radius + 16.),
+                    at + vec2(0., direction * (radius + 16.)),
                     &format!("H{}  Ø{:.1}", h.id - self.part.first_hole() + 1, h.diameter),
                     GREEN,
                 );
@@ -475,53 +462,74 @@ impl Drill {
                         .clicked()
                     {
                         self.switch(h.axis);
-                        self.selected = Some(h.id);
+                        self.select(Some(h.id));
                     }
                 }
             });
         ui.add_space(6.);
         if let Some(i) = self.index() {
             let mut h = self.part.bores[i].clone();
-            let sign = if self.axis == 1 { 1. } else { -1. };
+            let sign = Bore::view_sign(self.axis);
+            let automatic = tr_format!("自动 · {}", "Auto · {}", self.origin(&h).label());
+            let caption = self.reference.map_or(automatic, |r| {
+                tr_format!("从{}量起", "Origin · {}", r.label())
+            });
             ComboBox::from_id_salt("drill-reference")
                 .width(ui.available_width())
-                .selected_text(tr_format!(
-                    "从{}量起",
-                    "Origin   {}",
-                    references()[self.reference]
-                ))
+                .selected_text(caption)
                 .show_ui(ui, |ui| {
-                    for (i, t) in references().iter().enumerate() {
-                        ui.selectable_value(&mut self.reference, i, *t);
+                    ui.selectable_value(
+                        &mut self.reference,
+                        None,
+                        tr!("自动选最近的角", "Nearest corner"),
+                    );
+                    for r in [
+                        HoleOrigin::TOP_LEFT,
+                        HoleOrigin::Corner {
+                            right: true,
+                            bottom: false,
+                        },
+                        HoleOrigin::Corner {
+                            right: false,
+                            bottom: true,
+                        },
+                        HoleOrigin::Corner {
+                            right: true,
+                            bottom: true,
+                        },
+                        HoleOrigin::Center,
+                    ] {
+                        ui.selectable_value(&mut self.reference, Some(r), r.label());
                     }
                 });
-            let origin = |k: usize, rev: bool| {
-                if self.reference == 4 {
-                    (0., 1.)
-                } else if rev {
-                    (size[k] * 0.5, -1.)
-                } else {
-                    (-size[k] * 0.5, 1.)
-                }
-            };
-            let (x, dx) = origin(u, matches!(self.reference, 1 | 3));
-            let (y, dy) = origin(v, matches!(self.reference, 2 | 3));
-            let mut horizontal = (h.at[u] - x) * dx;
-            let mut vertical = (h.at[v] * sign - y) * dy;
+            let origin = self.origin(&h);
+            let offsets = origin.offsets(&h, &self.part);
+            let [mut horizontal, mut vertical] = offsets;
+            let [xlabel, ylabel] = origin.labels();
             ui.add_space(6.);
-            for (label, n) in [
-                (tr!("孔径", "Diameter"), &mut h.diameter),
-                (tr!("横向", "Across"), &mut horizontal),
-                (tr!("纵向", "Down"), &mut vertical),
-            ] {
-                dialog::number(ui, label, DragValue::new(n).speed(0.1).fixed_decimals(1));
+            dialog::number(
+                ui,
+                tr!("孔径", "Diameter"),
+                DragValue::new(&mut h.diameter).speed(0.1).fixed_decimals(1),
+            );
+            // Do not reverse the input direction in the middle of one gesture.
+            self.editing_origin = None;
+            for (label, n) in [(xlabel, &mut horizontal), (ylabel, &mut vertical)] {
+                let field = dialog::number(
+                    ui,
+                    label,
+                    DragValue::new(n)
+                        .speed(0.1)
+                        .fixed_decimals(1)
+                        .update_while_editing(false),
+                );
+                if field.dragged() || field.has_focus() {
+                    self.editing_origin = Some(origin);
+                }
             }
-            if horizontal != (h.at[u] - x) * dx {
-                h.at[u] = x + dx * horizontal;
-            }
-            if vertical != (h.at[v] * sign - y) * dy {
-                h.at[v] = (y + dy * vertical) * sign;
-            }
+            let [dx, dy] = origin.directions();
+            h.at[u] += (horizontal - offsets[0]) * dx;
+            h.at[v] += (vertical - offsets[1]) * dy * sign;
             if !ui.ctx().text_edit_focused() {
                 let delta = ui.input(|i| {
                     vec2(
@@ -589,7 +597,7 @@ impl Drill {
             if ui.button(tr!("删除此孔", "Delete hole")).clicked() {
                 let old = self.part.bores.remove(i);
                 self.projected.retain(|l| l.port != old.id);
-                self.selected = None;
+                self.select(None);
                 self.error.clear();
             }
         } else {
@@ -677,7 +685,7 @@ impl Drill {
         });
         if answer == Answer::Apply {
             let mut next = a.clone();
-            if let Some(p) = next.get_mut(self.part.id).filter(|p| !p.locked) {
+            if let Some(p) = next.get_mut(self.part.id).filter(|p| p.can_drill()) {
                 if !self.part.bores_valid() || !crate::scene::cuts_valid(&self.part) {
                     self.error = tr!(
                         "打孔失败，请检查孔是否在零件上、是否重合，或减少孔数",
@@ -689,9 +697,6 @@ impl Drill {
                 p.bores = self.part.bores.clone();
                 p.round_bores = self.part.round_bores;
                 p.cross_drill = self.part.cross_drill;
-                if !p.def().panel() {
-                    p.size = self.part.size;
-                }
                 next.prune();
                 for l in &self.projected {
                     if next.correction(l).is_some_and(|d| d.length() < 0.025) {
@@ -721,5 +726,62 @@ impl Drill {
             }
         }
         answer == Answer::Cancel
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nearest_corner_follows_visible_edges_on_all_three_faces() {
+        let mut p = Part::new(1, "PANEL-001", V::ZERO);
+        p.size = V::new(600., 40., 300.);
+        for axis in [1, 2, 0] {
+            let mut d = Drill::new(&p);
+            d.switch(axis);
+            let [u, v] = plane_axes(axis);
+            for sx in [-1., 1.] {
+                for sy in [-1., 1.] {
+                    let down = if axis == 1 { sy } else { -sy };
+                    d.add(vec2(
+                        (p.size[u] / 2. - 9.) * sx,
+                        (p.size[v] / 2. - 10.) * down,
+                    ));
+                    let h = &d.part.bores[d.index().unwrap()];
+                    let corner = HoleOrigin::Corner {
+                        right: sx > 0.,
+                        bottom: sy > 0.,
+                    };
+                    assert_eq!(d.origin(h), corner);
+                    assert_eq!(h.plan_origin(&p), corner);
+                    assert_eq!(corner.offsets(h, &p), [9., 10.]);
+                    d.reference = Some(HoleOrigin::Center);
+                    assert_eq!(d.origin(h), HoleOrigin::Center);
+                }
+            }
+            assert_eq!(d.part.bores.len(), 4);
+        }
+    }
+
+    #[test]
+    fn nearest_corner_handles_ties_and_projected_holes() {
+        let mut p = Part::new(1, "PANEL-001", V::ZERO);
+        p.size = V::new(600., 18., 300.);
+        let mut d = Drill::new(&p);
+        d.add(Vec2::ZERO);
+        assert_eq!(d.origin(&d.part.bores[0]), HoleOrigin::TOP_LEFT);
+        d.reference = Some(HoleOrigin::TOP_LEFT);
+        let shaft = Part::new(2, "SHAFT-10-500", V::new(270., 0., 110.));
+        assert!(d.add_shaft(&shaft));
+        let h = &d.part.bores[d.index().unwrap()];
+        assert_eq!(
+            d.origin(h),
+            HoleOrigin::Corner {
+                right: true,
+                bottom: true
+            }
+        );
+        assert_eq!(d.origin(h).offsets(h, &p), [30., 40.]);
     }
 }

@@ -1,11 +1,12 @@
 use super::*;
 use glam::Quat;
+use rotation::{Ring, Spin};
 #[derive(Clone, Copy)]
 pub(super) enum Handle {
     Edge(usize, f32),
     Slide(f32),
     End(f32),
-    Spin,
+    Spin(Spin),
     Scale,
     Box(bool),
     Axis(usize),
@@ -95,18 +96,6 @@ impl AxisArrow {
 
 fn arrows(v: &View, origin: V, tool: Tool, single: Option<&Part>) -> Vec<AxisArrow> {
     let center = v.project(origin);
-    if tool == Tool::Rotate {
-        return [vec2(38., 0.), vec2(0., -38.), vec2(-27., 27.)]
-            .into_iter()
-            .enumerate()
-            .map(|(axis, d)| AxisArrow {
-                axis,
-                center,
-                dir: d.normalized(),
-                length: d.length(),
-            })
-            .collect();
-    }
     if tool != Tool::Move {
         return Vec::new();
     }
@@ -241,30 +230,29 @@ impl Bench {
             {
                 let origin = a.pivot(&self.pick);
                 let pivot = view.project(origin);
-                let d = pos.distance(pivot);
-                let axes = arrows(
-                    view,
-                    origin,
-                    self.edit.tool,
-                    (self.pick.len() == 1).then_some(part),
-                );
-                let axis_hit = hovered_axis(&axes, pos);
-                match (self.edit.tool, axis_hit) {
-                    (Tool::Rotate, Some(k)) => {
-                        self.edit.rotation_axis = k;
-                        action = Handle::Spin;
-                        hit = Some(part.id);
+                match self.edit.tool {
+                    Tool::Rotate => {
+                        if !self.locked(a)
+                            && let Some(ring) =
+                                Ring::pick(view, origin, pos - pivot, self.edit.rotation_axis)
+                        {
+                            self.edit.rotation_axis = ring.axis;
+                            action = Handle::Spin(Spin::Ring(ring));
+                            hit = Some(part.id);
+                        }
                     }
-                    (Tool::Rotate, _) if (d - 75.).abs() < 12. => {
-                        action = Handle::Spin;
-                        hit = Some(part.id);
-                    }
-                    (Tool::Scale, _) if pos.distance(pivot + vec2(55., -55.)) < 13. => {
+                    Tool::Scale if pos.distance(pivot + vec2(55., -55.)) < 13. => {
                         action = Handle::Scale;
                         hit = Some(part.id);
                     }
-                    (Tool::Move, axis_hit) => {
-                        if let Some(k) = axis_hit {
+                    Tool::Move => {
+                        let axes = arrows(
+                            view,
+                            origin,
+                            self.edit.tool,
+                            (self.pick.len() == 1).then_some(part),
+                        );
+                        if let Some(k) = hovered_axis(&axes, pos) {
                             action = Handle::Axis(k);
                             hit = Some(part.id);
                         }
@@ -302,10 +290,13 @@ impl Bench {
                         action = Handle::Scale;
                     }
                     if self.edit.tool == Tool::Rotate {
-                        action = Handle::Spin;
+                        action = Handle::Spin(Spin::Body(self.edit.rotation_axis));
                     }
                 }
             }
+        }
+        if hit.is_some() {
+            self.activate = Some(Pane::Props);
         }
         // Build once at pointer-down. Only expose the duplicate after the drag threshold.
         let duplicate =
@@ -352,6 +343,9 @@ impl Bench {
                 *cam = d.cam;
                 if release && let Some(id) = target {
                     self.select(a, id, true);
+                    if !self.pick.is_empty() {
+                        self.activate = Some(Pane::Props);
+                    }
                 }
             }
             return;
@@ -371,6 +365,9 @@ impl Bench {
                     .collect();
                 if !add {
                     self.pick.clear();
+                }
+                if !ids.is_empty() {
+                    self.activate = Some(Pane::Props);
                 }
                 for id in ids {
                     if !self.pick.contains(&id) {
@@ -407,19 +404,6 @@ impl Bench {
                 self.select(a, id, false);
             }
             return;
-        }
-        let mut ids = self.pick.clone();
-        if self.linked
-            && d.duplicate.is_none()
-            && matches!(d.action, Handle::Free | Handle::Axis(_))
-        {
-            let mut set = std::collections::BTreeSet::new();
-            for &item in &self.pick {
-                if !set.contains(&item) {
-                    set.extend(a.connected(item));
-                }
-            }
-            ids = set.into_iter().collect();
         }
         let center = a.pivot(&self.pick);
         let pivot = view.project(center);
@@ -489,20 +473,16 @@ impl Bench {
                     }
                 }
             }
-            Handle::Spin => {
-                let dir = d.from - pivot;
-                let mut deg = if dir.length() < 8. {
-                    delta.x
-                } else {
-                    (dir.angle() - (pos - pivot).angle()).to_degrees()
-                };
-                let snap_deg = (deg / 45.).round() * 45.;
-                if (snap_deg - deg).abs() < 3. {
-                    deg = snap_deg;
-                }
-                let rot = Quat::from_axis_angle(AXES[self.edit.rotation_axis], deg.to_radians());
+            Handle::Spin(spin) => {
+                let (deg, _) = spin.degrees(d.from - pivot, pos - pivot);
+                let rot = Quat::from_axis_angle(AXES[spin.axis()], deg.to_radians());
+                let axis = ["X", "Y", "Z"][spin.axis()];
+                let angle = deg.rem_euclid(360.);
                 self.tip = if a.transform(&self.pick, V::ZERO, rot, 1.) {
-                    tr_format!("旋转  {deg:.1}°", "Rotate  {deg:.1}°")
+                    tr_format!(
+                        "绕 {axis} 轴旋转  {angle:.1}°",
+                        "Rotate {axis}  {angle:.1}°"
+                    )
                 } else {
                     tr!("旋转超出范围", "Rotation out of range").into()
                 };
@@ -543,6 +523,7 @@ impl Bench {
                     }
                     return;
                 }
+                let ids = a.move_set(&self.pick, self.linked);
                 if snap
                     && ids.len() == 1
                     && let Some(shaft) = a.host_rod(id)
@@ -569,7 +550,21 @@ impl Bench {
                     self.tip = tr!("包含锁定件或超出移动范围", "Locked or out of range").into();
                     return;
                 }
-                if snap && ids.len() == 1 {
+                if snap && ids.len() > 1 {
+                    let count = a.snap_selection(
+                        &ids,
+                        axis,
+                        view.eye_at(center + shift),
+                        view.scale_at(center + shift),
+                        |p| self.shown(p),
+                    );
+                    if count > 0 {
+                        self.tip = tr_format!(
+                            "整体吸附  ·  {count} 处连接",
+                            "Snapped together  ·  {count} connections"
+                        );
+                    }
+                } else if snap {
                     let mut candidate = self.snap_scene(a);
                     if let Ok(links) = if axis.is_some() {
                         candidate.solve(id, &[], SNAP)
@@ -638,10 +633,23 @@ impl Bench {
             arrows(v, origin, self.edit.tool, single)
         };
         if self.show_tags
+            && !matches!(
+                self.moving.as_ref().map(|d| d.action),
+                Some(Handle::Spin(_))
+            )
             && let Some(part) = single
         {
-            // Pick a clear quadrant for the part number, inside the rotation ring.
-            let offset = if axes.is_empty() {
+            // Keep the part number outside the rings and clear of the active dial.
+            let offset = if self.edit.tool == Tool::Rotate && !locked {
+                vec2(
+                    0.,
+                    if center.y - 100. > v.rect.top() {
+                        -100.
+                    } else {
+                        100.
+                    },
+                )
+            } else if axes.is_empty() {
                 vec2(0., -22.)
             } else {
                 [
@@ -668,13 +676,19 @@ impl Bench {
         }
         let dragging = match self.moving.as_ref().map(|d| d.action) {
             Some(Handle::Axis(k)) => Some(k),
-            Some(Handle::Spin) => Some(self.edit.rotation_axis),
+            Some(Handle::Spin(spin)) => Some(spin.axis()),
             _ => None,
         };
         let hot = if self.moving.is_none() && !Popup::is_any_open(ctx) {
             ctx.pointer_hover_pos()
                 .filter(|pos| p.clip_rect().contains(*pos))
-                .and_then(|pos| hovered_axis(&axes, pos))
+                .and_then(|pos| {
+                    if self.edit.tool == Tool::Rotate {
+                        Ring::pick(v, origin, pos - center, self.edit.rotation_axis).map(|r| r.axis)
+                    } else {
+                        hovered_axis(&axes, pos)
+                    }
+                })
         } else {
             None
         };
@@ -684,11 +698,7 @@ impl Bench {
             ctx.set_cursor_icon(CursorIcon::Grab);
         }
         for arrow in axes {
-            let active = match self.edit.tool {
-                Tool::Rotate => self.edit.rotation_axis == arrow.axis,
-                Tool::Move => self.mode == arrow.axis + 1,
-                _ => false,
-            };
+            let active = self.mode == arrow.axis + 1;
             arrow.paint(p, active, dragging.or(hot) == Some(arrow.axis));
         }
         match self.edit.tool {
@@ -753,17 +763,14 @@ impl Bench {
                 }
             }
             Tool::Rotate => {
-                let color = COLORS[self.edit.rotation_axis];
-                p.circle_stroke(center, 75., Stroke::new(2., color));
-                for i in 0..72 {
-                    let dir = Vec2::angled((i as f32 * 5.).to_radians());
-                    p.line_segment(
-                        [
-                            center + dir * 75.,
-                            center + dir * if i % 9 == 0 { 65. } else { 71. },
-                        ],
-                        Stroke::new(1., color),
-                    );
+                Ring::paint(v, origin, p, self.edit.rotation_axis, dragging.or(hot));
+                if let Some(d) = &self.moving
+                    && let Handle::Spin(spin) = d.action
+                    && let Some(pos) = ctx.pointer_latest_pos()
+                {
+                    spin.dial(p, center, d.from, pos);
+                } else if let Some(k) = hot {
+                    tag(p, center, ["X", "Y", "Z"][k], COLORS[k]);
                 }
             }
             Tool::Scale => {

@@ -7,8 +7,8 @@
   <key>CFBundleExecutable</key><string>axisframe-studio</string>
   <key>CFBundleIconFile</key><string>AxisFrame.icns</string>
   <key>CFBundleIdentifier</key><string>world.shuai.axisframe.studio.prototype</string>
-  <key>CFBundleVersion</key><string>27</string>
-  <key>CFBundleShortVersionString</key><string>0.8.17</string>
+  <key>CFBundleVersion</key><string>36</string>
+  <key>CFBundleShortVersionString</key><string>0.8.18</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>

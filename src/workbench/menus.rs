@@ -167,40 +167,47 @@ impl Bench {
             self.fit(a);
         }
         let views = [
-            (tr!("透视", "Perspective"), 0.57, 0.39),
             (tr!("顶视", "Top"), 0., 1.5706),
             (tr!("正视", "Front"), 0., 0.),
             (tr!("侧视", "Side"), std::f32::consts::FRAC_PI_2, 0.),
         ];
+        let aligned = views.iter().position(|&(_, yaw, tilt)| {
+            (cam.tilt - tilt).abs() < 0.001 && (cam.yaw - yaw).abs() < 0.001
+        });
         let view = if cam.perspective {
-            0
-        } else if cam.tilt > 1.56 {
-            1
-        } else if cam.tilt == 0. && cam.yaw == 0. {
-            2
-        } else if cam.tilt == 0. && (cam.yaw - std::f32::consts::FRAC_PI_2).abs() < 0.001 {
-            3
+            tr!("透视", "Perspective")
         } else {
-            4
+            aligned.map_or(tr!("平行", "Parallel"), |i| views[i].0)
         };
-        toolbar_menu(
-            ui,
-            ToolbarMenu::Camera,
-            views.get(view).map_or(tr!("立体图", "Iso"), |v| v.0),
-            |ui| {
-                for (i, (label, yaw, tilt)) in views.into_iter().enumerate() {
-                    if row(ui, label, None, "", true, i == view) {
-                        *cam = Camera {
-                            perspective: i == 0,
-                            yaw,
-                            tilt,
-                            ..Default::default()
-                        };
-                        self.fit(a);
-                    }
+        toolbar_menu(ui, ToolbarMenu::Camera, view, |ui| {
+            // Switching projection preserves the viewing angle, focus, pan and zoom.
+            for (label, perspective) in [
+                (tr!("平行投影", "Parallel projection"), false),
+                (tr!("透视投影", "Perspective projection"), true),
+            ] {
+                if row(ui, label, None, "", true, cam.perspective == perspective) {
+                    cam.perspective = perspective;
                 }
-            },
-        );
+            }
+            ui.separator();
+            for (i, (label, yaw, tilt)) in views.into_iter().enumerate() {
+                if row(
+                    ui,
+                    label,
+                    None,
+                    "",
+                    true,
+                    !cam.perspective && aligned == Some(i),
+                ) {
+                    *cam = Camera {
+                        yaw,
+                        tilt,
+                        ..Default::default()
+                    };
+                    self.fit(a);
+                }
+            }
+        });
         let wire = tr!("线框", "Wireframe");
         let solid = tr!("实体", "Solid");
         let mode = if self.wireframe { wire } else { solid };
@@ -427,6 +434,9 @@ impl Bench {
             true,
         ) {
             self.select_visible(a);
+            if !self.pick.is_empty() {
+                self.activate = Some(Pane::Props);
+            }
         }
         if item(
             ui,
@@ -454,15 +464,12 @@ impl Bench {
         }
         if item(
             ui,
-            tr!("恢复透视视图", "Reset perspective"),
+            tr!("恢复默认视图", "Reset view"),
             &ic::ROTATE_CCW,
             "",
             true,
         ) {
-            *cam = Camera {
-                perspective: true,
-                ..Default::default()
-            };
+            *cam = Camera::default();
             self.fit(a);
         }
         ui.separator();
@@ -482,6 +489,165 @@ impl Bench {
         ui.separator();
         item(ui, tr!("保存项目", "Save project"), &ic::SAVE, "⌘S", true)
     }
+    pub(in crate::workbench) fn quick_rotate(&self, ui: &mut Ui, a: &mut Assembly, can_edit: bool) {
+        for (i, axis) in AXES.iter().enumerate() {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 4.;
+                ui.add_sized([22., 28.], Label::new(["X", "Y", "Z"][i]));
+                let width = (ui.available_width() - 3. * ui.spacing().item_spacing.x) / 4.;
+                for deg in [-90_f32, -45., 45., 90.] {
+                    let (r, res) = ui.allocate_exact_size(
+                        vec2(width, 27.),
+                        if can_edit {
+                            Sense::click()
+                        } else {
+                            Sense::hover()
+                        },
+                    );
+                    res.widget_info(|| {
+                        WidgetInfo::labeled(
+                            WidgetType::Button,
+                            can_edit,
+                            format!("{} {deg:+}°", ["X", "Y", "Z"][i]),
+                        )
+                    });
+                    let c = Palette::of(ui);
+                    let color = if can_edit {
+                        c.ink
+                    } else {
+                        c.muted.gamma_multiply(0.5)
+                    };
+                    ui.painter().rect(
+                        r,
+                        3,
+                        if res.hovered() && can_edit {
+                            c.tint
+                        } else {
+                            c.panel
+                        },
+                        Stroke::new(1., c.line),
+                        StrokeKind::Inside,
+                    );
+                    ui.painter().text(
+                        r.center(),
+                        Align2::CENTER_CENTER,
+                        format!("{deg:+}°"),
+                        FontId::proportional(12.),
+                        color,
+                    );
+                    if can_edit && res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
+                        a.transform(
+                            &self.pick,
+                            V::ZERO,
+                            Quat::from_axis_angle(*axis, deg.to_radians()),
+                            1.,
+                        );
+                        ui.close();
+                    }
+                }
+            });
+            ui.add_space(4.);
+        }
+    }
+
+    fn alignment_menu(&mut self, ui: &mut Ui, a: &mut Assembly) -> bool {
+        let Some(anchor) = self.active().and_then(|id| a.get(id)) else {
+            return false;
+        };
+        let reference = if let Some(g) = anchor.group {
+            tr_format!("编组 {g}", "Group {g}")
+        } else {
+            anchor.label()
+        };
+        let groups = self.selected_groups(a);
+        let enabled = !a.parts.iter().any(|p| {
+            p.locked
+                && p.id != anchor.id
+                && !(p.group.is_some() && p.group == anchor.group)
+                && (self.pick.contains(&p.id) || p.group.is_some_and(|g| groups.contains(&g)))
+        });
+        heading(ui, tr!("对齐到最后所选", "Align to last"), &reference);
+        ui.add_space(3.);
+        let mut request = None;
+        for (axis, labels) in [
+            [
+                tr!("左对齐", "Left"),
+                tr!("X 居中", "Center X"),
+                tr!("右对齐", "Right"),
+            ],
+            [
+                tr!("底对齐", "Bottom"),
+                tr!("Y 居中", "Center Y"),
+                tr!("顶对齐", "Top"),
+            ],
+            [
+                tr!("后对齐", "Back"),
+                tr!("Z 居中", "Center Z"),
+                tr!("前对齐", "Front"),
+            ],
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 4.;
+                ui.add_sized([18., 28.], Label::new(["X", "Y", "Z"][axis]));
+                let w = (ui.available_width() - 8.) / 3.;
+                for (edge, label) in labels.into_iter().enumerate() {
+                    let c = Palette::of(ui);
+                    let response = ui.add_enabled(
+                        enabled,
+                        Button::new(RichText::new(label).size(12.))
+                            .stroke(Stroke::new(1., c.line))
+                            .min_size(vec2(w, 26.))
+                            .corner_radius(4),
+                    );
+                    if response
+                        .on_disabled_hover_text(tr!(
+                            "请先解锁要移动的零件",
+                            "Unlock moving parts first"
+                        ))
+                        .clicked()
+                    {
+                        request = Some((axis, edge, label));
+                    }
+                }
+            });
+            ui.add_space(2.);
+        }
+        if let Some((axis, edge, label)) = request {
+            let before = a.links.len();
+            self.tip = match a.align_selection(&self.pick, axis, edge) {
+                Ok(()) if a.links.len() < before => tr_format!(
+                    "已对齐，{} 处连接需检查",
+                    "Aligned · check {} connections",
+                    before - a.links.len()
+                ),
+                Ok(()) => tr_format!(
+                    "{label}  ·  基准 {reference}",
+                    "{label}  ·  Reference {reference}"
+                ),
+                Err(msg) => msg.into(),
+            };
+            ui.close();
+            return true;
+        }
+        if groups.is_empty()
+            && self.shaft_selection(a)
+            && item(
+                ui,
+                tr!("对齐并等长", "Match shaft ends"),
+                &ic::RULER,
+                "",
+                true,
+            )
+        {
+            self.match_shafts(a);
+            return true;
+        }
+        ui.separator();
+        false
+    }
     pub(in crate::workbench) fn part_menu(
         &mut self,
         ui: &mut Ui,
@@ -498,6 +664,9 @@ impl Bench {
         heading(ui, tr!("组件操作", "Part actions"), &part.label());
         let can_edit = !self.locked(a);
         let (join, split, locked) = self.group_options(a);
+        if join && self.alignment_menu(ui, a) {
+            return;
+        }
         if join
             && item(
                 ui,
@@ -553,58 +722,7 @@ impl Bench {
         ui.add_space(3.);
         small(ui, tr!("快捷旋转", "Quick rotate"));
         ui.add_space(4.);
-        for (i, axis) in AXES.iter().enumerate() {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 5.;
-                ui.add_sized([22., 28.], Label::new(["X", "Y", "Z"][i]));
-                let width = (ui.available_width() - 5.) * 0.5;
-                for (deg, sign) in [(-90_f32, &ic::ROTATE_CCW), (90., &ic::ROTATE_CW)] {
-                    let (r, res) = ui.allocate_exact_size(
-                        vec2(width, 27.),
-                        if can_edit {
-                            Sense::click()
-                        } else {
-                            Sense::hover()
-                        },
-                    );
-                    let c = Palette::of(ui);
-                    let color = if can_edit {
-                        c.ink
-                    } else {
-                        c.muted.gamma_multiply(0.5)
-                    };
-                    ui.painter().rect(
-                        r,
-                        3,
-                        if res.hovered() && can_edit {
-                            c.tint
-                        } else {
-                            c.panel
-                        },
-                        Stroke::new(1., c.line),
-                        StrokeKind::Inside,
-                    );
-                    icon(ui.painter(), r.center() - vec2(21., 0.), sign, 13., color);
-                    ui.painter().text(
-                        r.center() + vec2(9., 0.),
-                        Align2::CENTER_CENTER,
-                        format!("{deg:+}°"),
-                        FontId::proportional(12.),
-                        color,
-                    );
-                    if can_edit && res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
-                        a.transform(
-                            &self.pick,
-                            V::ZERO,
-                            Quat::from_axis_angle(*axis, deg.to_radians()),
-                            1.,
-                        );
-                        ui.close();
-                    }
-                }
-            });
-            ui.add_space(4.);
-        }
+        self.quick_rotate(ui, a, can_edit);
         for (label, axis, image) in [
             (
                 tr!("左右翻转", "Flip horizontally"),
@@ -686,15 +804,16 @@ impl Bench {
                         for sku in START {
                             let d = lookup(sku).unwrap();
                             let matches = |p: &Def| {
-                                format!(
-                                    "{} {} {} {}",
-                                    p.name,
-                                    p.english_title(),
-                                    p.sku,
-                                    size_label(p)
-                                )
-                                .to_lowercase()
-                                .contains(&q)
+                                p.corner_alias(&q)
+                                    || format!(
+                                        "{} {} {} {}",
+                                        p.name,
+                                        p.english_title(),
+                                        p.sku,
+                                        size_label(p)
+                                    )
+                                    .to_lowercase()
+                                    .contains(&q)
                             };
                             let variants: Vec<_> = CATALOG
                                 .iter()

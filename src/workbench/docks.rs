@@ -213,17 +213,15 @@ impl Studio {
                     ui.add_space(10.);
                     divider(ui);
                     ui.add_space(6.);
-                    if action(ui, tr!("创建", "New"), &ic::FILE_PLUS, Variant::Ghost)
-                        && self.clear_ok()
-                    {
-                        self.replace(Project::free(Assembly::default()), None);
+                    if action(ui, tr!("创建", "New"), &ic::FILE_PLUS, Variant::Ghost) {
+                        self.begin_create();
+                        ui.ctx().request_repaint();
                     }
                     if action(ui, tr!("打开", "Open"), &ic::FOLDER_OPEN, Variant::Ghost)
                         && let Some(path) = crate::projects::open_dialog().pick_file()
                     {
                         self.load(path);
                     }
-                    self.template_menu(ui);
                     self.project_menu(ui);
                     divider(ui);
                     if tool(ui, tr!("撤销", "Undo"), &ic::UNDO_2, !self.undo.is_empty()) {
@@ -425,8 +423,8 @@ impl Studio {
                 "Drag to select   ·   Shift adds   ·   Esc cancels"
             ),
             Tool::Rotate => tr!(
-                "拖动刻度盘旋转    ·    X / Y / Z 切换轴向    ·    靠近 45° 吸附",
-                "Drag to rotate   ·   X / Y / Z change axis   ·   Snap at 45°"
+                "拖动红、绿、蓝圆环绕 X、Y、Z 轴旋转    ·    每 45° 吸附",
+                "Drag the red, green or blue ring to rotate around X, Y or Z   ·   Snap every 45°"
             ),
             Tool::Scale => tr!(
                 "拖动方块等比缩放    ·    G 返回移动",
@@ -873,6 +871,7 @@ impl Bench {
                     || d.english_title().to_uppercase().contains(&q)
                     || d.name.to_uppercase().contains(&q)
                     || (d.family == "fixed-ring-10" && "轴向限位".contains(&q))
+                    || d.corner_alias(&q)
                     || d.usage()
                         .iter()
                         .any(|(zh, en)| zh.contains(&q) || en.to_uppercase().contains(&q))
@@ -1032,30 +1031,53 @@ impl Bench {
                 return;
             };
             let part = a.get(id).unwrap();
+            let label = part.label();
+            let title = part.title().to_owned();
             ui.horizontal(|ui| {
-                ui.label(RichText::new(part.label()).color(colors.accent).strong());
-                ui.add(Label::new(RichText::new(part.title()).size(15.).strong()).truncate());
-            });
-            if n > 1 {
-                small(
-                    ui,
-                    tr_format!(
-                        "已选 {n} 件 · 正在编辑 {}",
-                        "{n} selected · Editing {}",
-                        part.label()
-                    ),
+                ui.spacing_mut().item_spacing.x = 4.;
+                let width = (ui.available_width() - 102.).max(50.);
+                ui.allocate_ui_with_layout(
+                    vec2(width, 30.),
+                    Layout::left_to_right(Align::Center),
+                    |ui| {
+                        if n > 1 {
+                            ui.label(
+                                RichText::new(tr_format!("已选 {n} 件", "{n} selected"))
+                                    .color(colors.accent)
+                                    .strong(),
+                            );
+                        } else {
+                            ui.label(RichText::new(label).color(colors.accent).strong());
+                            ui.add(Label::new(RichText::new(title).size(14.).strong()).truncate());
+                        }
+                    },
                 );
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if !self.locked(a) && tool(ui, tr!("删除", "Delete"), &ic::TRASH_2, true) {
+                        self.request_delete(a);
+                    }
+                    if tool(ui, tr!("复制", "Duplicate"), &ic::COPY, true) {
+                        self.duplicate(a);
+                    }
+                    if tool(ui, tr!("取消选择", "Deselect"), &ic::X, true) {
+                        self.clear();
+                    }
+                });
+            });
+            if self.active() != Some(id) {
+                return;
             }
             ScrollArea::vertical()
-                .id_salt(("part-details", id))
+                .id_salt(("part-details", &self.pick))
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     ui.set_min_width(ui.available_width());
-                    self.group_controls(ui, a);
-                    self.shelf_actions(ui, a);
-                    self.shaft_action(ui, a);
-                    ui.add_space(7.);
-                    ui.separator();
+                    self.selection_panel(ui, a);
+                    // Pair controls can switch the active part during this frame.
+                    if self.active() != Some(id) || a.get(id).is_none() {
+                        return;
+                    }
+                    ui.add_space(4.);
                     ui.horizontal(|ui| {
                         let locked = a.get(id).is_some_and(|part| part.locked);
                         let (r, _) = ui.allocate_exact_size(vec2(15., 15.), Sense::hover());
@@ -1072,6 +1094,9 @@ impl Bench {
                             tr!("编辑属性", "Edit properties")
                         };
                         ui.label(RichText::new(label).strong().size(13.));
+                        if n > 1 {
+                            small(ui, a.get(id).unwrap().label());
+                        }
                     });
                     self.edit_fields(ui, a, id, properties);
                     part_fields::finishes(ui, a, &self.pick);
@@ -1115,10 +1140,6 @@ impl Bench {
                 });
             return;
         }
-        if !a.parts.is_empty() {
-            self.selection_panel(ui, a, active);
-            ui.add_space(5.);
-        }
         ui.horizontal(|ui| {
             ui.label(
                 RichText::new(tr!("全部零件", "All parts"))
@@ -1142,6 +1163,31 @@ impl Bench {
             &mut self.tree_query,
             tr!("查找零件或编号", "Find part or ID"),
         );
+        if !a.parts.is_empty() {
+            ui.horizontal(|ui| {
+                if ui
+                    .add_enabled(
+                        a.parts.iter().any(|p| self.shown(p)),
+                        Button::new(tr!("全选可见零件", "Select all visible"))
+                            .small()
+                            .frame(false),
+                    )
+                    .clicked()
+                {
+                    self.select_visible(a);
+                }
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if n > 0 {
+                        if button(ui, tr!("查看属性", "Properties"), false).clicked() {
+                            self.activate = Some(Props);
+                        }
+                        small(ui, tr_format!("已选 {n} 件", "{n} selected"));
+                    } else {
+                        small(ui, tr!("双击查看属性", "Double-click for details"));
+                    }
+                });
+            });
+        }
         let q = self.tree_query.trim().to_uppercase();
         let mut count = 0;
         ScrollArea::vertical()
@@ -1305,11 +1351,10 @@ impl Bench {
                 }
             });
     }
-    fn selection_panel(&mut self, ui: &mut Ui, a: &mut Assembly, active: Option<u32>) {
+    // One scroll area for the whole inspector. The action block only takes
+    // the height of the controls that apply to the current selection.
+    fn selection_panel(&mut self, ui: &mut Ui, a: &mut Assembly) {
         let colors = crate::ui::Palette::of(ui);
-        // Leave the list its own scroll area, including when more alignment options are open.
-        let gap = ui.spacing().item_spacing.y + 5.;
-        let max_height = ((ui.available_height() - gap) * 0.5 - 22.).max(30.);
         Frame::new()
             .fill(colors.panel.lerp_to_gamma(colors.tint, 0.48))
             .stroke(Stroke::new(
@@ -1319,23 +1364,21 @@ impl Bench {
             .corner_radius(10)
             .inner_margin(10)
             .show(ui, |ui| {
-                ScrollArea::vertical()
-                    .id_salt(("selection-tools", &self.pick))
-                    .max_height(max_height)
-                    .min_scrolled_height(0.)
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        #[cfg(test)]
-                        ui.ctx().data_mut(|d| {
-                            d.insert_temp(Id::new("selection-window"), ui.clip_rect())
-                        });
-                        self.selection_controls(ui, a, active, &colors);
-                    });
+                ui.set_min_width(ui.available_width());
+                ui.spacing_mut().item_spacing.y = 5.;
+                self.group_controls(ui, a);
+                self.part_tools(ui, a);
+                self.connect_control(ui, a);
+                if self.pick.len() == 2 || self.shaft_selection(a) {
+                    ui.separator();
+                    self.shaft_action(ui, a);
+                }
+                self.pair_actions(ui, a);
             });
     }
     fn group_controls(&mut self, ui: &mut Ui, a: &mut Assembly) {
         let (join, split, locked) = self.group_options(a);
-        if !join && !split {
+        if locked || self.locked(a) || (!join && !split) {
             return;
         }
         ui.horizontal_wrapped(|ui| {
@@ -1345,8 +1388,7 @@ impl Bench {
                         Btn::new(tr!("编组", "Group"))
                             .icon(&ic::GROUP)
                             .variant(Variant::Outline)
-                            .size(Size::Sm)
-                            .enabled(!locked && !self.locked(a)),
+                            .size(Size::Sm),
                     )
                     .on_hover_text("⌘G")
                     .clicked()
@@ -1359,8 +1401,7 @@ impl Bench {
                         Btn::new(tr!("解除编组", "Ungroup"))
                             .icon(&ic::UNLINK)
                             .variant(Variant::Outline)
-                            .size(Size::Sm)
-                            .enabled(!locked),
+                            .size(Size::Sm),
                     )
                     .on_hover_text("⇧⌘G")
                     .clicked()
@@ -1369,9 +1410,6 @@ impl Bench {
             }
             self.size_control(ui, a);
         });
-        if locked {
-            small(ui, tr!("请先解锁组内零件", "Unlock the group first"));
-        }
     }
     fn group_list(&mut self, ui: &mut Ui, a: &mut Assembly, query: &str) {
         let mut groups = std::collections::BTreeMap::new();
@@ -1460,87 +1498,6 @@ impl Bench {
                 error: None,
             });
         }
-    }
-    fn selection_controls(
-        &mut self,
-        ui: &mut Ui,
-        a: &mut Assembly,
-        active: Option<u32>,
-        colors: &crate::ui::Palette,
-    ) {
-        ui.set_min_width(ui.available_width());
-        ui.spacing_mut().item_spacing.y = if ui.available_height() < 300. { 1. } else { 3. };
-        let Some(label) = active.and_then(|id| a.get(id)).map(Part::label) else {
-            ui.label(
-                RichText::new(tr!("零件操作", "Part actions"))
-                    .strong()
-                    .color(colors.accent),
-            );
-            small(
-                ui,
-                tr!(
-                    "在画布或列表中选择零件，按住 Shift 可多选。",
-                    "Select a part on the canvas or in the list. Hold Shift to select more."
-                ),
-            );
-            if ui
-                .add(
-                    Btn::new(tr!("全选可见零件", "Select all visible"))
-                        .size(Size::Sm)
-                        .variant(Variant::Outline)
-                        .enabled(a.parts.iter().any(|p| self.shown(p))),
-                )
-                .clicked()
-            {
-                self.select_visible(a);
-            }
-            return;
-        };
-        let n = self.pick.len();
-        ui.horizontal(|ui| {
-            let label = if n == 1 {
-                tr_format!("零件操作  ·  {}", "Actions  ·  {}", label)
-            } else {
-                tr_format!("已选 {n} 件", "{n} selected")
-            };
-            ui.label(RichText::new(label).strong().color(colors.accent));
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if tool(ui, tr!("删除", "Delete"), &ic::TRASH_2, !self.locked(a)) {
-                    self.request_delete(a);
-                }
-                if tool(ui, tr!("复制", "Duplicate"), &ic::COPY, true) {
-                    self.duplicate(a);
-                }
-                if tool(ui, tr!("取消选择", "Deselect"), &ic::X, true) {
-                    self.clear();
-                }
-            });
-        });
-        if self.pick.is_empty() {
-            return;
-        }
-        self.group_controls(ui, a);
-        self.part_tools(ui, a);
-        self.connect_control(ui, a);
-        if self.pick.len() == 1
-            && self
-                .active()
-                .and_then(|id| a.get(id))
-                .is_some_and(|p| p.def().panel() && !p.locked && p.axis(1).y.abs() > 0.99999)
-            && button(ui, tr!("层板定位", "Shelf height"), false).clicked()
-        {
-            self.open_height(a);
-        }
-        if self.pick.len() == 2 || self.shaft_selection(a) {
-            ui.separator();
-            self.shaft_action(ui, a);
-        }
-        self.pair_actions(ui, a);
-        if let [id] = self.pick.as_slice() {
-            ui.separator();
-            self.edit_fields(ui, a, *id, part_fields::dimensions);
-        }
-        part_fields::finishes(ui, a, &self.pick);
     }
     fn edit_fields(
         &mut self,
@@ -1700,26 +1657,47 @@ impl Bench {
         ui.horizontal_wrapped(|ui| {
             let Some(part) = a.get(id) else { return };
             ui.spacing_mut().item_spacing.x = 4.;
-            if ui
-                .add(
-                    Btn::new(tr!("打孔", "Drill"))
-                        .size(Size::Sm)
-                        .icon(&ic::DRILL)
-                        .variant(Variant::Outline)
-                        .enabled(!part.locked),
-                )
-                .on_hover_text(tr_format!("{} 个加工孔", "{} holes", part.bores.len()))
-                .clicked()
-            {
-                self.drill(part);
+            if self.pick.len() == 1 && part.can_drill() {
+                if ui
+                    .add(
+                        Btn::new(tr!("打孔", "Drill"))
+                            .size(Size::Sm)
+                            .icon(&ic::DRILL)
+                            .variant(Variant::Outline),
+                    )
+                    .on_hover_text(tr_format!("{} 个加工孔", "{} holes", part.bores.len()))
+                    .clicked()
+                {
+                    self.drill(part);
+                }
+                if part.axis(1).y.abs() > 0.99999
+                    && ui
+                        .add(
+                            Btn::new(tr!("层板定位", "Shelf height"))
+                                .size(Size::Sm)
+                                .variant(Variant::Outline),
+                        )
+                        .clicked()
+                {
+                    self.open_height(a);
+                }
             }
-            if button(ui, tr!("矩形排列", "Array"), false).clicked() {
+            if a.parts.len() + self.pick.len() <= 300
+                && ui
+                    .add(
+                        Btn::new(tr!("矩形排列", "Array"))
+                            .size(Size::Sm)
+                            .variant(Variant::Outline),
+                    )
+                    .clicked()
+            {
                 self.open_array(a);
             }
             let attached = a.links.iter().any(|l| l.has(id))
                 || a.surfaces.iter().any(|s| s.has(id))
                 || a.unresolved.iter().any(|l| l.has(id));
-            if attached
+            if self.pick.len() == 1
+                && attached
                 && !self.locked(a)
                 && action(ui, tr!("断开", "Detach"), &ic::UNLINK, Variant::Outline)
             {
@@ -1732,12 +1710,58 @@ impl Bench {
             }
         });
     }
+    fn can_connect(&mut self, a: &Assembly) -> bool {
+        if self.moving.is_none() && self.selected_links(a).next().is_some() {
+            return true;
+        }
+        let Some((&id, targets)) = self.pick.split_last() else {
+            return false;
+        };
+        let Some(moving) = a.get(id).filter(|p| !p.locked && p.group.is_none()) else {
+            return false;
+        };
+        if targets.is_empty() {
+            return false;
+        }
+        let face = |p: &Part| !p.def().rod() && !p.def().stem();
+        if let [fixed] = targets
+            && face(moving)
+            && a.get(*fixed).is_some_and(face)
+        {
+            return !a
+                .surfaces
+                .iter()
+                .any(|s| s.has(id) && s.has(*fixed) && s.current(a));
+        }
+        targets
+            .iter()
+            .any(|&target| !a.links.iter().any(|l| l.has(id) && l.has(target)))
+            && targets.iter().all(|&target| {
+                a.get(target)
+                    .is_some_and(|p| a.compatible_target(moving, p))
+            })
+    }
     fn connect_control(&mut self, ui: &mut Ui, a: &mut Assembly) {
+        let crosses = |x, y| self.pick.contains(&x) != self.pick.contains(&y);
+        let linked = !self.locked(a)
+            && (a.links.iter().any(|l| crosses(l.joint, l.shaft))
+                || a.surfaces
+                    .iter()
+                    .any(|s| crosses(s.fixed, s.moving) && s.current(a)));
+        let connect = self.can_connect(a);
+        if !linked && !connect {
+            return;
+        }
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 7.;
-            ui.add(Switch::new(&mut self.linked))
-                .on_hover_text(tr!("带着相连的零件一起移动", "Move linked parts"));
-            small(ui, tr!("一起移动", "Linked"));
+            if linked {
+                ui.add(Switch::new(&mut self.linked))
+                    .on_hover_text(tr!("带着相连的零件一起移动", "Move linked parts"));
+                small(ui, tr!("一起移动", "Linked"));
+            }
+            if !connect {
+                return;
+            }
             let (r, res) = ui.allocate_exact_size(vec2(ui.available_width(), 37.), Sense::click());
             let hot = res.hovered();
             let p = ui.painter();
@@ -1771,19 +1795,30 @@ impl Bench {
         if let [first, last] = self.pick.as_slice()
             && let Some((fixed, moving)) = a.get(*first).zip(a.get(*last))
         {
+            let can_swap = !fixed.locked && fixed.group.is_none();
+            let can_move = !moving.locked && moving.group.is_none();
+            if !can_move && !can_swap {
+                self.edit.pair = super::precision::Pair::default();
+                return;
+            }
             ui.horizontal(|ui| {
                 small(ui, tr_format!("固定 {}", "Fixed {}", fixed.label()));
-                if tool(
-                    ui,
-                    tr!("换一个零件移动", "Swap fixed part"),
-                    &ic::ARROW_LEFT_RIGHT,
-                    true,
-                ) {
+                if can_swap
+                    && tool(
+                        ui,
+                        tr!("换一个零件移动", "Swap fixed part"),
+                        &ic::ARROW_LEFT_RIGHT,
+                        true,
+                    )
+                {
                     self.pick.reverse();
                     self.tip = tr!("已切换要移动的零件", "Fixed part swapped").into();
                 }
                 small(ui, tr_format!("移动 {}", "Move {}", moving.label()));
             });
+            if !can_move {
+                return;
+            }
         }
         self.surface_controls(ui, a);
     }
@@ -1795,10 +1830,6 @@ impl Bench {
         let reference_label = last.label();
         let mm = last.size.y * last.factor(1);
         let dir = last.axis(1);
-        let parallel = self
-            .pick
-            .iter()
-            .all(|&id| a.get(id).unwrap().axis(1).cross(dir).length() <= 1e-5);
         let overlap = self.pick.iter().enumerate().any(|(i, &x)| {
             self.pick[..i].iter().any(|&y| {
                 (a.get(x).unwrap().pos - a.get(y).unwrap().pos)
@@ -1809,8 +1840,7 @@ impl Bench {
         });
         ui.horizontal_wrapped(|ui| {
             let hit = ui
-                .add_enabled(
-                    parallel,
+                .add(
                     Button::new(
                         RichText::new(tr!("对齐并等长", "Match shaft ends"))
                             .strong()
@@ -1823,23 +1853,19 @@ impl Bench {
                     "Match the last shaft without changing lateral spacing."
                 ))
                 .clicked();
-            if parallel {
-                small(
-                    ui,
-                    tr_format!(
-                        "按 {} 对齐 · {mm:.1} mm",
-                        "Ref {} · {mm:.1} mm",
-                        reference_label
-                    ),
-                );
-            } else {
-                small(ui, tr!("请选平行光轴", "Select parallel shafts"));
-            }
+            small(
+                ui,
+                tr_format!(
+                    "按 {} 对齐 · {mm:.1} mm",
+                    "Ref {} · {mm:.1} mm",
+                    reference_label
+                ),
+            );
             if hit {
                 self.match_shafts(a);
             }
         });
-        if parallel && overlap {
+        if overlap {
             ui.colored_label(
                 Color32::from_rgb(192, 105, 20),
                 tr!(
@@ -2061,9 +2087,8 @@ impl Bench {
                                 }
                                 divider(ui);
                                 if tool(ui, tr!("适配全图", "Fit all"), &ic::SCAN, true) {
-                                    cam.pan = Vec2::ZERO;
-                                    cam.zoom = 1.;
-                                    self.fit(a);
+                                    self.fit_canvas(a, cam, r);
+                                    ui.ctx().request_repaint();
                                 }
                             });
                         })

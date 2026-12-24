@@ -131,8 +131,8 @@ pub fn workbook(a: &Assembly) -> Result<Vec<u8>, XlsxError> {
         "Y ×",
         "Z ×",
         tr!("视图", "View"),
-        tr!("距左 mm", "Left mm"),
-        tr!("距上 mm", "Top mm"),
+        tr!("横向 mm", "Across mm"),
+        tr!("纵向 mm", "Vertical mm"),
         tr!("加工方式", "Cut"),
         tr!("测量基准", "Reference"),
     ]
@@ -184,16 +184,21 @@ pub fn workbook(a: &Assembly) -> Result<Vec<u8>, XlsxError> {
                 diameter: dia,
                 depth: p.bores.iter().find(|b| b.id == id).map_or(0., |h| h.depth),
             };
-            let [left, top] = h.corner_offsets(p);
+            let origin = h.plan_origin(p);
+            let [across, vertical] = origin.offsets(&h, p);
             sheet
                 .write(row, 12, crate::assembly::Bore::view(axis))?
-                .write(row, 13, left)?
-                .write(row, 14, top)?
+                .write(row, 13, across)?
+                .write(row, 14, vertical)?
                 .write(row, 15, h.cut_label())?
                 .write(
                     row,
                     16,
-                    tr!("缩放前，视图左上角至孔心", "Unscaled · top left to center"),
+                    tr_format!(
+                        "{}至孔心（缩放前）",
+                        "{} to center (unscaled)",
+                        origin.label()
+                    ),
                 )?;
             row += 1;
         }

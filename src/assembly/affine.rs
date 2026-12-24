@@ -205,7 +205,7 @@ impl Assembly {
     pub fn extents(&self, visible: bool) -> (V, V) {
         self.filtered_extents(|p| !visible || !p.hidden)
     }
-    fn filtered_extents(&self, include: impl Fn(&Part) -> bool) -> (V, V) {
+    pub(super) fn filtered_extents(&self, include: impl Fn(&Part) -> bool) -> (V, V) {
         let mut l = V::splat(f32::MAX);
         let mut h = -l;
         thread_local! {static BOUNDS:std::cell::RefCell<std::collections::VecDeque<(Part,V,V)>>=const{std::cell::RefCell::new(std::collections::VecDeque::new())};}

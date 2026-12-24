@@ -7,6 +7,7 @@ mod handles;
 mod part_fields;
 mod precision;
 mod presentation;
+mod rotation;
 mod shelf;
 use crate::{Studio, assembly::*, model::*, scene::*};
 pub(crate) use docks::Docks;
@@ -21,10 +22,11 @@ const ACCENT: Color32 = Color32::from_rgb(61, 128, 30);
 const LIGHT: Color32 = Color32::from_rgb(238, 241, 243);
 
 const WHITE: Color32 = Color32::WHITE;
-const START: [&str; 13] = [
+const START: [&str; 14] = [
     "SHAFT-10-500",
     "EQUAL-CROSS-10-10",
     "EQUAL-T-10-10",
+    "CORNER-3-10",
     "PARA-10-10-C15",
     "EQUAL-SWIVEL-10-10",
     "ROUND-BASE-10-D49",
@@ -235,6 +237,36 @@ impl Bench {
     pub(crate) fn fit(&mut self, a: &Assembly) {
         self.frame_scene(&self.displayed(a));
     }
+    // Frame in screen space: the same assembly can have very different
+    // footprints in front, top and oblique views. Keep the camera orientation.
+    fn fit_canvas(&mut self, a: &Assembly, cam: &mut Camera, r: Rect) {
+        let scene = self.displayed(a);
+        self.frame_scene(&scene);
+        cam.zoom = 1.;
+        cam.pan = Vec2::ZERO;
+        if scene.parts.is_empty() {
+            self.tip = tr!("当前没有可见零件", "No visible parts").into();
+            return;
+        }
+        // Leave the floating toolbars and orientation marker clear.
+        let available = (r.size() - vec2(80., 202.)).max(r.size() * 0.45);
+        // In perspective, panning also changes the projected bounds slightly.
+        for _ in 0..if cam.perspective { 3 } else { 1 } {
+            let view = cam.assembly_view(r, self.focus, self.span);
+            let bounds = scene.parts.iter().fold(Rect::NOTHING, |rect, part| {
+                rect.union(handles::projected(&view, part))
+            });
+            let ratio = available / bounds.size().max(Vec2::splat(0.001));
+            let zoom = (cam.zoom * ratio.x.min(ratio.y)).clamp(0.03, 35.);
+            cam.pan = (cam.pan + (r.center() - bounds.center())) * (zoom / cam.zoom);
+            cam.zoom = zoom;
+        }
+        self.tip = tr_format!(
+            "已居中显示全部 {} 件可见零件",
+            "Fitted {} visible parts",
+            scene.parts.len()
+        );
+    }
     pub(crate) fn focus_selection(&mut self, a: &Assembly) {
         let mut scene = self.displayed(a);
         if scene.parts.iter().any(|p| self.pick.contains(&p.id)) {
@@ -269,18 +301,7 @@ impl Bench {
     }
     fn connect(&mut self, a: &mut Assembly) {
         if !self.pick.is_empty() {
-            let links: Vec<_> = a
-                .suggestions(|p| self.shown(p))
-                .links
-                .into_iter()
-                .filter(|l| {
-                    if self.pick.len() == 1 {
-                        l.has(self.pick[0])
-                    } else {
-                        self.pick.contains(&l.joint) && self.pick.contains(&l.shaft)
-                    }
-                })
-                .collect();
+            let links: Vec<_> = self.selected_links(a).cloned().collect();
             if !links.is_empty() && a.link_aligned(&links) {
                 self.tip = tr_format!("已原位连接 {} 处", "Linked {} in place", links.len());
                 return;
@@ -406,7 +427,21 @@ impl Bench {
             center + V::Z * 50.
         };
         let id = self.place(a, sku, point);
-        let attached = snap && self.settle(a, id, None);
+        // With a matching corner selected, a click seeds the new shaft at
+        // its free socket. Pointer drops continue to use the normal snap radius.
+        let corner_mate = snap
+            && self.active().is_some_and(|other| {
+                let Some(peer) = a.get(other).filter(|p| self.shown(p)) else {
+                    return false;
+                };
+                ((d.corner() && peer.def().rod()) || (peer.def().corner() && d.rod()))
+                    && a.solve(id, &[other], f32::INFINITY).is_ok()
+            });
+        if corner_mate {
+            let part = a.get_mut(id).unwrap();
+            part.home = Some(part.pos);
+        }
+        let attached = corner_mate || (snap && self.settle(a, id, None));
         self.edit.isolate.clear();
         self.select(a, id, false);
         self.activate = Some(Pane::Props);
@@ -524,6 +559,7 @@ fn size_label(d: &Def) -> String {
                 "Hole {dia} mm · Width {width} mm"
             )
         }
+        _ if d.corner() => d.corner_spec(),
         "brake-caster-m8" => tr!("M8 螺纹", "M8 thread").into(),
         _ if dia > 0. => tr_format!("孔径 {dia} mm", "Hole {dia} mm"),
         _ => d.title().to_owned(),
@@ -797,10 +833,11 @@ impl Studio {
         if !exploded {
             if clicked && let Some(pos) = canvas_response.interact_pointer_pos() {
                 let target = view.hit_point(&b.visible(a), pos);
-                if let Some((id, _)) = target
-                    && !b.pick.contains(&id)
-                {
-                    b.select(a, id, false);
+                if let Some((id, _)) = target {
+                    if !b.pick.contains(&id) {
+                        b.select(a, id, false);
+                    }
+                    b.activate = Some(Pane::Props);
                 }
                 ctx.data_mut(|d| d.insert_temp(menu, (pos, target)));
                 Popup::open_id(ctx, menu);
@@ -809,7 +846,7 @@ impl Studio {
                 && let Some((at, part)) = ctx.data(|d| d.get_temp::<(Pos2, Option<(u32, V)>)>(menu))
             {
                 let size = if part.is_some() {
-                    vec2(224., 549.)
+                    vec2(224., if b.group_options(a).0 { 704. } else { 549. })
                 } else {
                     vec2(206., 395.)
                 };
@@ -1363,13 +1400,18 @@ mod surface_tests {
             || s.contains("等比缩放")));
         assert_eq!(h.app.project, original);
         assert!(h.app.undo.is_empty());
-        h.click("从模板创建");
+        h.click("创建");
+        h.tick(vec![]);
         h.click("三层置物架");
         assert_eq!(h.a().parts.len(), 35);
         assert_eq!(h.app.bench.pick.len(), 35);
+        h.click("属性");
         assert!(h.labels.contains_key("整体尺寸"));
         assert!(!h.labels.contains_key("自由装配"));
         h.click("创建");
+        h.tick(vec![]);
+        h.click("空白工程");
+        h.tick(vec![]);
         assert!(h.a().parts.is_empty());
     }
 
@@ -1386,12 +1428,14 @@ mod surface_tests {
         assert_eq!(h.a(), &before);
         assert_eq!(h.app.bench.pick, vec![1]);
         let pt = h.view().project(h.a().get(3).unwrap().pos);
+        assert!(h.labels.contains_key("全部零件"));
         h.drag(pt, pt, true);
+        assert!(h.labels.contains_key("编辑属性"));
         assert_eq!(h.app.bench.pick, vec![1, 3]);
         h.drag(pt, pt, true);
         h.key(Key::R, Modifiers::NONE);
         let center = h.view().project(h.a().get(1).unwrap().pos);
-        h.drag(center + vec2(-27., 27.), center + vec2(27., 27.), false);
+        h.drag(center + vec2(-53., 53.), center + vec2(53., 53.), false);
         assert_eq!(h.app.bench.edit.rotation_axis, 2);
         assert!(h.a().get(1).unwrap().axis(1).x.abs() > 0.999);
         h.key(Key::Z, Modifiers::COMMAND);
@@ -1401,6 +1445,9 @@ mod surface_tests {
     fn metal_board_defaults_and_transparent_draw_order() {
         let mut h = studio();
         h.click("创建");
+        h.tick(vec![]);
+        h.click("空白工程");
+        h.tick(vec![]);
         h.click("层板");
         let p = h.a().parts.first().unwrap();
         assert_eq!(p.finish(), Material::Acrylic);
@@ -1419,6 +1466,9 @@ mod surface_tests {
     fn metal_catalog_usage_and_variant() {
         let mut h = studio();
         h.click("创建");
+        h.tick(vec![]);
+        h.click("空白工程");
+        h.tick(vec![]);
         h.click("搜索组件、用途或型号");
         h.tick(vec![Event::Text("轴向限位".into())]);
         h.tick(vec![]);
@@ -1530,6 +1580,9 @@ mod surface_tests {
     fn metal_free_assembly_ui() {
         let mut h = studio();
         h.click("创建");
+        h.tick(vec![]);
+        h.click("空白工程");
+        h.tick(vec![]);
         assert!(h.a().parts.is_empty());
         let rod = pos2(702., 450.);
         h.drag(h.labels["精密光轴"], rod, false);
@@ -1554,9 +1607,12 @@ mod surface_tests {
         );
         assert_eq!(preview.links.len(), 2);
         assert_eq!(attached, h.app.project);
-        h.click("零件列表");
+        h.click("属性");
         h.click("断开");
+        h.tick(vec![]);
         assert_eq!(h.a().links.len(), 0);
+        assert!(!h.labels.contains_key("一起移动") && !h.labels.contains_key("断开"));
+        assert!(h.labels.contains_key("智能连接"));
         h.tick(vec![Event::Key {
             key: Key::Z,
             physical_key: None,
@@ -1578,6 +1634,7 @@ mod surface_tests {
         h.drag(rod, rod, false);
         h.drag(off, off, true);
         assert_eq!(h.app.bench.pick, vec![1, 2]);
+        assert!(h.labels.contains_key("编辑属性"));
         h.click("智能连接");
         assert_eq!(h.a().links.len(), 1);
         assert!(h.a().valid());
@@ -1586,6 +1643,9 @@ mod surface_tests {
         h.click("保存");
         assert_eq!(read(&path).unwrap(), h.app.project);
         h.click("创建");
+        h.tick(vec![]);
+        h.click("空白工程");
+        h.tick(vec![]);
         h.app.load(path.clone());
         assert_eq!(h.a().links.len(), 1);
         assert!(h.a().valid());
@@ -1600,6 +1660,7 @@ mod surface_tests {
             h.drag(p, p, true);
         }
         assert_eq!(h.app.bench.pick, vec![1, 2, 3]);
+        h.click("属性");
         h.click("智能连接");
         assert_eq!(h.a().links.len(), 2);
         assert!(h.a().valid());
@@ -1659,6 +1720,7 @@ mod surface_tests {
         assert_eq!(h.app.undo.len(), count + 1);
         h.key(Key::Z, Modifiers::COMMAND);
         assert_eq!(h.a(), &original);
+        h.click("零件列表");
         h.click("R-001");
         let arrow = end - vec2(0., 24.);
         h.drag(arrow, arrow, false);
@@ -1694,6 +1756,7 @@ mod surface_tests {
         h.key(Key::I, Modifiers::NONE);
         assert_eq!(h.app.bench.visible(h.a()).parts.len(), 1);
         h.key(Key::Escape, Modifiers::NONE);
+        h.click("零件列表");
         h.click("R-001");
         h.key(Key::H, Modifiers::NONE);
         h.key(Key::A, Modifiers::COMMAND);
@@ -1845,6 +1908,7 @@ mod surface_tests {
         h.click("R-001");
         let pt = h.labels["J-002"];
         h.drag(pt, pt, true);
+        h.click("属性");
         h.click("换一个零件移动");
         assert_eq!(h.app.bench.pick, vec![2, 1]);
         let mut a = Assembly::default();
@@ -1872,6 +1936,7 @@ mod surface_tests {
         h.tick(vec![]);
         h.tick(vec![]);
         h.click("P-001");
+        h.click("属性");
         h.click("打孔");
         h.tick(vec![]);
         h.tick(vec![]);
@@ -1890,6 +1955,10 @@ mod surface_tests {
             .data(|d| d.get_temp::<Rect>(Id::new("drill-plane")))
             .unwrap();
         h.drag(rect.center(), rect.center() + vec2(65., 45.), false);
+        h.tick(vec![]);
+        assert!(h.labels.contains_key("自动 · 右下角"));
+        assert!(h.labels.contains_key("距右"));
+        assert!(h.labels.contains_key("距下"));
         h.click("正视");
         h.click("在中心打孔");
         h.click("侧视");
@@ -1957,26 +2026,36 @@ mod surface_tests {
         assert_eq!(&a, h.a());
     }
     #[test]
-    fn metal_actions_above_list_and_stable_double_click() {
+    fn metal_list_keeps_selection_stable_and_opens_combined_properties() {
         let mut h = studio();
         h.size = vec2(1190., 720.);
         h.tick(vec![]);
         h.tick(vec![]);
         let first = h.labels["R-001"];
-        assert!(h.labels["全选可见零件"].y < h.labels["全部零件"].y);
+        assert!((0.0..190.0).contains(&(first.y - h.labels["全部零件"].y)));
         h.drag(first, first, false);
         h.tick(vec![]);
-        assert!(h.labels["智能连接"].y < h.labels["全部零件"].y);
+        for label in ["智能连接", "打孔", "长度", "编辑属性"] {
+            assert!(!h.labels.contains_key(label), "{label}");
+        }
+        assert!(h.labels.contains_key("查看属性"));
         assert!((h.labels["R-001"].y - first.y).abs() < 12.);
         h.drag(first, first, false);
         h.tick(vec![]);
-        assert!(h.labels.contains_key("编辑属性"));
-        h.click("零件列表");
+        for label in ["编辑属性", "一起移动", "断开"] {
+            assert!(h.labels.contains_key(label), "{label}");
+        }
+        assert!(!h.labels.contains_key("全部零件"));
         h.click("取消选择");
+        h.tick(vec![]);
+        h.click("浏览零件列表");
         h.tick(vec![]);
         h.click("全选可见零件");
         assert_eq!(h.app.bench.pick.len(), h.a().parts.len());
-        assert!(h.labels["打孔"].y < h.labels["全部零件"].y);
+        h.click("查看属性");
+        h.tick(vec![]);
+        assert!(!h.labels.contains_key("打孔"));
+        assert_eq!(h.app.bench.pick.len(), h.a().parts.len());
     }
 
     #[test]
@@ -1989,8 +2068,9 @@ mod surface_tests {
         h.tick(vec![]);
         h.click("R-001");
         assert!(!h.labels.contains_key("编辑属性"));
-        assert!(h.labels.contains_key("打孔"));
+        assert!(!h.labels.contains_key("打孔"));
         h.click("属性");
+        assert!(!h.labels.contains_key("打孔"));
         assert!(h.labels.contains_key("编辑属性"));
         h.tick(vec![]);
         let length = h.labels["长度"] + vec2(53., 0.);
@@ -2025,6 +2105,7 @@ mod surface_tests {
         for _ in 0..4 {
             h.tick(vec![]);
         }
+        h.click("属性");
         assert!(h.labels.contains_key("设置间距"));
         assert!(!h.labels.contains_key("允许穿过其他零件"));
         h.click("更多对齐选项");
@@ -2056,6 +2137,7 @@ mod surface_tests {
         h.click("P-001");
         let pt = h.labels["P-002"];
         h.drag(pt, pt, true);
+        h.click("属性");
         h.click("设置间距");
         assert_eq!(h.a().get(2).unwrap().pos.y, 22.);
         h.click("贴在一起");
@@ -2077,6 +2159,7 @@ mod surface_tests {
         h.tick(vec![]);
         h.tick(vec![]);
         h.click("P-001");
+        h.click("属性");
         h.click("打孔");
         h.tick(vec![]);
         h.tick(vec![]);
@@ -2115,20 +2198,29 @@ mod surface_tests {
         h.click("工程");
         h.tick(vec![]);
         toolbar::hover(&mut h, "示例工程");
-        h.click("层板和圆座打孔");
+        h.click("层板与圆座");
         h.tick(vec![]);
         h.tick(vec![]);
         assert_eq!(h.a().surfaces[0].gap, 8.);
         h.click("J-002");
+        h.click("属性");
+        assert!(!h.labels.contains_key("打孔"));
+        let base = h.a().parts[1].clone();
+        assert_eq!(base.bores.len(), 1);
+        h.click("零件列表");
+        h.click("P-001");
+        h.click("属性");
         h.click("打孔");
         h.tick(vec![]);
         h.tick(vec![]);
         h.click("不打穿");
         h.tick(vec![]);
         h.click("应用打孔");
-        assert!(h.a().parts[1].bores[0].depth > 0.);
+        assert!(h.a().parts[0].bores[0].depth > 0.);
+        assert_eq!(h.a().parts[1], base);
         h.key(Key::Z, Modifiers::COMMAND);
-        assert_eq!(h.a().parts[1].bores[0].depth, 0.);
+        assert_eq!(h.a().parts[0].bores[0].depth, 0.);
+        assert_eq!(h.a().parts[1], base);
     }
     #[test]
     fn metal_templates_and_appearance_round_trip() {
@@ -2201,6 +2293,7 @@ mod surface_tests {
         h.click("P-001");
         let pt = h.labels["P-002"];
         h.drag(pt, pt, true);
+        h.click("属性");
         h.click("贴在一起");
         assert_eq!(read(&path).unwrap(), h.app.project);
         h.key(Key::Z, Modifiers::COMMAND);

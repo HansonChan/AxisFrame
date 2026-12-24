@@ -14,7 +14,7 @@ pub(super) fn hover(h: &mut Harness, label: &str) {
 fn metal_toolbar_hover_switch_choose_dismiss() {
     let mut h = studio();
     let a = h.a().clone();
-    hover(&mut h, "透视");
+    hover(&mut h, "平行");
     assert!(h.labels.contains_key("正视"));
     hover(&mut h, "实体");
     assert!(!h.labels.contains_key("正视"));
@@ -48,11 +48,11 @@ fn metal_toolbar_hover_switch_choose_dismiss() {
         h.tick(vec![]);
     }
     assert!(!Popup::is_any_open(&h.ctx));
-    hover(&mut h, "透视");
+    hover(&mut h, "平行");
     h.key(Key::Escape, Modifiers::NONE);
     assert!(!Popup::is_any_open(&h.ctx));
     hover(&mut h, "展示");
-    hover(&mut h, "透视");
+    hover(&mut h, "平行");
     h.click("正视");
     assert!(!h.app.cam.perspective);
     assert_eq!(h.app.cam.yaw, 0.);
@@ -131,6 +131,7 @@ fn metal_overlap_button_focus_and_recheck() {
     h.tick(vec![]);
     h.tick(vec![]);
     h.click("P-001");
+    h.click("属性");
     assert!(h.labels.contains_key("打孔"));
     h.click("检查零件重叠");
     for _ in 0..24 {
@@ -240,7 +241,8 @@ fn metal_anchored_picker_uses_hit_depth() {
 #[test]
 fn metal_template_resize_is_one_undo_step() {
     let mut h = studio();
-    h.click("从模板创建");
+    h.click("创建");
+    h.tick(vec![]);
     h.click("三层置物架");
     for _ in 0..3 {
         h.tick(vec![]);
@@ -248,6 +250,7 @@ fn metal_template_resize_is_one_undo_step() {
     let old = h.a().clone();
     let pick = h.app.bench.pick.clone();
     let before = old.selected_size(&pick);
+    h.click("属性");
     h.click("整体尺寸");
     for _ in 0..3 {
         h.tick(vec![]);
@@ -368,7 +371,8 @@ fn metal_tags_switch_is_independent_of_mode_and_selection() {
 fn metal_stock_and_local_templates_open_as_copies() {
     for (name, p) in Project::shelf_presets() {
         let mut h = studio();
-        h.click("从模板创建");
+        h.click("创建");
+        h.tick(vec![]);
         h.click(name);
         h.tick(vec![]);
         assert_eq!(h.app.project, p.catalog_shelf().unwrap());
@@ -386,7 +390,8 @@ fn metal_stock_and_local_templates_open_as_copies() {
         let mut h = studio();
         let data = std::fs::read(&path).unwrap();
         let expected = crate::model::read(&path).unwrap();
-        h.click("从模板创建");
+        h.click("创建");
+        h.tick(vec![]);
         h.click(path.file_stem().unwrap().to_str().unwrap());
         h.tick(vec![]);
         h.tick(vec![]);
@@ -403,10 +408,12 @@ fn metal_group_buttons_reopen_ungroup_and_undo() {
     h.app.bench.pick = vec![1, 3];
     h.tick(vec![]);
     h.tick(vec![]);
+    h.click("属性");
     h.click("编组");
     let g = h.a().get(1).unwrap().group.unwrap();
     assert_eq!(h.a().get(3).unwrap().group, Some(g));
     h.tick(vec![]);
+    h.click("零件列表");
     assert!(h.labels.contains_key("我的编组"));
     let saved = crate::model::encode(&h.app.project);
     h.app.replace(crate::model::decode(&saved).unwrap(), None);
@@ -432,6 +439,7 @@ fn metal_dialog_blocks_canvas_and_cancels_drafts() {
     h.app.bench.pick = vec![1, 3];
     h.tick(vec![]);
     h.tick(vec![]);
+    h.click("属性");
     h.click("整体尺寸");
     h.tick(vec![]);
     h.tick(vec![]);
@@ -477,6 +485,7 @@ fn metal_shelf_flow() {
     h.click("连接全部 · 3 处");
     assert_eq!(h.a().links.len(), 3);
     assert_eq!(h.a().parts, a.parts);
+    h.click("属性");
     h.click("矩形排列");
     settle(&mut h);
     let Some(shelf::ShelfEdit::Array { pitch, .. }) = &mut h.app.bench.shelf.draft else {
@@ -568,4 +577,262 @@ fn metal_shelf_flow() {
     let old = shifted.clone();
     assert!(shifted.set_level(high, 410., &rings).is_err());
     assert_eq!(shifted, old);
+}
+
+#[test]
+fn metal_rotate_selection_about_shared_center_with_each_ring() {
+    let mut h = studio();
+    let mut scene = Assembly::default();
+    let offset = V::new(110., 0., 55.);
+    let left = scene.add("SHAFT-10-500", -offset);
+    let right = scene.add("SHAFT-10-500", offset);
+    h.app.replace(Project::free(scene.clone()), None);
+    h.tick(vec![]);
+    h.key(Key::Num1, Modifiers::NONE);
+    for (axis, from, to) in [
+        (0, vec2(0., -29.), vec2(0., 30.)),
+        (1, vec2(-29., 0.), vec2(30., 0.)),
+        (2, vec2(53., 53.), vec2(75., 0.)),
+    ] {
+        // Undo clears the selection and returns to Move.
+        h.app.bench.pick = vec![left, right];
+        h.key(Key::R, Modifiers::NONE);
+        let center = h.view().project(V::ZERO);
+        h.drag(center + from, center + to, false);
+        assert_eq!(h.app.bench.edit.rotation_axis, axis);
+        let q = glam::Quat::from_axis_angle(AXES[axis], std::f32::consts::FRAC_PI_4);
+        for id in [left, right] {
+            let part = h.a().get(id).unwrap();
+            assert!(
+                part.pos.distance(q * scene.get(id).unwrap().pos) < 0.01,
+                "axis {axis}: {:?}",
+                part.pos
+            );
+            assert!(part.q().dot(q).abs() > 0.9999);
+        }
+        h.key(Key::Z, Modifiers::COMMAND);
+        assert_eq!(h.a(), &scene);
+    }
+}
+
+#[test]
+fn metal_quick_rotate_half_steps_in_both_menus() {
+    let mut h = studio();
+    h.key(Key::Num1, Modifiers::NONE);
+    let pt = h.view().project(h.a().get(1).unwrap().pos);
+    let before = h.a().clone();
+    for (label, degrees) in [("-45°", -45_f32), ("+45°", 45.)] {
+        h.right(pt);
+        let buttons = ["-90°", "-45°", "+45°", "+90°"].map(|text| h.labels[text]);
+        for pair in buttons.windows(2) {
+            assert!(pair[1].x - pair[0].x > 34. && (pair[1].y - pair[0].y).abs() < 1.);
+        }
+        h.click(label);
+        let q = glam::Quat::from_rotation_x(degrees.to_radians());
+        assert!(h.a().get(1).unwrap().q().dot(q).abs() > 0.9999);
+        h.key(Key::Z, Modifiers::COMMAND);
+        assert_eq!(h.a(), &before);
+    }
+    h.click("零件列表");
+    h.click("R-001");
+    hover(&mut h, "操作");
+    hover(&mut h, "翻转与旋转");
+    h.click("+45°");
+    assert!(
+        h.a()
+            .get(1)
+            .unwrap()
+            .q()
+            .dot(glam::Quat::from_rotation_x(std::f32::consts::FRAC_PI_4))
+            .abs()
+            > 0.9999
+    );
+}
+
+#[test]
+fn metal_switch_projection_preserves_camera_and_reopen_defaults_to_parallel() {
+    let mut h = studio();
+    assert!(!h.app.cam.perspective);
+    let pose = Camera {
+        yaw: 1.14,
+        tilt: -0.24,
+        zoom: 1.75,
+        pan: vec2(-31., 84.),
+        ..Default::default()
+    };
+    h.app.cam = pose;
+    h.tick(vec![]);
+    let focus = h.app.bench.focus;
+    for (trigger, choice, perspective) in [("平行", "透视投影", true), ("透视", "平行投影", false)]
+    {
+        hover(&mut h, trigger);
+        h.click(choice);
+        let cam = h.app.cam;
+        assert_eq!(cam.perspective, perspective);
+        assert_eq!(
+            (cam.yaw, cam.tilt, cam.zoom, cam.pan),
+            (pose.yaw, pose.tilt, pose.zoom, pose.pan)
+        );
+        assert_eq!(h.app.bench.focus, focus);
+    }
+    h.key(Key::Num0, Modifiers::NONE);
+    assert!(h.app.cam.perspective);
+    h.app.replace(Project::free(Assembly::demo()), None);
+    assert!(!h.app.cam.perspective);
+}
+
+#[test]
+fn metal_fit_button_fills_canvas_at_current_angle() {
+    let mut h = studio();
+    let mut a = Assembly::default();
+    let id = a.add("SHAFT-10-500", V::ZERO);
+    a.get_mut(id).unwrap().rot.z = 90.;
+    let hidden = a.add("PANEL-001", V::X * 7000.);
+    a.get_mut(hidden).unwrap().hidden = true;
+    h.app.replace(Project::free(a.clone()), None);
+    h.app.bench.pick = vec![id];
+    for (size, perspective, zoom) in [
+        (vec2(1190., 720.), false, 5.64),
+        (vec2(1680., 920.), true, 1.),
+    ] {
+        h.size = size;
+        h.app.cam = Camera {
+            yaw: 0.,
+            tilt: 0.,
+            perspective,
+            zoom,
+            pan: vec2(135., -70.),
+        };
+        for _ in 0..4 {
+            h.tick(vec![]);
+        }
+        h.click("适配全图");
+        let v = h.view();
+        let fitted = handles::projected(&v, a.get(id).unwrap());
+        eprintln!(
+            "Fit test {:?} -> zoom {} pan {:?}, projected {:?} canvas {:?}",
+            size, h.app.cam.zoom, h.app.cam.pan, fitted, v.rect
+        );
+        assert!(fitted.center().distance(v.rect.center()) < 4.);
+        assert!(fitted.width() > v.rect.width() * 0.82 && fitted.width() < v.rect.width());
+        assert_eq!(
+            (h.app.cam.yaw, h.app.cam.tilt, h.app.cam.perspective),
+            (0., 0., perspective)
+        );
+        assert_eq!(h.app.bench.pick, vec![id]);
+        assert_eq!(h.a(), &a);
+        assert!(h.app.undo.is_empty());
+    }
+}
+
+#[test]
+fn metal_create_chooser_keeps_project_until_choice() {
+    let mut h = studio();
+    h.size = vec2(1190., 720.);
+    h.click("R-001");
+    let original = h.app.project.clone();
+    let initial = h.app.bench.pick.clone();
+    let path = h.app.path.clone();
+    for escape in [false, true] {
+        assert!(!h.labels.contains_key("从模板创建"));
+        h.click("创建");
+        h.tick(vec![]);
+        assert!(h.app.library.creating());
+        assert!(h.labels.contains_key("空白工程"));
+        for (name, _) in Project::shelf_presets() {
+            assert!(h.labels.contains_key(name));
+        }
+        h.key(Key::Backspace, Modifiers::NONE);
+        assert!(!h.app.bench.edit.confirm_delete);
+        if escape {
+            h.key(Key::Escape, Modifiers::NONE);
+        } else {
+            h.click("取消");
+        }
+        h.tick(vec![]);
+        assert!(!h.app.library.has_dialog());
+        assert_eq!(h.app.project, original);
+        assert_eq!(h.app.path, path);
+        assert_eq!(h.app.bench.pick, initial);
+        assert!(h.app.undo.is_empty());
+    }
+    h.click("创建");
+    h.tick(vec![]);
+    h.click("空白工程");
+    h.tick(vec![]);
+    assert!(!h.app.library.has_dialog() && h.a().parts.is_empty());
+    assert!(h.app.path.is_none());
+}
+
+#[test]
+fn metal_group_drag_snap_and_undo() {
+    let mut h = studio();
+    let mut scene = Assembly::default();
+    let rod = scene.add("SHAFT-10-500", -V::X * 100.);
+    let base = scene.add("ROUND-BASE-10-D49", V::new(-100., -230., 0.));
+    scene.solve(base, &[rod], SNAP).unwrap();
+    for p in &mut scene.parts {
+        p.group = Some(1);
+    }
+    let target = scene.add("LIMITER-D10-B10-OD30", V::new(100., 50., 0.));
+    h.app.replace(Project::free(scene.clone()), None);
+    h.tick(vec![]);
+    h.key(Key::Num1, Modifiers::NONE);
+    for snap in [false, true] {
+        h.app.snap = snap;
+        let v = h.view();
+        let from = v.project(V::new(-100., 140., 0.));
+        let to = v.project(V::new(95., 140., 0.));
+        h.drag(from, to, false);
+        assert_eq!(
+            h.a().links.len(),
+            if snap { 2 } else { 1 },
+            "{}",
+            h.app.bench.tip
+        );
+        assert_eq!(h.a().get(target), scene.get(target));
+        for id in [rod, base] {
+            let delta = h.a().get(id).unwrap().pos - scene.get(id).unwrap().pos;
+            assert!(
+                delta.abs_diff_eq(V::X * if snap { 200. } else { 195. }, 0.1),
+                "{delta:?}"
+            );
+        }
+        h.key(Key::Z, Modifiers::COMMAND);
+        assert_eq!(h.a(), &scene);
+    }
+}
+
+#[test]
+fn metal_multi_context_align_to_last_and_undo() {
+    let mut h = studio();
+    let mut scene = Assembly::default();
+    let first = scene.add("SHAFT-10-500", V::new(-130., -60., 15.));
+    let last = scene.add("SHAFT-10-500", V::new(90., 20., 5.));
+    scene.get_mut(last).unwrap().size.y = 300.;
+    h.app.replace(Project::free(scene.clone()), None);
+    h.tick(vec![]);
+    h.key(Key::Num1, Modifiers::NONE);
+    h.key(Key::A, Modifiers::COMMAND);
+    let pt = h.view().project(scene.get(first).unwrap().pos);
+    h.right(pt);
+    for label in [
+        "左对齐",
+        "X 居中",
+        "右对齐",
+        "底对齐",
+        "Y 居中",
+        "顶对齐",
+        "后对齐",
+        "Z 居中",
+        "前对齐",
+        "对齐并等长",
+    ] {
+        assert!(h.labels.contains_key(label), "{label}");
+    }
+    h.click("顶对齐");
+    assert_eq!(h.a().get(last), scene.get(last));
+    assert_eq!(h.a().get(first).unwrap().pos, V::new(-130., -80., 15.));
+    h.key(Key::Z, Modifiers::COMMAND);
+    assert_eq!(h.a(), &scene);
 }

@@ -24,33 +24,6 @@ pub(super) struct Shelf {
 }
 
 impl Bench {
-    pub(super) fn shelf_actions(&mut self, ui: &mut Ui, a: &Assembly) {
-        let Some(p) = self.active().and_then(|i| a.get(i)) else {
-            return;
-        };
-        let board = self.pick.len() == 1 && p.def().panel();
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing.x = 5.;
-            if board
-                && ui
-                    .add_enabled(!p.locked, Button::new(tr!("打孔", "Drill")))
-                    .clicked()
-            {
-                self.drill(p);
-            }
-            if board
-                && p.axis(1).y.abs() > 0.99999
-                && ui
-                    .add_enabled(!p.locked, Button::new(tr!("层板定位", "Shelf height")))
-                    .clicked()
-            {
-                self.open_height(a);
-            }
-            if button(ui, tr!("矩形排列", "Array"), false).clicked() {
-                self.open_array(a);
-            }
-        });
-    }
     pub(super) fn open_height(&mut self, a: &Assembly) {
         let Some(p) = self.active().and_then(|id| a.get(id)) else {
             return;
@@ -289,15 +262,7 @@ impl Bench {
         }
     }
 
-    pub(super) fn shelf_prompt(&mut self, ui: &mut Ui, r: Rect, a: &mut Assembly) -> Rect {
-        if self.moving.is_some()
-            || self.drop.is_some()
-            || self.display.exploding()
-            || self.block_keys()
-            || r.height() < 210.
-        {
-            return Rect::NOTHING;
-        }
+    fn refresh_suggestions(&mut self, a: &Assembly) {
         if self
             .shelf
             .cache
@@ -307,6 +272,40 @@ impl Bench {
             let hints = a.suggestions(|p| !p.hidden && self.shown(p));
             self.shelf.cache = Some((a.clone(), self.edit.isolate.clone(), hints));
         }
+    }
+
+    pub(super) fn selected_links(
+        &mut self,
+        a: &Assembly,
+    ) -> impl Iterator<Item = &crate::assembly::Link> {
+        self.refresh_suggestions(a);
+        let pick = &self.pick;
+        self.shelf
+            .cache
+            .as_ref()
+            .unwrap()
+            .2
+            .links
+            .iter()
+            .filter(move |l| {
+                if let [id] = pick.as_slice() {
+                    l.has(*id)
+                } else {
+                    pick.contains(&l.joint) && pick.contains(&l.shaft)
+                }
+            })
+    }
+
+    pub(super) fn shelf_prompt(&mut self, ui: &mut Ui, r: Rect, a: &mut Assembly) -> Rect {
+        if self.moving.is_some()
+            || self.drop.is_some()
+            || self.display.exploding()
+            || self.block_keys()
+            || r.height() < 210.
+        {
+            return Rect::NOTHING;
+        }
+        self.refresh_suggestions(a);
         let hints = &self.shelf.cache.as_ref().unwrap().2;
         let n = hints.links.len();
         let m = hints.cuts.len();

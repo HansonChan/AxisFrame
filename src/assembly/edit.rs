@@ -219,7 +219,11 @@ impl Assembly {
         let mut low = f32::NEG_INFINITY;
         let mut high = f32::INFINITY;
         for l in self.links.iter().filter(|l| l.shaft == id) {
-            let point = self.get(l.joint)?.port(l.port).0;
+            let joint = self.get(l.joint)?;
+            let (point, opening) = joint.port(l.port);
+            if joint.def().socket(l.port) && end.is_none_or(|sign| sign * opening.dot(axis) < 0.) {
+                return Some(0.);
+            }
             let t = (point - p.pos).dot(axis).clamp(-half, half);
             low = low.max(t - half);
             high = high.min(t + half);

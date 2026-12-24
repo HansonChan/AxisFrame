@@ -285,7 +285,9 @@ impl Camera {
         let center = focus + (up * self.pan.y - right * self.pan.x) / scale;
         let (x, y) = (r.width() / scale * 0.5, r.height() / scale * 0.5);
         let (m, camera) = if self.perspective {
-            let distance = span.max(60.) * 1.65;
+            // A long lens limits apparent enlargement without changing the scale
+            // at the focus plane. The fitted span is the bounding-box diagonal.
+            let distance = span.max(60.) * 6.;
             let at = center + eye * distance;
             let projection = Mat4::perspective_rh(
                 2. * (y / distance).atan(),
@@ -607,6 +609,40 @@ fn shelf_material_batches() {
             let paint = vertices[board.range.start as usize].paint;
             assert_eq!(paint[3], if i == 0 { 8. } else { 7. });
             assert_eq!(&paint[..3], &f.material().style().1);
+        }
+    }
+}
+
+#[test]
+fn rack_posts_keep_parallel_edges_across_orbit_and_zoom() {
+    let rect = Rect::from_min_size(Pos2::ZERO, vec2(560., 634.));
+    let focus = V::new(30., 300., -60.);
+    for (yaw, tilt) in [(0.08, 0.06), (0.57, 0.39), (-1.4, -0.7), (2.7, 1.22)] {
+        for zoom in [0.4, 1., 3.8] {
+            let cam = Camera {
+                yaw,
+                tilt,
+                zoom,
+                pan: vec2(25., -51.),
+                ..Camera::default()
+            };
+            let v = cam.assembly_view(rect, focus, 900.);
+            let edge = |start| v.project(start + V::Y * 500.) - v.project(start);
+            let reference = edge(V::ZERO);
+            for x in [-180., 180.] {
+                for z in [-120., 120.] {
+                    assert!((edge(V::new(x, 0., z)) - reference).length() < 0.01);
+                }
+            }
+            let lens = Camera {
+                perspective: true,
+                ..cam
+            }
+            .assembly_view(rect, focus, 900.);
+            assert!((lens.scale_at(focus) - v.scale_at(focus)).abs() < 0.001);
+            let near = lens.scale_at(focus + lens.eye * 450.);
+            let far = lens.scale_at(focus - lens.eye * 450.);
+            assert!(near > far && near / far < 1.19);
         }
     }
 }

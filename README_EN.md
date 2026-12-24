@@ -39,6 +39,32 @@ In the download folder, replace `filename` with the full file name and run `shas
 
 Save projects as .axisframe files. Use Open to import legacy JSON backups. Save to a new file and keep the original backup. The web version is available on the [archive branch](https://github.com/HansonChan/AxisFrame/tree/archive/axisframe-web-v1).
 
+## Assembly in 0.8.18
+
+Choose Create to start with a blank project or a template. Selecting a part on the canvas opens Properties with actions for that part. Drag a rotation ring to rotate around X, Y or Z, or right-click to rotate by ±45° or ±90°.
+
+### Group snapping and alignment
+
+- With snapping on, drag a group or a multi-selection. The whole selection snaps when a shaft approaches a compatible free bore outside the selection, or a selected bore approaches an external shaft. Hold Option (Alt on Windows) during the drag to suspend snapping.
+- Right-click a selected part to align either edge or the center along X, Y or Z. The last selected part or group stays fixed. Each group aligns by its outer bounds and moves as a unit. For parallel ungrouped shafts, choose **Match shaft ends** to match lengths as well.
+
+### Panel drilling
+
+Select a hole to measure its center from the two edges at the nearest corner. Drag it across a midline to switch edges automatically. You can temporarily choose a fixed corner or the panel center for the selected hole. Exported tables and drawings always use the nearest corner for each hole.
+
+### Three-way corner
+
+Search for “corner” in Joints. Right-click to choose a bore or change it in Properties. The central bore slides over a post. Each side socket accepts the end of a rail. With snapping enabled, select the corner, choose the shaft axis and click a matching shaft to fill the corresponding free port. Rotate in 90° steps around the post to face another corner.
+
+| Bore (mm) | Body L × W × H (mm) | Modeled socket depth (mm) | Set screws |
+| --- | --- | --- | --- |
+| 4, 6, 8 | 25 × 25 × 15 | 10 | 3 × M4 × 5 |
+| 10, 12 | 30 × 30 × 20 | 10 | 3 × M4 × 5 |
+| 14, 16 | 40 × 40 × 25 | 15 | 3 × M5 × 5 |
+| 18, 20 | 45 × 45 × 30 | 15 | 3 × M5 × 5 |
+
+Bores, body sizes and fasteners follow the [FA Iwata L-shaped three-way clamp on Taobao](https://item.taobao.com/item.htm?id=844464298790). The seller does not specify socket depth. The model seats each rail at the wall of the central block and simplifies screw holes and fillets. Verify insertion depth on the actual clamp before cutting.
+
 ## Check for updates (from 0.8.17)
 
 Open Project → Check for updates to check now or turn automatic checks off. By default, the app checks GitHub for the [latest stable release](https://github.com/HansonChan/AxisFrame/releases/latest) at startup and every 24 hours while running. No project content is sent. A banner lets you view the release or defer the reminder. You choose when to download and install. Background network errors are silent. Manual checks offer a retry. Users of earlier versions need to upgrade manually to 0.8.17 or later.

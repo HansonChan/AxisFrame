@@ -6,6 +6,7 @@ fn single(sku: &str) -> Harness {
     let id = a.add(sku, V::ZERO);
     h.app.replace(Project::free(a), None);
     h.app.bench.pick = vec![id];
+    h.app.bench.activate = Some(Pane::Props);
     for _ in 0..4 {
         h.tick(vec![]);
     }
@@ -57,6 +58,7 @@ fn metal_material_batch_edit_and_locked_part() {
     let y = a.add("PANEL-001", V::Y * 80.);
     h.app.replace(Project::free(a), None);
     h.app.bench.pick = vec![x, y];
+    h.app.bench.activate = Some(Pane::Props);
     for _ in 0..4 {
         h.tick(vec![]);
     }
@@ -80,7 +82,8 @@ fn metal_material_batch_edit_and_locked_part() {
 #[test]
 fn metal_shelf_acrylic_render_and_convert() {
     let mut h = studio();
-    h.click("从模板创建");
+    h.click("创建");
+    h.tick(vec![]);
     h.click("三层置物架");
     h.app.bench.pick = h
         .a()
@@ -89,6 +92,7 @@ fn metal_shelf_acrylic_render_and_convert() {
         .filter(|p| p.def().panel())
         .map(|p| p.id)
         .collect();
+    h.app.bench.activate = Some(Pane::Props);
     for _ in 0..4 {
         h.tick(vec![]);
     }
@@ -124,27 +128,17 @@ fn metal_diameter_keeps_custom_length_and_fixed_mesh_resizes() {
     assert!(h.a().valid());
 }
 #[test]
-fn metal_operations_occupy_half_at_multiple_sizes() {
+fn metal_properties_keep_actions_compact_at_multiple_sizes() {
     let mut h = single("PANEL-001");
     for size in [vec2(1190., 720.), vec2(1440., 880.), vec2(1680., 1050.)] {
         h.size = size;
         for _ in 0..3 {
             h.tick(vec![]);
         }
-        let window = h
-            .ctx
-            .data(|d| d.get_temp::<Rect>(Id::new("selection-window")).unwrap());
-        let split = h.labels["全部零件"].y;
-        let top = h.labels["零件列表"].y + 23.;
-        assert!(
-            (split - ((size.y - 30. + top) / 2.)).abs() < 32.,
-            "{size:?} {window:?} {split}"
-        );
-        let green = h.labels["材质"];
-        assert!(
-            window.contains(green) && h.labels["打孔"].y < h.labels["厚度"].y,
-            "{size:?} window {window:?} green {green:?} split {split}"
-        );
+        assert!(!h.labels.contains_key("全部零件"));
+        let rows = ["打孔", "编辑属性", "厚度", "材质"].map(|k| h.labels[k].y);
+        assert!(rows.windows(2).all(|w| w[0] < w[1]), "{size:?} {rows:?}");
+        assert!(rows[1] - rows[0] < 100., "{size:?} {rows:?}");
         choose_finish(&mut h, "绿色亚克力");
         assert_eq!(h.a().parts[0].finish(), Material::AcrylicGreen);
         choose_finish(&mut h, "透明亚克力");
@@ -176,4 +170,94 @@ fn metal_inspector_units_and_axis_fields() {
     assert!(h.a().parts[0].rot.z > 0.);
     choose_finish(&mut h, "哑黑色");
     assert_eq!(h.a().parts[0].finish(), Material::MatteBlack);
+}
+
+#[test]
+fn metal_canvas_pick_opens_properties_and_filters_actions() {
+    let mut h = studio();
+    for sku in [
+        "SHAFT-10-500",
+        "ROUND-BASE-10-D49",
+        "PEGBOARD-600-450-P25",
+        "PANEL-001",
+    ] {
+        let mut a = Assembly::default();
+        let id = a.add(sku, V::ZERO);
+        h.app.replace(Project::free(a), None);
+        for _ in 0..3 {
+            h.tick(vec![]);
+        }
+        assert!(h.labels.contains_key("全部零件"));
+        let pt = h.view().project(V::ZERO);
+        h.drag(pt, pt, false);
+        assert_eq!(h.app.bench.pick, vec![id], "{sku}");
+        assert!(h.labels.contains_key("编辑属性"), "{sku}");
+        for label in ["打孔", "层板定位"] {
+            assert_eq!(
+                h.labels.contains_key(label),
+                sku == "PANEL-001",
+                "{sku} {label}"
+            );
+        }
+        for label in [
+            "断开",
+            "一起移动",
+            "智能连接",
+            "对齐并等长",
+            "设置间距",
+            "编组",
+            "整体尺寸",
+        ] {
+            assert!(!h.labels.contains_key(label), "{sku} {label}");
+        }
+        h.click("零件列表");
+        h.tick(vec![]);
+        h.drag(pt, pt, false);
+        assert!(h.labels.contains_key("编辑属性"), "reselect {sku}");
+    }
+    h.key(Key::L, Modifiers::NONE);
+    h.tick(vec![]);
+    assert!(h.labels.contains_key("属性已锁定"));
+    assert!(!h.labels.contains_key("打孔") && !h.labels.contains_key("层板定位"));
+}
+
+#[test]
+fn metal_canvas_box_select_from_bom() {
+    let mut h = studio();
+    let mut a = Assembly::default();
+    a.add("PANEL-001", V::ZERO);
+    a.add("PANEL-001", V::Y * 40.);
+    h.app.replace(Project::free(a), None);
+    for _ in 0..3 {
+        h.tick(vec![]);
+    }
+    h.click("清单");
+    h.app.bench.edit.box_mode = true;
+    let pt = h.view().project(V::ZERO);
+    h.drag(pt - vec2(70., 70.), pt + vec2(70., 70.), false);
+    assert_eq!(h.app.bench.pick.len(), 2);
+    assert!(h.labels.contains_key("设置间距") && h.labels.contains_key("编辑属性"));
+    assert!(!h.labels.contains_key("打孔") && !h.labels.contains_key("层板定位"));
+}
+
+#[test]
+fn metal_corner_from_catalog_and_change_diameter() {
+    let mut h = studio();
+    h.app.replace(Project::free(Assembly::default()), None);
+    h.app.bench.query = "转角连接件".into();
+    for _ in 0..4 {
+        h.tick(vec![])
+    }
+    h.click("三孔直角连接件");
+    assert_eq!(h.a().parts[0].sku, "CORNER-3-10");
+    h.click("属性");
+    h.tick(vec![]);
+    h.click("10 mm");
+    for _ in 0..3 {
+        h.tick(vec![])
+    }
+    h.click("12 mm");
+    assert_eq!(h.a().parts[0].sku, "CORNER-3-12");
+    h.key(Key::Z, Modifiers::COMMAND);
+    assert_eq!(h.a().parts[0].sku, "CORNER-3-10");
 }

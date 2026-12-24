@@ -421,7 +421,7 @@ impl Bench {
             small(ui,tr!("调整后，再点顶部的「检查零件重叠」。","Check again from the top bar after making changes."));
         });
         if let Some((id, shafts)) = preview
-            && let Some(board) = a.get(id).filter(|p| !p.locked)
+            && let Some(board) = a.get(id).filter(|p| p.can_drill())
         {
             self.display.check_open = false;
             self.display.restore();

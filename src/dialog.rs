@@ -5,6 +5,7 @@ use shadcn_egui::{Icon, components::icon::paint_icon, icons::lucide as ic};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Dialog {
+    Create,
     Updates,
     Array,
     Height,
@@ -165,6 +166,7 @@ fn line(ui: &mut Ui, c: &Palette) {
 impl Dialog {
     fn design(self) -> (&'static str, f32, &'static Icon) {
         match self {
+            Self::Create => ("create-project", 606., &ic::FILE_PLUS),
             Self::Updates => ("release-check", 450., &ic::CHECK),
             Self::Array => ("rectangular-array", 432., &ic::GRID_2_X_2),
             Self::Height => ("shelf-height", 420., &ic::RULER),

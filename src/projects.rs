@@ -1,4 +1,5 @@
 use crate::dialog::{self, Answer, Dialog, Footer};
+mod create;
 mod manage;
 pub(crate) mod session;
 use super::*;
@@ -18,8 +19,11 @@ pub struct Library {
     pub recovery: Option<PathBuf>,
 }
 impl Library {
+    pub(crate) fn creating(&self) -> bool {
+        self.template_files.is_some()
+    }
     pub(crate) fn has_dialog(&self) -> bool {
-        self.manager.is_some() || !self.imports.is_empty()
+        self.creating() || self.manager.is_some() || !self.imports.is_empty()
     }
 }
 pub fn folder(kind: &str) -> Result<PathBuf, String> {
@@ -67,67 +71,6 @@ pub fn open_dialog() -> FileDialog {
     )
 }
 impl Studio {
-    pub(crate) fn template_menu(&mut self, ui: &mut Ui) {
-        let menu = ui.menu_button(tr!("从模板创建", "Templates"), |ui| {
-            crate::ui::menu_panel(ui, 208.);
-            // Read the directory once per opening, and only decode the selected file.
-            let files = self.library.template_files.get_or_insert_with(|| {
-                folder("Templates")
-                    .and_then(|dir| manage::listed(&dir))
-                    .unwrap_or_default()
-            });
-            if !files.is_empty() {
-                ui.weak(tr!("我的模板", "My templates"));
-                let mut picked = None;
-                for path in files.iter().take(6) {
-                    let name = path.file_stem().unwrap_or_default().to_string_lossy();
-                    if ui
-                        .add(Button::new(name.as_ref()).truncate())
-                        .on_hover_text(name.as_ref())
-                        .clicked()
-                    {
-                        picked = Some(path.clone());
-                    }
-                }
-                if let Some(path) = picked {
-                    ui.close();
-                    match model::read(&path) {
-                        Ok(p) => {
-                            let count = p.assembly.as_ref().map_or(0, |a| a.stale_count());
-                            let msg = if count == 0 {
-                                tr!("已打开独立副本", "Opened a copy").into()
-                            } else {
-                                tr_format!(
-                                    "有 {count} 处连接需要检查，零件位置已保留",
-                                    "Check {count} connections. Part positions preserved."
-                                )
-                            };
-                            self.detached(p, msg);
-                        }
-                        Err(e) => self.error(e),
-                    }
-                    return;
-                }
-                ui.separator();
-                ui.weak(tr!("内置模板", "Built-in templates"));
-            }
-            for (label, project) in Project::shelf_presets() {
-                if ui.button(label).clicked() {
-                    ui.close();
-                    self.open_preset(project);
-                }
-            }
-            ui.separator();
-            if ui.button(tr!("本机模板…", "Local templates…")).clicked() {
-                ui.close();
-                self.show_templates();
-            }
-        });
-        if menu.inner.is_none() {
-            self.library.template_files = None;
-        }
-    }
-
     pub(crate) fn open_preset(&mut self, preset: Project) {
         match preset.catalog_shelf() {
             Ok(project) if self.clear_ok() => {
@@ -260,7 +203,7 @@ impl Studio {
                 crate::ui::menu_panel(ui, 240.);
                 for (label, data) in [
                     (
-                        tr!("层板和圆座打孔", "Machined board and base"),
+                        tr!("层板与圆座", "Machined board and base"),
                         include_str!("../examples/交孔盲孔与圆座.axisframe"),
                     ),
                     (

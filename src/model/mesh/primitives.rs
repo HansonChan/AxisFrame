@@ -111,7 +111,7 @@ fn solid(p: &Value, ring: &Value) -> Result<Manifold, String> {
         _ => Err(invalid()),
     }
 }
-pub(super) fn build(lib: &Value) -> Result<Vec<V>, String> {
+pub(crate) fn build(lib: &Value) -> Result<Vec<V>, String> {
     let list = lib["geometry"]["primitives"]
         .as_array()
         .ok_or_else(invalid)?;

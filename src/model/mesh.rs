@@ -5,6 +5,7 @@ use glam::{Mat4, Vec3 as V};
 use serde_json::Value;
 use std::{fs, path::Path};
 mod primitives;
+pub(crate) use primitives::build as build_primitives;
 const LIMIT: usize = 600_000;
 fn invalid() -> String {
     tr!(

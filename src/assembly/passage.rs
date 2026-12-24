@@ -60,6 +60,12 @@ impl Part {
                 let rotation = self.joint_q(i);
                 let center = rotation * port.at;
                 let axis = rotation * port.axis;
+                // Do not exempt shafts extending past a blind socket's floor.
+                if self.def().socket(i)
+                    && (local.center - center).dot(axis) - local.half.dot(axis).abs() < -0.001
+                {
+                    continue;
+                }
                 if local.through(
                     center,
                     axis,
@@ -94,7 +100,7 @@ impl Part {
     // Shared by "From shafts" and the overlap report. Test both ends of
     // the finite rod in the board's coordinate system before offering a cut.
     pub fn projected_bore(&self, s: &Part, k: usize) -> Option<Bore> {
-        if !s.def().rod() || self.id == s.id || k >= 3 {
+        if !self.def().shelf_board() || !s.def().rod() || self.id == s.id || k >= 3 {
             return None;
         }
         let (mid, half) = self.raw_bounds();

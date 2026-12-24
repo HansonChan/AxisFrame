@@ -133,10 +133,7 @@ impl Studio {
             redo: vec![],
             pending: None,
             selected: None,
-            cam: Camera {
-                perspective: true,
-                ..Default::default()
-            },
+            cam: Camera::default(),
             drag: None,
             grid: true,
             dims: true,
@@ -211,10 +208,7 @@ impl Studio {
         self.undo.clear();
         self.redo.clear();
         self.pending = None;
-        self.cam = Camera {
-            perspective: self.project.assembly.is_some(),
-            ..Default::default()
-        };
+        self.cam = Camera::default();
         self.selected = None;
         self.drag = None;
         self.message = tr!("就绪", "Ready").into();
@@ -499,6 +493,8 @@ impl eframe::App for Studio {
         }
         if self.updates.open {
             self.updates.dialog(ctx);
+        } else if self.library.creating() {
+            self.create_dialog(ctx);
         } else if file_overlay && !self.manage(ctx) && !self.library.imports.is_empty() {
             self.import_picker(ctx);
             if self.library.imports.is_empty() {

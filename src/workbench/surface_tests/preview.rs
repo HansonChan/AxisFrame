@@ -94,7 +94,7 @@ fn metal_readback_axis_arrows() {
     let mut targets = std::collections::HashMap::new();
     let panels = std::env::var_os("AXISFRAME_TOOLBAR_PREVIEW").is_some();
     // Let the switch finish sliding before reading the on/off previews.
-    let frames = (0..if panels { 172 } else { 17 })
+    let frames = (0..if panels { 182 } else { 17 })
         .flat_map(|i| std::iter::repeat_n(i, if i == 90 || i == 87 { 16 } else { 1 }));
     for idx in frames {
         if idx == 136 {
@@ -187,6 +187,7 @@ fn metal_readback_axis_arrows() {
             Popup::close_all(&ctx);
             pointer = pos2(30., 30.);
             app.bench.pick = vec![1, 3];
+            app.bench.activate = Some(Pane::Props);
         }
         if idx == 21 {
             app.bench.activate = Some(Pane::Props);
@@ -202,8 +203,13 @@ fn metal_readback_axis_arrows() {
             app.bench.edit.tool = Tool::Move;
             pointer = trigger.expect("移动");
         }
-        if idx == 70 {
+        if idx == 70 || idx == 172 {
+            Popup::close_all(&ctx);
+            ctx.set_theme(ThemePreference::Light);
             app.replace(Project::free(Assembly::demo()), None);
+            if idx == 172 {
+                app.bench.pick = vec![1, 3];
+            }
             app.cam = Camera {
                 yaw: 0.,
                 tilt: 0.,
@@ -253,23 +259,23 @@ fn metal_readback_axis_arrows() {
             168 => pointer = targets["展示"],
             _ => {}
         }
-        if idx == 73 || idx == 80 {
+        if matches!(idx, 73 | 80 | 175) {
             let r = ctx
                 .data(|d| d.get_temp::<Rect>(Id::new("test-canvas")))
                 .unwrap();
             let view = app.cam.assembly_view(r, app.bench.focus, app.bench.span);
-            pointer = if idx == 73 {
+            pointer = if idx != 80 {
                 view.project(app.project.assembly.as_ref().unwrap().get(1).unwrap().pos)
             } else {
                 r.left_top() + vec2(80., 158.)
             };
         }
         events.push(Event::PointerMoved(pointer));
-        if matches!(idx, 74 | 75 | 81 | 82) {
+        if matches!(idx, 74 | 75 | 81 | 82 | 176 | 177) {
             events.push(Event::PointerButton {
                 pos: pointer,
                 button: PointerButton::Secondary,
-                pressed: matches!(idx, 74 | 81),
+                pressed: matches!(idx, 74 | 81 | 176),
                 modifiers: Modifiers::NONE,
             });
         }
@@ -355,6 +361,7 @@ fn metal_readback_axis_arrows() {
                 155 => "inspector.png",
                 161 => "grid-off.png",
                 79 => "part-menu.png",
+                181 => "multi-menu.png",
                 85 => "blank-menu.png",
                 88 => "wire.png",
                 91 => "tags.png",
@@ -444,7 +451,7 @@ fn metal_dialog_gallery() {
         }
         for key in [
             "drill", "size", "delete", "rename", "help", "add", "check", "advanced", "align",
-            "library", "import", "groups", "array", "level", "prompt",
+            "create", "library", "import", "groups", "array", "level", "prompt",
         ] {
             app.replace(Project::free(Assembly::demo()), None);
             app.bench.pick = vec![1, 3];
@@ -510,6 +517,7 @@ fn metal_dialog_gallery() {
                 }
                 "advanced" => b.edit.advanced = true,
                 "align" => b.open_alignment(a),
+                "create" => app.begin_create(),
                 "library" => app.show_templates(),
                 "import" => app.import_backup("tests/fixtures/legacy.json".into()),
                 _ => unreachable!(),
@@ -546,4 +554,116 @@ fn metal_dialog_gallery() {
     }
     crate::language::set(false);
     assert!(bad.is_empty(), "{bad:?}");
+}
+
+#[test]
+fn metal_rotation_dial_is_only_visible_while_dragging() {
+    let ctx = Context::default();
+    let rs = render_state();
+    let mut cc = eframe::CreationContext::_new_kittest(ctx.clone());
+    cc.wgpu_render_state = Some(rs.clone());
+    let mut app = Studio::new(&cc);
+    app.bench.pick = vec![1];
+    app.bench.edit.tool = Tool::Rotate;
+    app.dims = false;
+    let mut frame = |events: Vec<Event>| {
+        let raw = RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1408., 896.))),
+            events,
+            ..Default::default()
+        };
+        let output = ctx.run_ui(raw, |ui| app.ui(ui, &mut eframe::Frame::_new_kittest()));
+        let snapped = output.shapes.iter().any(|item| matches!(&item.shape,Shape::Text(t) if t.galley.text().contains("45.0° · 已吸附")));
+        let img = render(&rs, &ctx, output);
+        let rect = ctx
+            .data(|d| d.get_temp::<Rect>(Id::new("test-canvas")))
+            .unwrap();
+        let view = app.cam.assembly_view(rect, app.bench.focus, app.bench.span);
+        let pivot = app.project.assembly.as_ref().unwrap().get(1).unwrap().pos;
+        (view, pivot, img, snapped)
+    };
+    frame(vec![]);
+    let (view, pivot, _, idle) = frame(vec![]);
+    assert!(!idle);
+    let center = view.project(pivot);
+    let eye = view.eye_at(pivot);
+    let side = handles::project_axis(&view, pivot, V::Y.cross(eye)).normalized() * 75.;
+    let front = -side.rot90() * eye.y;
+    let from = center + front;
+    let to = center + (front + side) * std::f32::consts::FRAC_1_SQRT_2;
+    let button = |pos, pressed| Event::PointerButton {
+        pos,
+        pressed,
+        button: PointerButton::Primary,
+        modifiers: Modifiers::NONE,
+    };
+    frame(vec![Event::PointerMoved(from)]);
+    frame(vec![button(from, true)]);
+    let (_, _, img, snapped) = frame(vec![Event::PointerMoved(to)]);
+    if let Some(dir) = std::env::var_os("AXISFRAME_TOOLBAR_PREVIEW") {
+        img.save(std::path::Path::new(&dir).join("rotate-drag.png"))
+            .unwrap();
+    }
+    assert!(snapped);
+    assert!(!frame(vec![button(to, false)]).3);
+}
+
+#[test]
+fn metal_corner_add_three_axes() {
+    let ctx = Context::default();
+    let rs = render_state();
+    let mut cc = eframe::CreationContext::_new_kittest(ctx.clone());
+    cc.wgpu_render_state = Some(rs.clone());
+    let mut app = Studio::new(&cc);
+    let mut a = Assembly::default();
+    let j = a.add("CORNER-3-10", V::ZERO);
+    for step in 0..=3 {
+        if step > 0 {
+            app.bench.pick = vec![j];
+            app.bench.axis = step - 1;
+            app.bench.insert(&mut a, "SHAFT-10-500", true);
+            assert_eq!(a.links.len(), step);
+            assert!(a.valid(), "failed to seat shaft {step}");
+            // The library remembers the last custom length for this SKU.
+            let s = a.parts.last_mut().unwrap();
+            if step != 2 {
+                s.pos += s.pos.normalize() * ((50. - s.size.y) * 0.5);
+            }
+            s.size.y = 50.;
+            assert!(a.valid(), "shaft {step} lost contact");
+            assert!(a.clashes().is_empty(), "shaft {step}: {:?}", a.clashes());
+        }
+        if step != 0 && step != 3 {
+            continue;
+        }
+        let Some(dir) = std::env::var_os("AXISFRAME_CORNER_PREVIEW") else {
+            continue;
+        };
+        let dir = std::path::Path::new(&dir);
+        let project = Project::free(a.clone());
+        if step == 3 {
+            std::fs::write(dir.join("corner.axisframe"), encode(&project)).unwrap();
+        }
+        app.replace(project, None);
+        app.bench.fit(&a);
+        app.bench.activate = Some(Pane::Props);
+        app.bench.filter = 3;
+        app.bench.pick.clear();
+        app.bench.room_bg = false;
+        app.dims = false;
+        app.cam.yaw = -0.72;
+        app.cam.tilt = 0.56;
+        app.cam.zoom = if step == 0 { 1.9 } else { 1.25 };
+        for idx in 0..5 {
+            let raw = RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1408., 896.))),
+                ..Default::default()
+            };
+            let output = ctx.run_ui(raw, |ui| app.ui(ui, &mut eframe::Frame::_new_kittest()));
+            let image = render(&rs, &ctx, output);
+            if idx == 4 {
+                image.save(dir.join(format!("corner-{step}.png"))).unwrap();
+            }
+        }
+    }
 }
