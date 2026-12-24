@@ -1,0 +1,67 @@
+name: Sync website from Releases
+on:
+  workflow_run:
+    workflows: [Release changed]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'scripts/*website.py'
+      - '.github/workflows/pages.yml'
+      - '.github/workflows/release-event.yml'
+  workflow_dispatch:
+  # Catch late asset uploads and releases created by another workflow's token.
+  schedule:
+    - cron: '23 1 * * *'
+
+permissions: {}
+concurrency:
+  group: axisframe-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ steps.site.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts -p 'test_website.py' -v
+      - name: Render downloads and release history
+        id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[]' > "$RUNNER_TEMP/releases.jsonl"
+          python3 scripts/website.py _site < "$RUNNER_TEMP/releases.jsonl"
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]] &&
+             curl -fsSL --max-time 20 https://hansonchan.github.io/AxisFrame/ | cmp -s - _site/index.html; then
+            echo "Website is current"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.site.outputs.publish == 'true'
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment

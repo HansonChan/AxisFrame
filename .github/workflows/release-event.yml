@@ -1,0 +1,15 @@
+name: Release changed
+on:
+  workflow_dispatch:
+  release:
+    types: [published, edited, unpublished, deleted]
+
+# Release events run on a tag. Signal the Pages workflow on main without
+# granting tags deployment rights or running code from the release.
+permissions: {}
+jobs:
+  notify:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Refresh the website from published releases"

@@ -6,6 +6,8 @@ Design shelving with shafts, connectors and panels. Assemble the model, adjust d
 
 ## Download and install · 0.8.18
 
+The [website downloads](https://hansonchan.github.io/AxisFrame/#download) and [three most recent releases](https://hansonchan.github.io/AxisFrame/#history) sync automatically with stable GitHub Releases. The site switches to a new version once all four packages and the checksum file are available.
+
 | Platform | Installer | Where to find the app |
 | --- | --- | --- |
 | macOS · Apple M-series | [Download DMG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/AxisFrame-0.8.18-macOS-arm64.dmg) · [Download PKG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/AxisFrame-0.8.18-macOS-arm64.pkg) | Applications → AxisFrame 2.0 |

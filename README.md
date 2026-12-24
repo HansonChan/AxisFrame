@@ -6,6 +6,8 @@
 
 ## 下载安装 · 0.8.18
 
+[官网下载区](https://hansonchan.github.io/AxisFrame/#download)和[最近三个版本](https://hansonchan.github.io/AxisFrame/#history)随 GitHub 正式版自动更新。四个安装文件和校验文件齐全后，官网才切换到新版。
+
 | 系统 | 安装包 | 安装位置 |
 | --- | --- | --- |
 | macOS · Apple M 芯片 | [下载 DMG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/AxisFrame-0.8.18-macOS-arm64.dmg) · [下载 PKG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/AxisFrame-0.8.18-macOS-arm64.pkg) | 应用程序 → AxisFrame 2.0 |
