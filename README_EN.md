@@ -6,7 +6,7 @@ Design shelving with shafts, connectors and panels. Assemble the model, adjust d
 
 ## Download and install · 0.8.18
 
-The [website downloads](https://hansonchan.github.io/AxisFrame/#download) and [three most recent releases](https://hansonchan.github.io/AxisFrame/#history) sync automatically with stable GitHub Releases. The site switches to a new version once all four packages and the checksum file are available.
+This page and the [website](https://hansonchan.github.io/AxisFrame/#download) sync with stable GitHub Releases once all four packages and the checksum file are available. [See the last three releases](https://hansonchan.github.io/AxisFrame/#history).
 
 | Platform | Installer | Where to find the app |
 | --- | --- | --- |

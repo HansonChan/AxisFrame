@@ -2,9 +2,14 @@ import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 
-from website import DOCS, RELEASES, render, summary
+from website import DOCS, RELEASES, render as render_page, select_release, summary
+from sync_readmes import READMES, render_readme
 
 TEMPLATE = (DOCS / "index.html").read_text(encoding="utf-8")
+
+
+def render(template, releases):
+    return render_page(template, *select_release(releases))
 
 
 def release(day, **overrides):
@@ -64,9 +69,56 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;", page)
         self.assertNotIn("<script>alert", page)
 
+    def test_mirrors_are_independent_and_optional(self):
+        history, links = select_release([release(1)])
+        settings = {"BAIDU_SHARE_URL": "https://pan.baidu.com/s/example?pwd=1234",
+                    "BAIDU_SHARE_CODE": "1234"}
+        self.assertNotIn("网盘目录", render_page(TEMPLATE, history, links))
+        page = render_page(TEMPLATE, history, links, settings)
+        self.assertIn("提取码 1234", page)
+        self.assertNotIn("夸克网盘", page)
+        settings["QUARK_SHARE_URL"] = "https://pan.quark.cn/s/example"
+        page = render_page(TEMPLATE, history, links, settings)
+        self.assertIn("百度网盘", page)
+        self.assertIn("夸克网盘", page)
+        settings["BAIDU_SHARE_URL"] = "https://pan.baidu.com.example.org/s/example"
+        with redirect_stdout(StringIO()):
+            page = render_page(TEMPLATE, history, links, settings)
+        self.assertNotIn("百度网盘", page)
+        self.assertIn("夸克网盘", page)
+
     def test_missing_template_marker_stops_deployment(self):
         with self.assertRaises(ValueError):
             render(TEMPLATE.replace("data-history", ""), [release(1)])
+
+
+class ReadmeTests(unittest.TestCase):
+    def test_both_languages_share_site_version_and_downloads(self):
+        newest = release(3)
+        incomplete = release(4, assets=[])
+        with redirect_stdout(StringIO()):
+            history, links = select_release([incomplete, release(5, prerelease=True), newest])
+        page = render_page(TEMPLATE, history, links)
+        tag = history[0]["tag_name"]
+        for path in READMES:
+            original = path.read_text(encoding="utf-8")
+            result = render_readme(original, tag)
+            self.assertIn(f"[1.0.3]({RELEASES}/tag/v1.0.3)", result)
+            for asset in newest["assets"]:
+                url = asset["browser_download_url"]
+                self.assertIn(url, page)
+                self.assertEqual(result.count(f"]({url})"), 1)
+            self.assertEqual(original.split("\n## ")[2:], result.split("\n## ")[2:])
+            self.assertEqual(render_readme(result, tag), result)
+            self.assertEqual(render_readme(result, "v1.0.6"), render_readme(original, "v1.0.6"))
+
+    def test_reject_missing_or_duplicate_link_and_invalid_tag(self):
+        text = READMES[0].read_text(encoding="utf-8")
+        for changed in [text.replace(".dmg)", ".zip)"), text.replace(".zip)", ".exe)")]:
+            with self.assertRaises(ValueError):
+                render_readme(changed, "v1.0.4")
+        with self.assertRaises(ValueError):
+            render_readme(text, "v1.0.4-beta")
 
 
 if __name__ == "__main__":

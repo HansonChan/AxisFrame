@@ -6,7 +6,7 @@
 
 ## 下载安装 · 0.8.18
 
-[官网下载区](https://hansonchan.github.io/AxisFrame/#download)和[最近三个版本](https://hansonchan.github.io/AxisFrame/#history)随 GitHub 正式版自动更新。四个安装文件和校验文件齐全后，官网才切换到新版。
+本页与[官网](https://hansonchan.github.io/AxisFrame/#download)自动同步 GitHub 正式版。四个安装包和校验文件齐全后，下载链接才会更新。[查看最近三个版本](https://hansonchan.github.io/AxisFrame/#history)
 
 | 系统 | 安装包 | 安装位置 |
 | --- | --- | --- |

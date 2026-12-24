@@ -3,6 +3,7 @@
 import datetime as dt
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -11,10 +12,12 @@ import sys
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 RELEASES = "https://github.com/HansonChan/AxisFrame/releases"
 BEIJING = dt.timezone(dt.timedelta(hours=8))
+STABLE_TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
 
 
-def downloads(release):
-    tag = release["tag_name"]
+def release_urls(tag):
+    if not STABLE_TAG.fullmatch(tag):
+        raise ValueError("Expected a stable release tag")
     base = f"AxisFrame-{tag[1:]}-"
     names = {
         "dmg": base + "macOS-arm64.dmg",
@@ -23,16 +26,21 @@ def downloads(release):
         "zip": base + "Windows-x64-Portable.zip",
         "txt": "SHA256SUMS.txt",
     }
+    return {key: f"{RELEASES}/download/{tag}/{name}" for key, name in names.items()}
+
+
+def downloads(release):
+    tag = release["tag_name"]
+    expected = release_urls(tag)
     uploaded = {
         a["name"]: a["browser_download_url"] for a in release["assets"]
         if a["state"] == "uploaded" and a["size"] > 0
     }
-    missing = [name for name in names.values()
-               if uploaded.get(name) != f"{RELEASES}/download/{tag}/{name}"]
+    missing = [key for key, url in expected.items() if uploaded.get(url.rsplit("/", 1)[1]) != url]
     if missing:
         print(f"::warning::Skipping {tag}. Missing or invalid: {', '.join(missing)}")
         return None
-    return {key: uploaded[name] for key, name in names.items()}
+    return expected
 
 
 def summary(release):
@@ -60,17 +68,36 @@ def history_row(release):
             '<i aria-hidden="true">↗</i></a></li>')
 
 
-def render(template, releases):
+def select_release(releases):
     stable = [r for r in releases if not r["draft"] and not r["prerelease"]
-              and r["published_at"] and re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", r["tag_name"])]
+              and r["published_at"] and STABLE_TAG.fullmatch(r["tag_name"])]
     stable.sort(key=lambda r: r["published_at"], reverse=True)
     for index, release in enumerate(stable):
         links = downloads(release)
         if links:
-            break
-    else:
-        raise ValueError("No complete stable release. Keep the existing Pages deployment.")
+            return stable[index:index + 3], links
+    raise ValueError("No complete stable release. Keep the existing Pages deployment.")
 
+
+def mirror_links(settings):
+    items = []
+    for key, name, host in (("BAIDU", "百度网盘", "pan.baidu.com"),
+                            ("QUARK", "夸克网盘", "pan.quark.cn")):
+        url = settings.get(f"{key}_SHARE_URL", "").strip()
+        code = settings.get(f"{key}_SHARE_CODE", "").strip()
+        if not url:
+            continue
+        if not re.fullmatch(rf"https://{re.escape(host)}/s/[a-zA-Z0-9_-]+(?:\?pwd=[a-zA-Z0-9]+)?", url):
+            print(f"::warning::Invalid {key} public folder URL, hiding link")
+            continue
+        hint = f"　提取码 {escape(code)}" if code else ""
+        items.append(f'<span><a href="{escape(url)}" target="_blank" rel="noopener noreferrer">{name} ↗</a>{hint}</span>')
+    if not items:
+        return ""
+    return '<div class="mirrors"><span>网盘目录</span>' + "".join(items) + '</div>'
+
+
+def render(template, history, links, settings=None):
     # Keep the source page usable offline. Only replace explicitly marked fields.
     def replace(pattern, value):
         nonlocal template
@@ -78,18 +105,23 @@ def render(template, releases):
         if count != 1:
             raise ValueError(f"Expected one homepage field: {pattern}")
 
-    tag = release["tag_name"]
-    links["page"] = f"{RELEASES}/tag/{tag}"
+    tag = history[0]["tag_name"]
+    links = {**links, "page": f"{RELEASES}/tag/{tag}"}
     for key, url in links.items():
         replace(f'(data-release="{key}" href=")[^"]*(")', escape(url))
     replace(r"(<!--version-->)[0-9.]+( )", tag[1:])
-    rows = "\n".join(history_row(r) for r in stable[index:index + 3])
+    replace(r"(<!--mirrors-->)(\n)", mirror_links(settings or {}))
+    rows = "\n".join(history_row(r) for r in history)
     replace(r"(<ol data-history>).*?(</ol>)", f"\n{rows}\n")
     return template
 
 
 if __name__ == "__main__":
     output = Path(sys.argv[1])
-    html = render((DOCS / "index.html").read_text(encoding="utf-8"), map(json.loads, sys.stdin))
+    history, links = select_release(map(json.loads, sys.stdin))
+    html = render((DOCS / "index.html").read_text(encoding="utf-8"), history, links, os.environ)
     shutil.copytree(DOCS, output)
     (output / "index.html").write_text(html, encoding="utf-8")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:
+            print("tag=" + history[0]["tag_name"], file=outputs)

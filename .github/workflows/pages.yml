@@ -1,4 +1,4 @@
-name: Sync website from Releases
+name: Sync website and READMEs from Releases
 on:
   workflow_run:
     workflows: [Release changed]
@@ -8,6 +8,9 @@ on:
     paths:
       - 'docs/**'
       - 'scripts/*website.py'
+      - 'scripts/sync_readmes.py'
+      - 'README.md'
+      - 'README_EN.md'
       - '.github/workflows/pages.yml'
       - '.github/workflows/release-event.yml'
   workflow_dispatch:
@@ -28,6 +31,8 @@ jobs:
       contents: read
     outputs:
       publish: ${{ steps.site.outputs.publish }}
+      tag: ${{ steps.site.outputs.tag }}
+      revision: ${{ steps.site.outputs.revision }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,7 +43,12 @@ jobs:
         id: site
         env:
           GH_TOKEN: ${{ github.token }}
+          BAIDU_SHARE_URL: ${{ vars.BAIDU_SHARE_URL }}
+          BAIDU_SHARE_CODE: ${{ vars.BAIDU_SHARE_CODE }}
+          QUARK_SHARE_URL: ${{ vars.QUARK_SHARE_URL }}
+          QUARK_SHARE_CODE: ${{ vars.QUARK_SHARE_CODE }}
         run: |
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[]' > "$RUNNER_TEMP/releases.jsonl"
           python3 scripts/website.py _site < "$RUNNER_TEMP/releases.jsonl"
           if [[ "$GITHUB_EVENT_NAME" == schedule ]] &&
@@ -65,3 +75,32 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v5
         id: deployment
+
+  readmes:
+    needs: [build, deploy]
+    # A scheduled check can repair stale READMEs even when Pages is current.
+    if: >-
+      ${{ !cancelled() && needs.build.result == 'success' &&
+      (needs.deploy.result == 'success' || needs.build.outputs.publish != 'true') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.build.outputs.revision }}
+      - name: Update both download sections from the Pages release
+        env:
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          python3 scripts/sync_readmes.py "$RELEASE_TAG"
+          git diff --check -- README.md README_EN.md
+          if git diff --quiet -- README.md README_EN.md; then
+            echo "Both READMEs are current"
+            exit 0
+          fi
+          git diff -- README.md README_EN.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Sync README downloads with $RELEASE_TAG" -- README.md README_EN.md
+          git push origin HEAD:main
