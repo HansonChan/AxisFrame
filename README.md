@@ -4,7 +4,7 @@
 
 用光轴、连接件和层板设计置物架。直接在电脑上搭建模型、调整尺寸、检查孔位，再导出采购清单和板材尺寸图。无需账号或本地服务器。
 
-## 下载安装 · 0.8.18
+## 下载安装 · [0.8.18](https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.18)
 
 本页与[官网](https://hansonchan.github.io/AxisFrame/#download)自动同步 GitHub 正式版。四个安装包和校验文件齐全后，下载链接才会更新。[查看最近三个版本](https://hansonchan.github.io/AxisFrame/#history)
 

@@ -4,7 +4,7 @@
 
 Design shelving with shafts, connectors and panels. Assemble the model, adjust dimensions and check hole positions on your computer, then export a shopping list and dimensioned panel drawings. No account or local server required.
 
-## Download and install · 0.8.18
+## Download and install · [0.8.18](https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.18)
 
 This page and the [website](https://hansonchan.github.io/AxisFrame/#download) sync with stable GitHub Releases once all four packages and the checksum file are available. [See the last three releases](https://hansonchan.github.io/AxisFrame/#history).
 
