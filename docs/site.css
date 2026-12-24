@@ -54,7 +54,7 @@ figcaption{position:absolute;right:3%;bottom:2%;gap:13px;font-size:12px;padding:
 .swatches button[aria-pressed=true]{box-shadow:0 0 0 1.5px var(--ink)}
 .showcase{background:#efeee8;padding:70px 0 82px;border-block:1px solid var(--line)}
 .intro{justify-content:space-between;gap:20px}
-.tabs{gap:4px}
+.tabs{gap:4px;flex-wrap:wrap}
 .tabs button{padding:8px 17px;border-radius:30px;font-size:15px;font-weight:500}
 .tabs button:hover{background:#fff}
 .tabs button[aria-pressed=true]{color:white;background:var(--ink)}
@@ -101,7 +101,7 @@ h2{font-size:clamp(21px,5.8vw,28px)}
 .downloads svg{width:20px}
 small{font-size:11px}
 .tabs{width:100%;justify-content:space-between;gap:0}
-.tabs button{padding:7px 2.5vw;font-size:clamp(12px,3.55vw,15px)}
+.tabs button{padding:7px 1.35vw;font-size:clamp(12px,3.35vw,15px)}
 .shot{border-radius:7px}
 .guide{gap:22px}
 summary{font-size:16px}

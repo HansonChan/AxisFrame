@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#faf9f5">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="site.css">
-<script src="site.js" defer></script>
+<link rel="stylesheet" href="site.css?v=0818">
+<script src="site.js?v=0818" defer></script>
 </head>
 <body>
 <header><nav class="wrap">
@@ -20,20 +20,20 @@
 <main>
 <section class="wrap hero" id="download">
 <div class="copy">
-<a class="version" href="https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.17"><i></i>桌面版 0.8.17 <span>查看更新 ↗</span></a>
+<a class="version" href="https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.18"><i></i>桌面版 0.8.18 <span>查看更新 ↗</span></a>
 <h1>AxisFrame <em>2.0</em></h1>
 <h2>先在电脑上，搭好你的架子。</h2>
-<p>从一根光轴到一整套置物架。在 3D 画布里调整层高、安排孔位，搭好后直接导出采购清单和板材尺寸图。</p>
+<p>拖动整组零件自动吸附，右键对齐多根光轴。在 3D 画布里调好层高、定好孔位，再导出采购清单和板材尺寸图。</p>
 <div class="downloads">
-<a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.17/AxisFrame-0.8.17-macOS-arm64.dmg">
+<a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/AxisFrame-0.8.18-macOS-arm64.dmg">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.1 1c.1 2.8-2.2 5.2-4.9 5.1C12 3.5 14.4 1.1 17.1 1ZM21.6 17.3c-.6 1.6-2.6 5.6-5 5.6-1.6 0-2.2-.9-4.1-.9-1.8 0-2.6.9-4.1.9-2.2 0-5.8-5.2-5.8-10.2 0-3.8 2.5-6.3 5.5-6.3 1.6 0 3.1 1.1 4.1 1.1 1 0 2.9-1.3 4.8-1.2 2 .1 3.4.8 4.5 2.3-3.9 2.3-3.7 6.9.1 8.7Z"/></svg>
 <span>下载 macOS 版<small>Apple M 芯片 · DMG</small></span></a>
-<a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.17/AxisFrame-0.8.17-Windows-x64-Setup.exe">
+<a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/AxisFrame-0.8.18-Windows-x64-Setup.exe">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 3.8 10 2.5V11H1zm10.5-1.5L23 .7V11H11.5zM1 12.5h9V21l-9-1.3zm10.5 0H23v10.3l-11.5-1.6z"/></svg>
 <span>下载 Windows 版<small>64 位 · EXE 安装包</small></span></a>
 </div>
-<div class="alternatives"><a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.17/AxisFrame-0.8.17-macOS-arm64.pkg">Mac 安装包 · PKG ↓</a>
-<a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.17/AxisFrame-0.8.17-Windows-x64-Portable.zip">Windows 便携版 · ZIP ↓</a></div>
+<div class="alternatives"><a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/AxisFrame-0.8.18-macOS-arm64.pkg">Mac 安装包 · PKG ↓</a>
+<a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/AxisFrame-0.8.18-Windows-x64-Portable.zip">Windows 便携版 · ZIP ↓</a></div>
 <div class="note"><a href="license.html">MIT 开源协议</a> · 本地运行 <b> / </b><a href="#signing">签名与首次打开</a></div>
 </div>
 <figure class="model">
@@ -115,11 +115,12 @@
 <div class="wrap">
 <div class="intro"><h2>从设计到下单</h2><div role="group" aria-label="选择功能截图" class="tabs">
 <button aria-pressed="true" data-image="studio">自由装配</button>
+<button aria-pressed="false" data-image="align">多选对齐</button>
 <button aria-pressed="false" data-image="fit">层板定位</button>
 <button aria-pressed="false" data-image="drill">打孔</button>
 <button aria-pressed="false" data-image="list">零件清单</button>
 </div></div>
-<p id="detail" aria-live="polite">从模板开始，或拖入光轴和连接件，吸附到合适的位置。用矩形排列一次复制四角支撑。</p>
+<p id="detail" aria-live="polite">从空白工程或模板开始。用三孔直角连接件接好立柱和横杆，拖动整组就能吸附到匹配的孔位。</p>
 <a class="shot" href="studio.webp" target="_blank" rel="noopener"><img src="studio.webp" alt="AxisFrame 自由装配工作台" decoding="async"></a>
 <div class="samples"><strong>试试双层板示例</strong><a href="sample.axisframe" download>下载工程 ↓</a><a href="sample.xlsx" download>下载 Excel 清单 ↓</a></div>
 </div></section>
@@ -129,9 +130,9 @@
 <summary>签名与首次打开</summary>
 <p><strong>Mac</strong>　应用采用临时签名（ad hoc），无法验证开发者身份。DMG 和 PKG 均未签名，未经过 Apple 公证。如果只提示无法验证开发者，请先核对文件。确认信任后，可按 <a href="https://support.apple.com/zh-cn/102445">Apple 官方指引</a>在「系统设置 → 隐私与安全性」中找到 AxisFrame，选择「仍要打开」。</p>
 <p><strong>Windows</strong>　安装程序和便携版中的可执行文件 均未签名，系统可能显示“未知发布者”或 <a href="https://learn.microsoft.com/zh-cn/windows/apps/package-and-deploy/smartscreen-reputation">SmartScreen 提醒</a>。请先核对下载来源和文件，无需关闭系统防护。</p>
-<p><strong>如何核对文件？</strong>　从<a href="https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.17">官方发布页</a>下载，在文件所在文件夹打开终端或 PowerShell。把下方的“文件名”换成实际下载的文件名，包含扩展名。</p>
+<p><strong>如何核对文件？</strong>　从<a href="https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.18">官方发布页</a>下载，在文件所在文件夹打开终端或 PowerShell。把下方的“文件名”换成实际下载的文件名，包含扩展名。</p>
 <p>Mac　<code>shasum -a 256 "文件名"</code><br>Windows　<code>Get-FileHash -LiteralPath "文件名" -Algorithm SHA256</code></p>
-<p>将结果与 <a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.17/SHA256SUMS.txt">SHA256SUMS.txt</a> 中同名文件的校验值对比，核对全部 64 个字符，忽略字母大小写。校验值一致只说明文件与发布版本相符。来源不明、校验不符或系统报告恶意软件时，请停止安装。</p>
+<p>将结果与 <a href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/SHA256SUMS.txt">SHA256SUMS.txt</a> 中同名文件的校验值对比，核对全部 64 个字符，忽略字母大小写。校验值一致只说明文件与发布版本相符。来源不明、校验不符或系统报告恶意软件时，请停止安装。</p>
 </details>
 <details><summary>怎样检查更新？</summary><p>从 0.8.17 起，软件会在启动时和持续运行期间每隔 24 小时检查一次 GitHub 上的最新正式版。发现新版时，你可以查看更新或选择稍后提醒。检查时不会上传工程，也不会自动下载或安装。</p><p>在「工程 → 检查更新」里可以立即查询，也可以关闭自动检查。使用更早版本的用户请先从本页下载新版，手动升级一次。</p></details>
 <details><summary>原来的工程还能打开吗？</summary><p>保留原来的 JSON 备份，在桌面版里点「打开」，选择备份并导入所需工程。检查连接和尺寸，再另存为 .axisframe 文件。</p></details>

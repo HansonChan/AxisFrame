@@ -2,8 +2,9 @@ const model = document.querySelector('.model');
 const shot = document.querySelector('.shot');
 const captions = {
   studio: document.querySelector('#detail').textContent,
+  align: '多选零件后点右键，可沿 X、Y、Z 轴对齐两侧或中心。最后选中的零件保持原位，其他编组整体移动。',
   fit: '输入离地高度，或直接设定两层之间的净空。光轴穿过层板时，画布会提示可以打孔的位置。',
-  drill: '在俯视、正视和侧视图检查孔心到板边的距离，设置孔径和深度，再预览打孔效果。',
+  drill: '打孔时自动从最近的板角量到孔心。拖过中线，标注跟着换边。导出的孔位表和尺寸图也按最近的板角标注。',
   list: '清单自动按规格汇总零件数量。导出 Excel，分别查看采购汇总、零件明细、孔位和板材尺寸图。'
 };
 function bindGroup(selector, update) {
