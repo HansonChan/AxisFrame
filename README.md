@@ -4,15 +4,15 @@
 
 用光轴、连接件和层板设计置物架。直接在电脑上搭建模型、调整尺寸、检查孔位，再导出采购清单和板材尺寸图。无需账号或本地服务器。
 
-## 下载安装 · [0.8.18](https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.18)
+## 下载安装 · [0.8.19](https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.19)
 
 本页与[官网](https://hansonchan.github.io/AxisFrame/#download)自动同步 GitHub 正式版。四个安装包和校验文件齐全后，下载链接才会更新。[查看最近三个版本](https://hansonchan.github.io/AxisFrame/#history)
 
 | 系统 | 安装包 | 安装位置 |
 | --- | --- | --- |
-| macOS · Apple M 芯片 | [下载 DMG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/AxisFrame-0.8.18-macOS-arm64.dmg) · [下载 PKG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/AxisFrame-0.8.18-macOS-arm64.pkg) | 应用程序 → AxisFrame 2.0 |
-| Windows · x64 | [下载 EXE](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/AxisFrame-0.8.18-Windows-x64-Setup.exe) | 当前用户的开始菜单 |
-| Windows · x64 便携版 | [下载 ZIP](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/AxisFrame-0.8.18-Windows-x64-Portable.zip) | 完整解压后运行 AxisFrame.exe |
+| macOS · Apple M 芯片 | [下载 DMG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.19/AxisFrame-0.8.19-macOS-arm64.dmg) · [下载 PKG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.19/AxisFrame-0.8.19-macOS-arm64.pkg) | 应用程序 → AxisFrame 2.0 |
+| Windows · x64 | [下载 EXE](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.19/AxisFrame-0.8.19-Windows-x64-Setup.exe) | 当前用户的开始菜单 |
+| Windows · x64 便携版 | [下载 ZIP](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.19/AxisFrame-0.8.19-Windows-x64-Portable.zip) | 完整解压后运行 AxisFrame.exe |
 
 **网盘下载**　[百度网盘（提取码 gj48）](https://pan.baidu.com/s/15srqefgmg0rfBHy9vHzwfg?pwd=gj48) · [夸克网盘（提取码 42DM）](https://pan.quark.cn/s/2e0b76607c81?pwd=42DM)
 
@@ -27,7 +27,7 @@ Windows 便携版请解压到可写文件夹。工程默认保存在 `Data/Proje
 - **Mac**　应用采用临时签名（ad hoc），无法验证开发者身份。DMG 和 PKG 均未签名，未经过 Apple 公证。
 - **Windows**　安装程序和便携版中的可执行文件 均未签名，系统可能显示“未知发布者”或 SmartScreen 提醒。
 
-请核对 [SHA-256 校验值](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.18/SHA256SUMS.txt)。校验值一致只说明文件与发布版本相符。来源不明、校验不符或系统报告恶意软件时，请停止安装。 [查看校验步骤和首次打开说明](https://hansonchan.github.io/AxisFrame/#signing)
+请核对 [SHA-256 校验值](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.19/SHA256SUMS.txt)。校验值一致只说明文件与发布版本相符。来源不明、校验不符或系统报告恶意软件时，请停止安装。 [查看校验步骤和首次打开说明](https://hansonchan.github.io/AxisFrame/#signing)
 
 [![AxisFrame 2.0](docs/studio.webp)](https://hansonchan.github.io/AxisFrame/#preview)
 
