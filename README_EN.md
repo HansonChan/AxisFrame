@@ -43,14 +43,39 @@ In the download folder, replace `filename` with the full file name and run `shas
 
 Save projects as .axisframe files. Use Open to import legacy JSON backups. Save to a new file and keep the original backup. The web version is available on the [archive branch](https://github.com/HansonChan/AxisFrame/tree/archive/axisframe-web-v1).
 
-## Assembly in 0.8.18
+## Assembly in 0.8.19
 
-Choose Create to start with a blank project or a template. Selecting a part on the canvas opens Properties with actions for that part. Drag a rotation ring to rotate around X, Y or Z, or right-click to rotate by ±45° or ±90°.
+Choose **Create → Public templates** for the pegboard stand, Dahon bike rack, three shelves, desktop shelf or bookcase. All five templates are bundled for offline use. Each opens as an independent copy. Your own designs stay in **My templates**.
+
+Selecting a part on the canvas opens Properties with actions for that part. Drag a rotation ring to rotate around X, Y or Z, or right-click to rotate by ±45° or ±90°.
+
+Select one shaft or connector to use Quick rotate at the top of Properties, in the context menu, or under **Actions → Flip and rotate**. Hover over an angle to preview the direction and result on the canvas. Move away to cancel, or click to apply one step. Each click can be undone separately. A shaft turns around its midpoint along X, Y or Z. An attached connector turns about the centerline of its shaft. If a turn would break a connection, the part stays in place and a message explains why.
+
+The canvas uses parallel projection at every angle, so distance does not change the apparent size of parts. Drag empty space to orbit continuously over and under the assembly. Press `0` to reset the view, or `1`, `2` or `3` for front, side or top views.
+
+Change the orbit direction in **Settings → General → Canvas**. The new default (Normal) reverses both drag directions from previous versions. Choose **Reverse (legacy)** to restore the previous controls. This preference applies to the assembly canvas and 3D drilling preview and persists across restarts. Panning, zooming and part rotation are unchanged.
+
+Drag a panel or pegboard edge, a shaft end, or a dimension in Properties to snap the final size to the nearest millimeter. Click a value to type a decimal. If a shaft is connected to a pegboard grid, edge dragging follows the hole pitch to preserve the connection.
 
 ### Group snapping and alignment
 
+- Select two parts to see X, Y and Z edge gaps in millimeters on rulers between them. The rulers track the parts and camera. Toggle **View → Show gaps** at the bottom of the canvas. The app remembers this setting independently of **Dimensions**. An axis reads 0 if the projected outlines touch or overlap along it.
 - With snapping on, drag a group or a multi-selection. The whole selection snaps when a shaft approaches a compatible free bore outside the selection, or a selected bore approaches an external shaft. Hold Option (Alt on Windows) during the drag to suspend snapping.
 - Right-click a selected part to align either edge or the center along X, Y or Z. The last selected part or group stays fixed. Each group aligns by its outer bounds and moves as a unit. For parallel ungrouped shafts, choose **Match shaft ends** to match lengths as well.
+
+### Overall size
+
+Select multiple parts or all parts, then open **Properties → Overall size**. By default, only the dimension you edit changes. For example, widening a shelf by 100 mm extends full-width rails and panels by 100 mm and moves the uprights and connectors on each side out by 50 mm. The base center stays fixed.
+
+Connector dimensions, shaft diameters, panel thickness and hole diameters stay fixed. Mounting holes keep their offsets from the nearest original corner. **Keep overall proportions** and the multi-selection scale handle follow the same rules. If there is too little room or a connection would break, the entire change is rejected.
+
+### Pegboard dimensions and mounting holes
+
+In **Move** mode, select one unlocked pegboard and drag an orange square at the midpoint of an edge. The opposite edge stays put. Thickness, hole pitch and mounting hole offsets from the corners stay fixed. When a shaft is connected to the hole grid, dragging snaps to the pitch. If resizing would break a connection, select the connected parts and use **Overall size**.
+
+Select a pegboard and enter its length, width and thickness in **Properties**. Adjust hole diameter, pitch and margin under **Hole grid**. Each board supports up to 1,600 grid holes.
+
+In **Drill**, click the board to add mounting holes or choose **From shafts**. In the top view, **Corner holes** previews four 6 mm through holes, each centered 12 mm from both adjacent edges. Adjust the holes individually and click **Apply**. The original grid remains visible in gray. The Excel hole table and drilling plans distinguish mounting holes from the grid.
 
 ### Panel drilling
 
@@ -71,7 +96,7 @@ Bores, body sizes and fasteners follow the [FA Iwata L-shaped three-way clamp on
 
 ## Check for updates (from 0.8.17)
 
-Open Project → Check for updates to check now or turn automatic checks off. By default, the app checks GitHub for the [latest stable release](https://github.com/HansonChan/AxisFrame/releases/latest) at startup and every 24 hours while running. No project content is sent. A banner lets you view the release or defer the reminder. You choose when to download and install. Background network errors are silent. Manual checks offer a retry. Users of earlier versions need to upgrade manually to 0.8.17 or later.
+Open Settings → Updates to check now or turn automatic checks off. In earlier builds, use Project → Check for updates. By default, the app checks GitHub for the [latest stable release](https://github.com/HansonChan/AxisFrame/releases/latest) at startup and every 24 hours while running. No project content is sent. A banner lets you view the release or defer the reminder. You choose when to download and install. If the GitHub API is rate-limited or unavailable, AxisFrame checks the project's GitHub release page. If both checks fail, background checks stay silent. Retry or open the release page from Settings. Users of earlier versions need to upgrade manually to 0.8.17 or later.
 
 ## Development and packaging
 
