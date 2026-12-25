@@ -250,9 +250,14 @@ mod tests {
         assert!((report.mass - 2. * 0.88 * 0.335 * 0.012 * 600.).abs() < 0.001);
         a.set_surface(x, y, 6., Some((3, 2))).unwrap();
         let floor = a.bounds().0.y;
-        a.resize_all(0, 440.).unwrap();
+        // Half of 30 mm would be less than the two 12 mm panels alone.
+        let before = a.clone();
+        assert!(a.resize_all(0, 440.).is_err());
+        assert_eq!(a, before);
+        a.resize_all(0, 1320.).unwrap();
         assert_eq!(floor, a.bounds().0.y);
-        assert_eq!(a.surfaces[0].gap, 3.);
+        assert_eq!(a.parts[0].size.y, 12.);
+        assert_eq!(a.surfaces[0].gap, 21.);
         assert!(a.surfaces[0].current(&a));
         a.parts[1].locked = true;
         let old = a.clone();

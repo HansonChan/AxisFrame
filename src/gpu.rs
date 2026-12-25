@@ -210,8 +210,7 @@ impl Renderer {
         let t = self.targets.as_ref().unwrap();
         let mut u = [0f32; 24];
         u[..16].copy_from_slice(&view.m.to_cols_array());
-        u[16..19].copy_from_slice(&view.camera.map_or(view.eye, |(at, _)| at).to_array());
-        u[23] = view.camera.is_some() as u8 as f32;
+        u[16..19].copy_from_slice(&view.eye.to_array());
         u[19] = if p.assembly.is_some() { contrast } else { grid } as u8 as f32;
         u[20] = p.width as f32 / 2.;
         u[21] = p.depth as f32 / 2.;

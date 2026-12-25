@@ -100,7 +100,7 @@ impl Part {
     // Shared by "From shafts" and the overlap report. Test both ends of
     // the finite rod in the board's coordinate system before offering a cut.
     pub fn projected_bore(&self, s: &Part, k: usize) -> Option<Bore> {
-        if !self.def().shelf_board() || !s.def().rod() || self.id == s.id || k >= 3 {
+        if !self.def().panel() || !s.def().rod() || self.id == s.id || k >= 3 {
             return None;
         }
         let (mid, half) = self.raw_bounds();
@@ -137,11 +137,7 @@ impl Part {
         {
             return None;
         }
-        if self.def().family == "pegboard-600"
-            && k == 1
-            && (0..self.peg_count())
-                .any(|i| self.peg_at(i).distance(at) < radius + self.grid.diameter * 0.5 + 0.01)
-        {
+        if self.hits_grid(&hole) {
             return None;
         }
         let mut next = self.clone();

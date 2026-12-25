@@ -222,7 +222,10 @@ impl Studio {
                     {
                         self.load(path);
                     }
-                    self.project_menu(ui);
+                    if action(ui, tr!("设置", "Settings"), &ic::SETTINGS, Variant::Ghost) {
+                        self.open_settings(crate::projects::settings::Section::General);
+                        ui.ctx().request_repaint();
+                    }
                     divider(ui);
                     if tool(ui, tr!("撤销", "Undo"), &ic::UNDO_2, !self.undo.is_empty()) {
                         self.history(false);
@@ -426,6 +429,10 @@ impl Studio {
                 "拖动红、绿、蓝圆环绕 X、Y、Z 轴旋转    ·    每 45° 吸附",
                 "Drag the red, green or blue ring to rotate around X, Y or Z   ·   Snap every 45°"
             ),
+            Tool::Scale if b.pick.len() > 1 => tr!(
+                "拖动方块调整可变方向，保留零件规格    ·    G 返回移动",
+                "Drag to resize available spans with fixed hardware   ·   G to move"
+            ),
             Tool::Scale => tr!(
                 "拖动方块等比缩放    ·    G 返回移动",
                 "Drag to scale   ·   G to move"
@@ -462,6 +469,7 @@ impl Studio {
                 });
             });
         self.show_docks(root);
+        self.bench.quick.finish_frame(&ctx);
     }
     pub(crate) fn show_docks(&mut self, root: &mut Ui) {
         let ctx = root.ctx().clone();
@@ -946,6 +954,8 @@ impl Bench {
                             format!("{}×{}×{}", p.size.x, p.size.z, p.size.y)
                         } else if let Some(p) = previous.filter(|_| d.rod()) {
                             format!("Ø{} × {} mm", d.diameter(), p.size.y)
+                        } else if d.panel() {
+                            tr!("尺寸可调", "Adjustable").to_owned()
                         } else if d.review {
                             tr!("请核对尺寸", "Verify dimensions").to_owned()
                         } else if d.rod() {
@@ -969,7 +979,14 @@ impl Bench {
                                 .map(|i| d.usage_label(i))
                                 .collect::<Vec<_>>()
                                 .join(" · "),
-                            tr!("右键选择规格", "Right-click to choose size")
+                            if d.panel() {
+                                tr!(
+                                    "添加后可在属性中修改长宽厚度和打孔",
+                                    "Adjust dimensions and drill in Properties"
+                                )
+                            } else {
+                                tr!("右键选择规格", "Right-click to choose size")
+                            }
                         ));
                         if n > 1 {
                             res.context_menu(|ui| {
@@ -1128,7 +1145,7 @@ impl Bench {
                     part_fields::row(ui, tr!("连接", "Connections"), |ui| {
                         if stale {
                             ui.colored_label(
-                                Color32::from_rgb(185, 104, 28),
+                                crate::ui::Palette::of(ui).warning,
                                 tr!("有连接待检查", "Check connections"),
                             );
                         } else if connected == 0 {
@@ -1300,7 +1317,7 @@ impl Bench {
                                     Align2::RIGHT_CENTER,
                                     tr!("需检查", "Check"),
                                     FontId::proportional(11.5),
-                                    Color32::from_rgb(172, 89, 20),
+                                    colors.warning,
                                 );
                             } else if n > 0 && r.width() > 193. {
                                 icon(
@@ -1366,6 +1383,13 @@ impl Bench {
             .show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
                 ui.spacing_mut().item_spacing.y = 5.;
+                if let Some(id) = self.single_turn_part(a)
+                    && !self.locked(a)
+                    && a.get(id).unwrap().group.is_none()
+                {
+                    self.turn_controls(ui, a, id, false);
+                    ui.separator();
+                }
                 self.group_controls(ui, a);
                 self.part_tools(ui, a);
                 self.connect_control(ui, a);
@@ -1494,7 +1518,7 @@ impl Bench {
             self.edit.resize = Some(edit::Resize {
                 original: size,
                 target: size,
-                uniform: true,
+                uniform: false,
                 error: None,
             });
         }
@@ -1509,16 +1533,36 @@ impl Bench {
         if let Some(p) = a.get_mut(id) {
             let old = p.clone();
             ui.add_enabled_ui(!p.locked, |ui| fields(ui, p));
+            if *p != old && p.def().family == "pegboard-600" {
+                if p.peg_count() > 1600 {
+                    *p = old;
+                    self.tip = tr!(
+                        "孔阵超过 1600 孔，请先增大孔距",
+                        "More than 1600 grid holes. Increase pitch first."
+                    )
+                    .into();
+                    return;
+                }
+                if (p.size != old.size || p.grid != old.grid)
+                    && !p.cross_drill
+                    && p.bores.iter().any(|h| p.hits_grid(h))
+                {
+                    *p = old;
+                    self.tip = tr!(
+                        "新孔阵与安装孔相交，已保留原尺寸",
+                        "Grid overlaps a mounting hole. Dimensions unchanged."
+                    )
+                    .into();
+                    return;
+                }
+            }
             if *p != old
-                && (!p.bores_valid()
-                    || !p.extended_valid()
-                    || !crate::scene::cuts_valid(p)
-                    || (p.def().family == "pegboard-600" && p.peg_count() > 1600))
+                && (!p.bores_valid() || !p.extended_valid() || !crate::scene::cuts_valid(p))
             {
                 *p = old.clone();
                 self.tip = tr!(
-                    "尺寸已还原，需保留 2 mm 孔边距且孔数不超过 1600 孔",
-                    "Restored size. Keep 2 mm margins and at most 1600 grid holes."
+                    "尺寸已还原，请检查孔深和孔位，板边至少留 2 mm",
+                    "Size restored. Check depth and keep at least 2 mm to the edge."
                 )
                 .into();
             }
@@ -1670,7 +1714,8 @@ impl Bench {
                 {
                     self.drill(part);
                 }
-                if part.axis(1).y.abs() > 0.99999
+                if part.def().shelf_board()
+                    && part.axis(1).y.abs() > 0.99999
                     && ui
                         .add(
                             Btn::new(tr!("层板定位", "Shelf height"))
@@ -1795,6 +1840,17 @@ impl Bench {
         if let [first, last] = self.pick.as_slice()
             && let Some((fixed, moving)) = a.get(*first).zip(a.get(*last))
         {
+            let [x, y, z] = (moving.pos - fixed.pos)
+                .abs()
+                .to_array()
+                .map(super::precision::mm_text);
+            small(
+                ui,
+                tr_format!(
+                    "中心偏移   X {x}   Y {y}   Z {z} mm",
+                    "Center offsets   X {x}   Y {y}   Z {z} mm"
+                ),
+            );
             let can_swap = !fixed.locked && fixed.group.is_none();
             let can_move = !moving.locked && moving.group.is_none();
             if !can_move && !can_swap {
@@ -1867,7 +1923,7 @@ impl Bench {
         });
         if overlap {
             ui.colored_label(
-                Color32::from_rgb(192, 105, 20),
+                crate::ui::Palette::of(ui).warning,
                 tr!(
                     "这几根光轴在同一直线上，对齐后会重叠",
                     "Collinear shafts will overlap"
@@ -2001,6 +2057,42 @@ fn toolbar_menu(ui: &mut Ui, kind: ToolbarMenu, label: &str, content: impl FnOnc
         }
     }
 }
+pub(super) fn menu_switch(ui: &mut Ui, label: &str, glyph: Option<&Icon>, value: &mut bool) {
+    ui.allocate_ui_with_layout(
+        vec2(ui.available_width(), 32.),
+        Layout::right_to_left(Align::Center),
+        |ui| {
+            ui.add_space(8.);
+            let switch = ui.add(Switch::new(value));
+            #[cfg(test)]
+            ui.ctx().data_mut(|d| {
+                d.insert_temp(
+                    Id::new(("tool", format!("{label}开关"))),
+                    switch.rect.center(),
+                )
+            });
+            let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 31.), Sense::click());
+            resp.widget_info(|| WidgetInfo::labeled(WidgetType::Label, ui.is_enabled(), label));
+            switch.labelled_by(resp.id);
+            if resp.on_hover_cursor(CursorIcon::PointingHand).clicked() {
+                *value ^= true;
+                ui.ctx().request_repaint();
+            }
+            let ink = crate::ui::Palette::of(ui).ink;
+            if let Some(i) = glyph {
+                icon(ui.painter(), r.left_center() + vec2(17., 0.), i, 16., ink);
+            }
+            ui.painter().text(
+                r.left_center() + vec2(if glyph.is_some() { 35. } else { 9. }, 0.),
+                Align2::LEFT_CENTER,
+                label,
+                FontId::proportional(12.5),
+                ink,
+            );
+        },
+    );
+}
+
 fn toggle(ui: &mut Ui, t: &str, i: &Icon, on: &mut bool) {
     let colors = crate::ui::Palette::of(ui);
     let (res, click) = ui.allocate_exact_size(Vec2::splat(31.), Sense::click());

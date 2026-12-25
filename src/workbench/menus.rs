@@ -76,7 +76,7 @@ fn row(
     } else if active {
         c.accent
     } else if label == tr!("删除组件", "Delete part") {
-        Color32::from_rgb(213, 69, 63)
+        c.danger
     } else {
         c.ink
     };
@@ -166,38 +166,24 @@ impl Bench {
             }
             self.fit(a);
         }
-        let views = [
-            (tr!("顶视", "Top"), 0., 1.5706),
-            (tr!("正视", "Front"), 0., 0.),
-            (tr!("侧视", "Side"), std::f32::consts::FRAC_PI_2, 0.),
+        let labels = [
+            tr!("正视", "Front"),
+            tr!("侧视", "Side"),
+            tr!("顶视", "Top"),
         ];
-        let aligned = views.iter().position(|&(_, yaw, tilt)| {
-            (cam.tilt - tilt).abs() < 0.001 && (cam.yaw - yaw).abs() < 0.001
-        });
-        let view = if cam.perspective {
-            tr!("透视", "Perspective")
-        } else {
-            aligned.map_or(tr!("平行", "Parallel"), |i| views[i].0)
-        };
+        let aligned = edit::VIEWS
+            .iter()
+            .position(|&(yaw, tilt)| cam.aligned(yaw, tilt));
+        let view = aligned.map_or(tr!("自由", "Free"), |i| labels[i]);
         toolbar_menu(ui, ToolbarMenu::Camera, view, |ui| {
-            // Switching projection preserves the viewing angle, focus, pan and zoom.
-            for (label, perspective) in [
-                (tr!("平行投影", "Parallel projection"), false),
-                (tr!("透视投影", "Perspective projection"), true),
-            ] {
-                if row(ui, label, None, "", true, cam.perspective == perspective) {
-                    cam.perspective = perspective;
-                }
-            }
-            ui.separator();
-            for (i, (label, yaw, tilt)) in views.into_iter().enumerate() {
+            for (i, (yaw, tilt)) in edit::VIEWS.into_iter().enumerate() {
                 if row(
                     ui,
-                    label,
+                    labels[i],
                     None,
-                    "",
+                    ["1", "2", "3"][i],
                     true,
-                    !cam.perspective && aligned == Some(i),
+                    aligned == Some(i),
                 ) {
                     *cam = Camera {
                         yaw,
@@ -206,6 +192,11 @@ impl Bench {
                     };
                     self.fit(a);
                 }
+            }
+            ui.separator();
+            if row(ui, tr!("重置视角", "Reset view"), None, "0", true, false) {
+                *cam = Camera::default();
+                self.fit(a);
             }
         });
         let wire = tr!("线框", "Wireframe");
@@ -218,36 +209,7 @@ impl Bench {
                 }
             }
             ui.separator();
-            let label = tr!("标签", "Tags");
-            ui.allocate_ui_with_layout(
-                vec2(ui.available_width(), 32.),
-                Layout::right_to_left(Align::Center),
-                |ui| {
-                    ui.add_space(8.);
-                    let switch = ui.add(Switch::new(&mut self.show_tags));
-                    #[cfg(test)]
-                    ui.ctx().data_mut(|d| {
-                        d.insert_temp(Id::new(("tool", "标签开关")), switch.rect.center())
-                    });
-                    let (r, resp) =
-                        ui.allocate_exact_size(vec2(ui.available_width(), 31.), Sense::click());
-                    resp.widget_info(|| {
-                        WidgetInfo::labeled(WidgetType::Label, ui.is_enabled(), label)
-                    });
-                    switch.labelled_by(resp.id);
-                    if resp.on_hover_cursor(CursorIcon::PointingHand).clicked() {
-                        self.show_tags ^= true;
-                        ui.ctx().request_repaint();
-                    }
-                    ui.painter().text(
-                        r.left_center() + vec2(9., 0.),
-                        Align2::LEFT_CENTER,
-                        label,
-                        FontId::proportional(12.5),
-                        Palette::of(ui).ink,
-                    );
-                },
-            );
+            menu_switch(ui, tr!("标签", "Tags"), None, &mut self.show_tags);
         });
         let colors = [
             (tr!("黑", "Black"), Color32::BLACK),
@@ -277,8 +239,13 @@ impl Bench {
                 }
                 let sample =
                     Rect::from_center_size(r.left_center() + vec2(16., 0.), Vec2::splat(14.));
-                p.rect_filled(sample, 3, color);
-                p.rect_stroke(sample, 3, Stroke::new(1., c.line), StrokeKind::Inside);
+                p.rect_filled(sample, 3, Palette::canvas_color(ui, color));
+                p.rect_stroke(
+                    sample,
+                    3,
+                    Stroke::new(1., c.swatch_border),
+                    StrokeKind::Inside,
+                );
                 p.text(
                     r.left_center() + vec2(32., 0.),
                     Align2::LEFT_CENTER,
@@ -489,7 +456,18 @@ impl Bench {
         ui.separator();
         item(ui, tr!("保存项目", "Save project"), &ic::SAVE, "⌘S", true)
     }
-    pub(in crate::workbench) fn quick_rotate(&self, ui: &mut Ui, a: &mut Assembly, can_edit: bool) {
+    pub(in crate::workbench) fn quick_rotate(
+        &mut self,
+        ui: &mut Ui,
+        a: &mut Assembly,
+        can_edit: bool,
+    ) {
+        if let Some(id) = self.single_turn_part(a) {
+            if can_edit {
+                self.turn_controls(ui, a, id, true);
+            }
+            return;
+        }
         for (i, axis) in AXES.iter().enumerate() {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.;
@@ -720,8 +698,10 @@ impl Bench {
         }
         ui.separator();
         ui.add_space(3.);
-        small(ui, tr!("快捷旋转", "Quick rotate"));
-        ui.add_space(4.);
+        if self.single_turn_part(a).is_none() {
+            small(ui, tr!("快捷旋转", "Quick rotate"));
+            ui.add_space(4.);
+        }
         self.quick_rotate(ui, a, can_edit);
         for (label, axis, image) in [
             (

@@ -19,7 +19,7 @@ pub(super) fn sheets(a: &Assembly, book: &mut Workbook) -> Result<(), XlsxError>
         .set_column_width(0, 112)?;
     sheet.set_landscape().set_print_fit_to_pages(1, 0);
     for p in a.parts.iter().filter(|p| p.def().panel()) {
-        let mut holes = p.bores.clone();
+        let mut holes = vec![];
         if p.def().family == "pegboard-600" {
             holes.extend((0..p.peg_count()).map(|id| Bore {
                 id,
@@ -29,6 +29,7 @@ pub(super) fn sheets(a: &Assembly, book: &mut Workbook) -> Result<(), XlsxError>
                 depth: 0.,
             }));
         }
+        holes.extend(p.bores.iter().cloned());
         for k in [1, 2, 0] {
             let face = holes.iter().filter(|b| b.axis == k).collect::<Vec<_>>();
             if face.is_empty() {
@@ -74,7 +75,12 @@ fn plan(p: &Part, k: usize, face: &[&Bore], font: &FontRef<'_>) -> Result<Vec<u8
         (44, 91),
         25.,
         1110.,
-        if p.def().shelf_board() {
+        if p.def().family == "pegboard-600" {
+            tr!(
+                "灰色为原有孔阵，安装孔从最近的板角量至孔心，单位 mm。",
+                "Gray: original grid. Measure mounting holes from the nearest corner in mm."
+            )
+        } else if p.def().shelf_board() {
             tr!(
                 "每个孔从最近的板角量至孔心，单位 mm。",
                 "Measure each hole center from the nearest corner in mm."
@@ -100,12 +106,14 @@ fn plan(p: &Part, k: usize, face: &[&Bore], font: &FontRef<'_>) -> Result<Vec<u8
         }
     }
     let mut slots: [Vec<u32>; 4] = Default::default();
+    let mounts = face.iter().filter(|b| b.id >= p.first_hole()).count();
     for b in face {
+        let grid = b.id < p.first_hole();
         let [left, top] = HoleOrigin::TOP_LEFT.offsets(b, p);
         let cx = x + (left * scale).round() as u32;
         let cy = y + (top * scale).round() as u32;
         let r = (b.diameter * scale * 0.5).round().clamp(2., 204.) as i32;
-        if face.len() <= 24 {
+        if !grid && mounts <= 24 {
             let origin = b.plan_origin(p);
             let [across, vertical] = origin.offsets(b, p);
             let [dx, dy] = origin.directions();
@@ -154,7 +162,9 @@ fn plan(p: &Part, k: usize, face: &[&Bore], font: &FontRef<'_>) -> Result<Vec<u8
                     img.put_pixel(
                         (cx as i32 + i) as u32,
                         (cy as i32 + j) as u32,
-                        if i * i + j * j >= (r - 2).pow(2) || i == 0 || j == 0 {
+                        if grid {
+                            line
+                        } else if i * i + j * j >= (r - 2).pow(2) || i == 0 || j == 0 {
                             ink
                         } else {
                             Rgba([255; 4])
@@ -163,7 +173,7 @@ fn plan(p: &Part, k: usize, face: &[&Bore], font: &FontRef<'_>) -> Result<Vec<u8
                 }
             }
         }
-        if face.len() <= 12 {
+        if !grid && mounts <= 12 {
             label(
                 &mut img,
                 font,

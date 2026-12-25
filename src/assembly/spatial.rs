@@ -583,16 +583,15 @@ mod tests {
         assert!(!distance(&a.parts[0], &a.parts[1]).clash);
     }
     #[test]
-    fn world_axis_scale_keeps_rotated_members_and_ports() {
+    fn resize_rejects_shearing_an_oblique_shaft_and_its_clamp() {
         let mut a = Assembly::default();
         let s = a.add("SHAFT-10-500", V::ZERO);
         let j = a.add("LIMITER-D10-B10-OD30", V::Y * 20.);
         a.solve(j, &[s], SNAP).unwrap();
         a.transform(&[s, j], V::ZERO, Quat::from_rotation_z(0.38), 1.);
-        let (l, h) = a.extents(false);
-        a.resize_axis(0, 333., false).unwrap();
-        let (u, v) = a.extents(false);
-        assert!(((v - u) - V::new(333., h.y - l.y, h.z - l.z)).length() < 0.002);
+        let before = a.clone();
+        assert!(a.resize_axis(0, 333., false).is_err());
+        assert_eq!(a, before);
         assert!(a.valid() && a.links.len() == 1);
         let p = crate::model::Project::free(a);
         assert_eq!(crate::model::decode(&crate::model::encode(&p)).unwrap(), p);

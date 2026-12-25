@@ -93,6 +93,10 @@ fn metal_readback_axis_arrows() {
     let mut trigger = None;
     let mut targets = std::collections::HashMap::new();
     let panels = std::env::var_os("AXISFRAME_TOOLBAR_PREVIEW").is_some();
+    let dark_preview = panels && std::env::var_os("AXISFRAME_DARK_PREVIEW").is_some();
+    if dark_preview {
+        ctx.set_theme(ThemePreference::Dark);
+    }
     // Let the switch finish sliding before reading the on/off previews.
     let frames = (0..if panels { 182 } else { 17 })
         .flat_map(|i| std::iter::repeat_n(i, if i == 90 || i == 87 { 16 } else { 1 }));
@@ -104,7 +108,6 @@ fn metal_readback_axis_arrows() {
             app.bench.room_bg = false;
             app.grid = true;
             app.cam = Camera {
-                perspective: true,
                 zoom: 0.32,
                 pan: vec2(110., -34.),
                 ..Default::default()
@@ -129,10 +132,7 @@ fn metal_readback_axis_arrows() {
             };
         }
         if idx == 151 {
-            app.cam = Camera {
-                perspective: true,
-                ..Default::default()
-            };
+            app.cam = Camera::default();
         }
         if idx == 156 {
             app.grid = false;
@@ -205,7 +205,9 @@ fn metal_readback_axis_arrows() {
         }
         if idx == 70 || idx == 172 {
             Popup::close_all(&ctx);
-            ctx.set_theme(ThemePreference::Light);
+            if !dark_preview {
+                ctx.set_theme(ThemePreference::Light);
+            }
             app.replace(Project::free(Assembly::demo()), None);
             if idx == 172 {
                 app.bench.pick = vec![1, 3];
@@ -355,7 +357,7 @@ fn metal_readback_axis_arrows() {
                 124 => "title.png",
                 167 => "dark.png",
                 171 => "dark-display.png",
-                141 => "grid-perspective.png",
+                141 => "grid-isometric.png",
                 146 => "grid-wide.png",
                 150 => "grid-close.png",
                 155 => "inspector.png",
@@ -380,14 +382,8 @@ fn metal_grid_reaches_view_edges_and_disables_cleanly() {
     let mut renderer = crate::gpu::Renderer::new(rs.clone());
     let canvas = Rect::from_min_size(Pos2::ZERO, vec2(1408., 896.));
     let project = Project::free(Assembly::default());
-    for (perspective, zoom, tilt) in [
-        (false, 0.03, 1.55),
-        (false, 35., 0.6),
-        (true, 0.32, 0.47),
-        (true, 3., 0.73),
-    ] {
+    for (zoom, tilt) in [(0.03, 1.55), (35., 0.6), (0.32, Camera::ISO.1), (3., 0.73)] {
         let view = Camera {
-            perspective,
             zoom,
             tilt,
             pan: vec2(158., -49.),
@@ -411,7 +407,7 @@ fn metal_grid_reaches_view_edges_and_disables_cleanly() {
             });
             let img = render(&rs, &ctx, output);
             for x in [0, 1280] {
-                for y in [if perspective { 640 } else { 0 }, 768] {
+                for y in [0, 768] {
                     let sample = image::imageops::crop_imm(&img, x, y, 128, 128);
                     let count = sample.to_image().pixels().filter(|p| p[0] < 251).count();
                     if enabled {
@@ -450,8 +446,28 @@ fn metal_dialog_gallery() {
             ctx.set_theme(ThemePreference::Dark);
         }
         for key in [
-            "drill", "size", "delete", "rename", "help", "add", "check", "advanced", "align",
-            "create", "library", "import", "groups", "array", "level", "prompt",
+            "drill",
+            "pegboard",
+            "peg-holes",
+            "size",
+            "delete",
+            "rename",
+            "help",
+            "add",
+            "check",
+            "advanced",
+            "align",
+            "create",
+            "settings",
+            "templates",
+            "backups",
+            "updates",
+            "library",
+            "import",
+            "groups",
+            "array",
+            "level",
+            "prompt",
         ] {
             app.replace(Project::free(Assembly::demo()), None);
             app.bench.pick = vec![1, 3];
@@ -487,6 +503,18 @@ fn metal_dialog_gallery() {
                         b.open_height(a);
                     }
                 }
+                "pegboard" | "peg-holes" => {
+                    *a = Assembly::default();
+                    let id = a.add("PEGBOARD-600-450-P25", V::ZERO);
+                    b.pick = vec![id];
+                    b.activate = Some(Pane::Props);
+                    b.fit(a);
+                    if key == "peg-holes" {
+                        let mut drill = super::super::drill::Drill::new(a.get(id).unwrap());
+                        drill.mounting_corners();
+                        b.edit.drill = Some(drill);
+                    }
+                }
                 "drill" => {
                     let mut p = Project::default().catalog_shelf().unwrap();
                     let panel = p.assembly.as_mut().unwrap().get_mut(9).unwrap();
@@ -497,7 +525,7 @@ fn metal_dialog_gallery() {
                     b.edit.resize = Some(super::super::edit::Resize {
                         original: v,
                         target: v,
-                        uniform: true,
+                        uniform: false,
                         error: None,
                     });
                 }
@@ -518,6 +546,10 @@ fn metal_dialog_gallery() {
                 "advanced" => b.edit.advanced = true,
                 "align" => b.open_alignment(a),
                 "create" => app.begin_create(),
+                "settings" => app.open_settings(crate::projects::settings::Section::General),
+                "templates" => app.open_settings(crate::projects::settings::Section::Templates),
+                "backups" => app.open_settings(crate::projects::settings::Section::Backup),
+                "updates" => app.open_settings(crate::projects::settings::Section::Updates),
                 "library" => app.show_templates(),
                 "import" => app.import_backup("tests/fixtures/legacy.json".into()),
                 _ => unreachable!(),
@@ -532,7 +564,7 @@ fn metal_dialog_gallery() {
                 let img = render(&rs, &ctx, output);
                 if i == 5 {
                     let bounds = ctx.data(|d| d.get_temp::<Rect>(Id::new("dialog-bounds")));
-                    if key != "groups" && key != "prompt" {
+                    if !matches!(key, "groups" | "prompt" | "pegboard") {
                         let rect = bounds.unwrap();
                         println!("{key} {dark} {rect:?}");
                         if !Rect::from_min_size(Pos2::ZERO, size)
@@ -586,8 +618,8 @@ fn metal_rotation_dial_is_only_visible_while_dragging() {
     let (view, pivot, _, idle) = frame(vec![]);
     assert!(!idle);
     let center = view.project(pivot);
-    let eye = view.eye_at(pivot);
-    let side = handles::project_axis(&view, pivot, V::Y.cross(eye)).normalized() * 75.;
+    let eye = view.eye;
+    let side = handles::project_axis(&view, V::Y.cross(eye)).normalized() * 75.;
     let front = -side.rot90() * eye.y;
     let from = center + front;
     let to = center + (front + side) * std::f32::consts::FRAC_1_SQRT_2;
@@ -664,6 +696,259 @@ fn metal_corner_add_three_axes() {
             if idx == 4 {
                 image.save(dir.join(format!("corner-{step}.png"))).unwrap();
             }
+        }
+    }
+}
+
+#[test]
+fn metal_two_part_gap_overlay() {
+    let ctx = Context::default();
+    let rs = render_state();
+    let mut cc = eframe::CreationContext::_new_kittest(ctx.clone());
+    cc.wgpu_render_state = Some(rs.clone());
+    let mut app = Studio::new(&cc);
+    let mut a = Assembly::default();
+    for pos in [V::ZERO, V::new(260., 115.5, 186.)] {
+        let id = a.add("PANEL-001", pos);
+        a.get_mut(id).unwrap().size = V::new(200., 18., 140.);
+    }
+    let third = a.add("SHAFT-10-500", V::X * 350.);
+    a.get_mut(third).unwrap().hidden = true;
+    app.replace(Project::free(a), None);
+    app.bench.activate = Some(Pane::Props);
+    let tilt = app.cam.tilt;
+    let mut previous = vec![];
+    for (ids, dims, name, yaw, elevation, zoom) in [
+        (vec![1, 2], false, "gap", -0.6, tilt, 1.1),
+        (vec![2, 1], true, "guides", -0.6, tilt, 1.1),
+        (vec![1, 2], false, "front", 0., 0., 1.1),
+        (vec![1, 2], false, "top", 0., 1.565, 0.15),
+        (vec![1, third], true, "", -0.6, tilt, 1.1),
+        (vec![1, 2, third], true, "", -0.6, tilt, 1.1),
+        (vec![], false, "", -0.6, tilt, 1.1),
+    ] {
+        let expected = !name.is_empty();
+        app.cam.yaw = yaw;
+        app.cam.tilt = elevation;
+        app.cam.zoom = zoom;
+        app.bench.pick = ids;
+        app.dims = dims;
+        for i in 0..3 {
+            let raw = RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1408., 896.))),
+                ..Default::default()
+            };
+            let output = ctx.run_ui(raw, |ui| app.ui(ui, &mut eframe::Frame::_new_kittest()));
+            if i == 2 {
+                let mut labels = vec![];
+                for name in ["X 60 mm", "Y 97.5 mm", "Z 46 mm"] {
+                    let found = output.shapes.iter().find_map(|s| match &s.shape {
+                        Shape::Text(t) if t.galley.text() == name => {
+                            Some(Rect::from_min_size(t.pos, t.galley.size()))
+                        }
+                        _ => None,
+                    });
+                    assert_eq!(found.is_some(), expected, "{name}");
+                    if let Some(rect) = found {
+                        let canvas = ctx
+                            .data(|d| d.get_temp::<Rect>(Id::new("test-canvas")))
+                            .unwrap();
+                        assert!(
+                            canvas.contains_rect(rect) && rect.bottom() < canvas.bottom() - 70.
+                        );
+                        assert!(
+                            labels
+                                .iter()
+                                .all(|other| !rect.expand(8.).intersects(*other))
+                        );
+                        labels.push(rect);
+                    }
+                }
+                if name == "guides" {
+                    assert_eq!(
+                        labels, previous,
+                        "swapping parts should not move the rulers"
+                    );
+                } else if expected {
+                    assert_ne!(labels, previous, "rulers must follow the camera");
+                }
+                previous = labels;
+            }
+            if expected && let Some(dir) = std::env::var_os("AXISFRAME_GAP_PREVIEW") {
+                let img = render(&rs, &ctx, output);
+                if i == 2 {
+                    img.save(std::path::Path::new(&dir).join(format!("{name}.png")))
+                        .unwrap();
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn metal_header_labels_survive_theme_switch() {
+    let ctx = Context::default();
+    let rs = render_state();
+    let mut cc = eframe::CreationContext::_new_kittest(ctx.clone());
+    cc.wgpu_render_state = Some(rs.clone());
+    let mut app = Studio::new(&cc);
+    let mut settings = Pos2::ZERO;
+    let mut bars = vec![];
+    for (name, theme, hover) in [
+        ("light", ThemePreference::Light, false),
+        ("dark", ThemePreference::Dark, false),
+        ("hover", ThemePreference::Dark, true),
+        ("back", ThemePreference::Light, false),
+    ] {
+        ctx.set_theme(theme);
+        for i in 0..12 {
+            let raw = RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1408., 896.))),
+                events: vec![Event::PointerMoved(if hover {
+                    settings
+                } else {
+                    pos2(2., 2.)
+                })],
+                ..Default::default()
+            };
+            let output = ctx.run_ui(raw, |ui| app.ui(ui, &mut eframe::Frame::_new_kittest()));
+            if let Some(center) = output.shapes.iter().find_map(|item| match &item.shape {
+                Shape::Text(t) if t.galley.text() == "设置" => {
+                    Some(t.pos + t.galley.size() * 0.5)
+                }
+                _ => None,
+            }) {
+                settings = center;
+            }
+            let img = render(&rs, &ctx, output);
+            if i == 11 {
+                let bar = image::imageops::crop_imm(&img, 0, 0, 1408, 62).to_image();
+                if let Some(dir) = std::env::var_os("AXISFRAME_HEADER_PREVIEW") {
+                    bar.save(std::path::PathBuf::from(dir).join(format!("{name}.png")))
+                        .unwrap();
+                }
+                bars.push(bar);
+            }
+        }
+    }
+    // The label strings can be correct while their glyphs sample an old font atlas.
+    // Compare the actual ink inside the settings label, including its hovered state.
+    assert_ne!(settings, Pos2::ZERO);
+    let mask = |idx: usize| {
+        image::imageops::crop_imm(
+            &bars[idx],
+            settings.x as u32 - 13,
+            settings.y as u32 - 7,
+            26,
+            14,
+        )
+        .to_image()
+        .pixels()
+        .map(|p| if idx == 0 { p[1] < 128 } else { p[1] > 143 })
+        .collect::<Vec<_>>()
+    };
+    let original = mask(0);
+    assert!(original.iter().filter(|&&p| p).count() > 30);
+    for idx in [1, 2] {
+        let changed = mask(idx)
+            .iter()
+            .zip(&original)
+            .filter(|(a, b)| a != b)
+            .count();
+        assert!(changed < 30, "Settings glyphs changed in {changed} pixels");
+    }
+    assert!(bars[0] == bars[3], "Header changed after switching back");
+}
+
+#[test]
+fn metal_quick_turn_gallery() {
+    let ctx = Context::default();
+    let rs = render_state();
+    let mut cc = eframe::CreationContext::_new_kittest(ctx.clone());
+    cc.wgpu_render_state = Some(rs.clone());
+    let mut app = Studio::new(&cc);
+    for (host, shaft) in [(false, false), (true, false), (false, true)] {
+        let mut a = Assembly::default();
+        let id = if shaft {
+            a.add("SHAFT-10-500", V::ZERO)
+        } else if host {
+            let rod = a.add("SHAFT-10-500", V::ZERO);
+            let joint = a.add("EQUAL-CROSS-10-10", V::X * 7.5);
+            a.solve(joint, &[rod], SNAP).unwrap();
+            joint
+        } else {
+            a.add("CORNER-3-10", V::ZERO)
+        };
+        app.replace(Project::free(a.clone()), None);
+        app.bench.room_bg = false;
+        app.bench.pick = vec![id];
+        app.bench.activate = Some(Pane::Props);
+        app.dims = false;
+        app.cam.zoom = if host {
+            4.2
+        } else if shaft {
+            0.85
+        } else {
+            1.45
+        };
+        ctx.set_theme(if host {
+            ThemePreference::Dark
+        } else {
+            ThemePreference::Light
+        });
+        let mut target = Pos2::ZERO;
+        for frame in 0..9 {
+            let raw = RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1408., 896.))),
+                events: match frame {
+                    4 => vec![Event::PointerMoved(target)],
+                    7 => vec![Event::PointerMoved(pos2(1., 1.))],
+                    _ => vec![],
+                },
+                ..Default::default()
+            };
+            let output = ctx.run_ui(raw, |ui| app.ui(ui, &mut eframe::Frame::_new_kittest()));
+            let labels: Vec<_> = output
+                .shapes
+                .iter()
+                .filter_map(|s| {
+                    if let Shape::Text(t) = &s.shape {
+                        Some((t.galley.text(), t.pos + t.galley.size() * 0.5))
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            if frame == 3 {
+                let buttons: Vec<_> = labels
+                    .iter()
+                    .filter(|(name, _)| *name == if host { "-45°" } else { "+90°" })
+                    .collect();
+                assert_eq!(buttons.len(), if host { 1 } else { 3 });
+                target = buttons[usize::from(!host && !shaft)].1;
+            }
+            if frame == 6 || frame == 8 {
+                assert_eq!(
+                    labels.iter().any(|(text, _)| text.starts_with("预览 ·")),
+                    frame == 6
+                );
+            }
+            let image = render(&rs, &ctx, output);
+            if frame == 6
+                && let Some(dir) = std::env::var_os("AXISFRAME_TOOLBAR_PREVIEW")
+            {
+                image
+                    .save(std::path::PathBuf::from(dir).join(if shaft {
+                        "turn-rod.png"
+                    } else if host {
+                        "turn-shaft.png"
+                    } else {
+                        "turn-xyz.png"
+                    }))
+                    .unwrap();
+            }
+            assert_eq!(app.project.assembly.as_ref(), Some(&a));
+            assert!(app.undo.is_empty());
         }
     }
 }

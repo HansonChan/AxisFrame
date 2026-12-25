@@ -74,7 +74,7 @@ fn unit(ui: &mut Ui, text: &str) {
         c.muted,
     );
 }
-fn number(ui: &mut Ui, name: &str, field: DragValue<'_>, suffix: &str) -> bool {
+fn number(ui: &mut Ui, name: &str, field: impl Widget, suffix: &str) -> bool {
     let mut changed = false;
     row(ui, name, |ui| {
         let response = ui.add_sized([(ui.available_width() - UNIT).max(38.), HEIGHT], field);
@@ -160,7 +160,8 @@ fn triplet(ui: &mut Ui, labels: [&str; 3], values: &mut [f32; 3], mins: [f32; 3]
                 .range(mins[i]..=6000.)
                 .clamp_existing_to_range(false)
                 .speed(0.5)
-                .max_decimals(2),
+                .max_decimals(2)
+                .custom_formatter(|v, _| precision::mm_text(v as f32)),
             "mm",
         );
     }
@@ -234,16 +235,21 @@ pub(super) fn dimensions(ui: &mut Ui, p: &mut Part) {
         let factors = V::new(p.factor(0), p.factor(1), p.factor(2));
         let world = p.size * factors;
         let mut dims = [world.x, world.z, world.y];
-        triplet(
-            ui,
-            [
-                tr!("长度", "Length"),
-                tr!("宽度", "Width"),
-                tr!("厚度", "Thickness"),
-            ],
-            &mut dims,
-            [50., 50., 1.],
-        );
+        for ((label, min), value) in [
+            (tr!("长度", "Length"), 50.),
+            (tr!("宽度", "Width"), 50.),
+            (tr!("厚度", "Thickness"), 1.),
+        ]
+        .into_iter()
+        .zip(&mut dims)
+        {
+            number(
+                ui,
+                label,
+                precision::size_input(value, min, 6000., ""),
+                "mm",
+            );
+        }
         let edited = V::new(dims[0], dims[2], dims[1]);
         for k in 0..3 {
             if edited[k] != world[k] {
@@ -251,6 +257,9 @@ pub(super) fn dimensions(ui: &mut Ui, p: &mut Part) {
             }
         }
         if d.family == "pegboard-600" {
+            ui.add_space(4.);
+            ui.separator();
+            ui.strong(tr!("规则孔阵", "Hole grid"));
             let mut dims = [p.grid.diameter, p.grid.pitch, p.grid.margin];
             triplet(
                 ui,
@@ -330,9 +339,7 @@ pub(super) fn dimensions(ui: &mut Ui, p: &mut Part) {
         if number(
             ui,
             tr!("长度", "Length"),
-            DragValue::new(&mut length)
-                .range(10. * factor..=6000. * factor)
-                .max_decimals(2),
+            precision::size_input(&mut length, 10. * factor, 6000. * factor, ""),
             "mm",
         ) {
             p.size.y = length / factor;
@@ -394,7 +401,7 @@ fn chip(ui: &Ui, rect: Rect, mat: Material) {
     ui.painter().rect_stroke(
         square,
         4,
-        Stroke::new(1., Color32::from_black_alpha(35)),
+        Stroke::new(1., crate::ui::Palette::of(ui).swatch_border),
         StrokeKind::Inside,
     );
 }

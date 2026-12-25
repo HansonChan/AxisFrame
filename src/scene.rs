@@ -10,7 +10,6 @@ use std::f32::consts::{PI, TAU};
 
 #[derive(Clone, Copy)]
 pub struct Camera {
-    pub perspective: bool,
     pub yaw: f32,
     pub tilt: f32,
     pub zoom: f32,
@@ -19,9 +18,8 @@ pub struct Camera {
 impl Default for Camera {
     fn default() -> Self {
         Self {
-            perspective: false,
-            yaw: 0.57,
-            tilt: 0.39,
+            yaw: Self::ISO.0,
+            tilt: Self::ISO.1,
             zoom: 1.,
             pan: Delta::ZERO,
         }
@@ -29,21 +27,52 @@ impl Default for Camera {
 }
 pub struct View {
     pub m: Mat4,
-    pub camera: Option<(V, f32)>,
     pub eye: V,
     pub scale: f32,
     pub rect: Rect,
 }
+// Wrap after a full turn without stopping or reflecting at the poles.
+pub fn orbit_angles(start: Delta, drag: Delta, reverse: bool, speed: Delta) -> Delta {
+    let angles = start + (if reverse { drag } else { -drag }) * speed;
+    vec2(angles.x % TAU, angles.y % TAU)
+}
+
+// Derive right from yaw, not world-up cross eye, which vanishes at a
+// vertical view and reverses as soon as the camera passes over the top.
+pub fn orbit_basis(yaw: f32, tilt: f32) -> (V, V) {
+    let (s, c) = yaw.sin_cos();
+    let (v, t) = tilt.sin_cos();
+    (V::new(s * t, v, c * t), V::new(c, 0., -s))
+}
+
 impl Camera {
+    // Look along (1, 1, 1). Elevation = asin(1 / sqrt(3)), so all axes
+    // foreshorten equally and the two ground axes appear at ±30 degrees.
+    pub const ISO: (f32, f32) = (std::f32::consts::FRAC_PI_4, 0.615_479_7);
+
+    pub fn orbit(self, drag: Delta, reverse: bool) -> Self {
+        let angles = orbit_angles(vec2(self.yaw, self.tilt), drag, reverse, vec2(0.008, 0.007));
+        Self {
+            yaw: angles.x,
+            tilt: angles.y,
+            ..self
+        }
+    }
+
+    pub fn can_drag_layer(self) -> bool {
+        self.tilt.cos().abs() > 0.09
+    }
+
+    pub fn aligned(self, yaw: f32, tilt: f32) -> bool {
+        (self.tilt - tilt).cos() > 0.999_999_5 && (self.yaw - yaw).cos() > 0.999_999_5
+    }
+
     pub fn view(self, r: Rect, p: &Project) -> View {
-        let (s, c) = self.yaw.sin_cos();
-        let (v, t) = self.tilt.sin_cos();
-        let eye = V::new(s * t, v, c * t);
-        let right = V::new(c, 0., -s);
+        let (eye, right) = orbit_basis(self.yaw, self.tilt);
         let up = eye.cross(right);
-        let w = c.abs() * p.width as f32 + s.abs() * p.depth as f32;
-        let h =
-            t * p.height as f32 + v.abs() * (s.abs() * p.width as f32 + c.abs() * p.depth as f32);
+        let size = V::new(p.width as f32, p.height as f32, p.depth as f32);
+        let w = right.abs().dot(size);
+        let h = up.abs().dot(size);
         let scale =
             ((r.width() - 132.).max(80.) / w).min((r.height() - 172.).max(100.) / h) * self.zoom;
         let center =
@@ -53,7 +82,6 @@ impl Camera {
             * Mat4::look_at_rh(center + eye * 20000., center, up);
         View {
             m,
-            camera: None,
             eye,
             scale,
             rect: r,
@@ -272,10 +300,7 @@ pub fn mesh(p: &Project, selected: Option<usize>, glass: &mut Vec<ClearPanel>) -
 use crate::assembly::{Assembly, Part};
 impl Camera {
     pub fn assembly_view(self, r: Rect, focus: V, span: f32) -> View {
-        let (s, c) = self.yaw.sin_cos();
-        let (v, t) = self.tilt.sin_cos();
-        let eye = V::new(s * t, v, c * t);
-        let right = V::new(c, 0., -s);
+        let (eye, right) = orbit_basis(self.yaw, self.tilt);
         let up = eye.cross(right);
         let scale = ((r.width() - 100.)
             .max(140.)
@@ -284,50 +309,19 @@ impl Camera {
             * self.zoom;
         let center = focus + (up * self.pan.y - right * self.pan.x) / scale;
         let (x, y) = (r.width() / scale * 0.5, r.height() / scale * 0.5);
-        let (m, camera) = if self.perspective {
-            // A long lens limits apparent enlargement without changing the scale
-            // at the focus plane. The fitted span is the bounding-box diagonal.
-            let distance = span.max(60.) * 6.;
-            let at = center + eye * distance;
-            let projection = Mat4::perspective_rh(
-                2. * (y / distance).atan(),
-                x / y,
-                distance * 0.002,
-                distance + 170000.,
-            );
-            (
-                projection * Mat4::look_at_rh(at, center, up),
-                Some((at, distance)),
-            )
-        } else {
-            (
-                Mat4::orthographic_rh(-x, x, -y, y, 0.1, 170000.)
-                    * Mat4::look_at_rh(center + eye * 85000., center, up),
-                None,
-            )
-        };
+        // Center the depth range on the model. A distant artificial eye
+        // would lose precision on small parts at high zoom.
+        let m = Mat4::orthographic_rh(-x, x, -y, y, -85000., 85000.)
+            * Mat4::look_to_rh(center, -eye, up);
         View {
             m,
             eye,
-            camera,
             scale,
             rect: r,
         }
     }
 }
 impl View {
-    pub fn eye_at(&self, p: V) -> V {
-        self.camera
-            .map_or(self.eye, |(at, _)| (at - p).normalize_or_zero())
-    }
-    pub fn scale_at(&self, p: V) -> f32 {
-        self.camera.map_or(self.scale, |(_, d)| {
-            self.scale * d / (self.m * p.extend(1.)).w.max(d * 0.002)
-        })
-    }
-    pub fn motion_at(&self, p: V, delta: Delta) -> V {
-        self.motion(delta) * (self.scale / self.scale_at(p))
-    }
     pub fn motion(&self, d: Delta) -> V {
         let right = self.m.row(0).truncate().normalize();
         let up = self.m.row(1).truncate().normalize();
@@ -338,21 +332,8 @@ impl View {
     }
     pub fn hit_point(&self, a: &Assembly, pos: Pos2) -> Option<(u32, V)> {
         let n = (pos - self.rect.center()) / self.rect.size() * 2.;
-        let (start, ray) = if let Some((at, _)) = self.camera {
-            let slope = self.m.row(0).truncate();
-            let up = self.m.row(1).truncate();
-            (
-                at,
-                (-self.eye + slope * (n.x / slope.length_squared())
-                    - up * (n.y / up.length_squared()))
-                .normalize(),
-            )
-        } else {
-            (
-                self.m.inverse().transform_point3(V::new(n.x, -n.y, 0.)),
-                -self.eye,
-            )
-        };
+        let start = self.m.inverse().transform_point3(V::new(n.x, -n.y, 0.));
+        let ray = -self.eye;
         let mut nearest = f32::MAX;
         let mut hit = None;
         for p in &a.parts {
@@ -361,7 +342,7 @@ impl View {
             let origin = q * (start - p.pos) - mid;
             let dir = q * ray;
             if p.bores.is_empty() && p.def().family != "pegboard-600" {
-                half = half.max(V::splat((4. / self.scale_at(p.pos)).min(12.)));
+                half = half.max(V::splat((4. / self.scale).min(12.)));
             }
             let mut near = 0f32;
             let mut far = f32::MAX;
@@ -527,7 +508,10 @@ pub fn assembly_batches(
         } else {
             for (i, g) in d.chunks.iter().enumerate() {
                 let q = p.joint_q(i);
-                let color = if g.group == "rubber" {
+                let color = if kind == 7. {
+                    // The translucent source pose also covers rubber and bolts.
+                    steel
+                } else if g.group == "rubber" {
                     [0.19, 0.2, 0.23, 0.]
                 } else if g.group == "dark-metal" {
                     [0.38, 0.4, 0.45, 1.]
@@ -624,7 +608,6 @@ fn rack_posts_keep_parallel_edges_across_orbit_and_zoom() {
                 tilt,
                 zoom,
                 pan: vec2(25., -51.),
-                ..Camera::default()
             };
             let v = cam.assembly_view(rect, focus, 900.);
             let edge = |start| v.project(start + V::Y * 500.) - v.project(start);
@@ -634,15 +617,61 @@ fn rack_posts_keep_parallel_edges_across_orbit_and_zoom() {
                     assert!((edge(V::new(x, 0., z)) - reference).length() < 0.01);
                 }
             }
-            let lens = Camera {
-                perspective: true,
-                ..cam
+            for axis in [V::X, V::Y, V::Z] {
+                let segment = |p| v.project(p + axis * 180.) - v.project(p);
+                assert!(
+                    (segment(focus + v.eye * 450.) - segment(focus - v.eye * 450.)).length() < 0.01
+                );
             }
-            .assembly_view(rect, focus, 900.);
-            assert!((lens.scale_at(focus) - v.scale_at(focus)).abs() < 0.001);
-            let near = lens.scale_at(focus + lens.eye * 450.);
-            let far = lens.scale_at(focus - lens.eye * 450.);
-            assert!(near > far && near / far < 1.19);
+        }
+    }
+}
+
+#[test]
+fn isometric_axes_are_equal_and_separated_by_120_degrees() {
+    for size in [vec2(500., 850.), vec2(1400., 680.)] {
+        let r = Rect::from_min_size(Pos2::new(35., 71.), size);
+        let camera = Camera::default();
+        for v in [
+            camera.assembly_view(r, V::ZERO, 720.),
+            camera.view(r, &Project::default()),
+        ] {
+            let [x, y, z] =
+                [V::X, V::Y, V::Z].map(|axis| v.project(axis * 100.) - v.project(V::ZERO));
+            assert!(y.x.abs() < 0.001 && y.y < 0.);
+            assert!((x.angle().to_degrees() - 30.).abs() < 0.01);
+            assert!((z.angle().to_degrees() - 150.).abs() < 0.01);
+            for (a, b) in [(x, y), (y, z), (z, x)] {
+                assert!((a.length() - b.length()).abs() < 0.001);
+                assert!((a.normalized().dot(b.normalized()) + 0.5).abs() < 0.0001);
+            }
+        }
+    }
+}
+
+#[test]
+fn vertical_orbit_keeps_screen_basis_and_shelf_bounds() {
+    let r = Rect::from_min_size(Pos2::ZERO, vec2(900., 720.));
+    let p = Project::default();
+    for degrees in -360..=360 {
+        let camera = Camera {
+            tilt: (degrees as f32).to_radians(),
+            ..Default::default()
+        };
+        let view = camera.view(r, &p);
+        assert!(view.m.is_finite() && view.scale > 0.);
+        let half = V::new(p.width as f32, p.height as f32, p.depth as f32) * 0.5;
+        for x in [-half.x, half.x] {
+            for y in [0., half.y * 2.] {
+                for z in [-half.z, half.z] {
+                    assert!(r.contains(view.project(V::new(x, y, z))));
+                }
+            }
+        }
+        if degrees % 180 == 0 {
+            assert!(camera.can_drag_layer());
+        } else if degrees % 90 == 0 {
+            assert!(!camera.can_drag_layer());
         }
     }
 }

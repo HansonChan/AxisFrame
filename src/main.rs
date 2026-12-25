@@ -80,6 +80,9 @@ fn configure(ctx: &Context) {
     shadcn_egui::Theme::vega()
         .fonts(&SOURCE_HAN, None)
         .apply(ctx);
+    // egui rebuilds the font atlas when text options change, but shadcn-egui
+    // caches glyph UVs across frames. Keep rasterization stable across themes.
+    let text_options = Visuals::light().text_options;
     for theme in [Theme::Light, Theme::Dark] {
         let colors = ui::Palette::new(theme == Theme::Dark);
         ctx.set_visuals_of(
@@ -91,9 +94,16 @@ fn configure(ctx: &Context) {
             },
         );
         ctx.style_mut_of(theme, |s| {
+            s.visuals.text_options = text_options;
             s.visuals.override_text_color = Some(colors.ink);
             s.visuals.panel_fill = colors.panel;
             s.visuals.widgets.noninteractive.bg_stroke = Stroke::new(1., colors.line);
+            if theme == Theme::Dark {
+                s.visuals.widgets.inactive.bg_fill = Color32::from_rgb(88, 97, 106);
+                s.visuals.widgets.inactive.fg_stroke = Stroke::new(1.5, colors.ink);
+                s.visuals.widgets.hovered.bg_fill = colors.tint;
+                s.visuals.widgets.hovered.fg_stroke.color = colors.accent;
+            }
             s.visuals.widgets.inactive.weak_bg_fill = colors.soft;
             s.visuals.widgets.inactive.bg_stroke = Stroke::NONE;
             s.visuals.widgets.hovered.weak_bg_fill = colors.tint;
@@ -453,15 +463,14 @@ impl eframe::App for Studio {
         }
         self.updates
             .poll(ctx, !cfg!(test) && self.capture.is_none());
-        if !self.updates.open
-            && !self.library.has_dialog()
+        if !self.library.has_dialog()
             && !self.bench.block_keys()
             && let Some(file) =
                 ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
         {
             self.dropped(file);
         }
-        let file_overlay = self.library.has_dialog() || self.updates.open;
+        let file_overlay = self.library.has_dialog();
         if file_overlay {
             root.visuals_mut().disabled_alpha = 1.;
             root.disable();
@@ -491,11 +500,11 @@ impl eframe::App for Studio {
             self.commit();
             self.save_preferences(ctx);
         }
-        if self.updates.open {
-            self.updates.dialog(ctx);
-        } else if self.library.creating() {
+        if self.library.creating() {
             self.create_dialog(ctx);
-        } else if file_overlay && !self.manage(ctx) && !self.library.imports.is_empty() {
+        } else if self.settings_open() {
+            self.settings_dialog(ctx);
+        } else if file_overlay && !self.library.imports.is_empty() {
             self.import_picker(ctx);
             if self.library.imports.is_empty() {
                 ctx.request_repaint();

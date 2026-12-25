@@ -16,7 +16,7 @@ fn depth(p:vec2<i32>)->f32{
     let dx=vec2<i32>(1,0);
     let dy=vec2<i32>(0,1);
     let bend=max(abs(depth(p+dx)+depth(p-dx)-2.*c),abs(depth(p+dy)+depth(p-dy)-2.*c));
-    let threshold=select(0.000024,0.004*max(0.0002,1.-c),camera.dims.w>0.);
+    let threshold=0.000024;
     let tone=mix(vec3(0.05,0.09,0.13),vec3(0.94,0.97,0.99),camera.eye.w);
     let opacity=smoothstep(threshold,threshold*3.,bend)*select(0.24,0.43,c==1.);
     return vec4(tone,opacity);

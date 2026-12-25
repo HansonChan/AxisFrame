@@ -8,8 +8,16 @@ pub(crate) struct Appearance {
     pub dark: bool,
     #[serde(default)]
     pub updates_disabled: bool,
+    #[serde(default = "default_show_gaps")]
+    pub show_gaps: bool,
+    #[serde(default)]
+    pub reverse_orbit: bool,
     pub rgb: [u8; 3],
     pub room: bool,
+}
+// Existing installations showed the rulers automatically.
+fn default_show_gaps() -> bool {
+    true
 }
 pub(crate) struct Preferences {
     file: PathBuf,
@@ -21,6 +29,8 @@ impl Studio {
         Appearance {
             english: self.english,
             updates_disabled: self.updates.disabled,
+            show_gaps: self.bench.show_gaps,
+            reverse_orbit: self.bench.reverse_orbit,
             dark: ctx.global_style().visuals.dark_mode,
             rgb,
             room,
@@ -34,6 +44,8 @@ impl Studio {
             saved = settings;
             self.english = saved.english;
             self.updates.disabled = saved.updates_disabled;
+            self.bench.show_gaps = saved.show_gaps;
+            self.bench.reverse_orbit = saved.reverse_orbit;
             language::set(self.english);
             self.bench.set_background(saved.rgb, saved.room);
             ctx.set_theme(if saved.dark {

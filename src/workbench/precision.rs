@@ -1,5 +1,193 @@
 use super::*;
 
+pub(super) fn mm_text(value: f32) -> String {
+    format!("{value:.3}")
+        .trim_end_matches('0')
+        .trim_end_matches('.')
+        .to_owned()
+}
+
+// Keep precise keyboard input, including existing fractional dimensions.
+// egui accumulates sub-millimetre pointer motion across drag frames.
+pub(super) fn size_input<'a>(
+    value: &'a mut f32,
+    min: f32,
+    max: f32,
+    suffix: &'static str,
+) -> impl Widget + 'a {
+    move |ui: &mut Ui| {
+        let response = ui.add(
+            DragValue::new(value)
+                .range(min..=max)
+                .clamp_existing_to_range(false)
+                .speed(0.5)
+                .max_decimals(2)
+                .custom_formatter(|n, _| mm_text(n as f32))
+                .suffix(suffix),
+        );
+        if response.dragged() && response.changed() {
+            *value = snap_mm(*value, min, max);
+        }
+        response
+    }
+}
+
+// Measurements live on the canvas painter, so they never intercept a drag.
+pub(super) fn paint_gaps(p: &Painter, view: &View, a: &Part, b: &Part) {
+    // Keep the same dimension path if the user swaps the fixed and moving parts.
+    let (mut start, end) = if a.id < b.id {
+        a.gap_points(b)
+    } else {
+        b.gap_points(a)
+    };
+    let gap = (end - start).abs();
+    let pivot = view.project((a.pos + b.pos) * 0.5);
+    let mut safe = view.rect.shrink(10.);
+    safe.min.y += 62.;
+    safe.max.y -= 65.;
+    let gizmo = Rect::from_center_size(pivot, vec2(150., 150.));
+    let parts = [handles::projected(view, a), handles::projected(view, b)];
+    let mut occupied = Vec::new();
+    let mut labels = Vec::new();
+    let axes = ["X", "Y", "Z"];
+    let mut zero = Vec::new();
+    let mut spans = Vec::new();
+    for k in 0..3 {
+        let from = view.project(start);
+        start[k] = end[k];
+        let to = view.project(start);
+        if gap[k] < 0.0005 {
+            zero.push(format!("{} 0", axes[k]));
+        } else {
+            spans.push((
+                from,
+                to,
+                format!("{} {} mm", axes[k], mm_text(gap[k])),
+                COLORS[k],
+            ));
+        }
+    }
+    // Never invent a length when the projected outlines touch or overlap.
+    let mut note = (!zero.is_empty()).then(|| format!("{} mm", zero.join("   ·   ")));
+    if spans.is_empty() {
+        let point = view.project(end);
+        spans.push((point, point, note.take().unwrap(), Color32::from_gray(105)));
+    }
+    for (from, to, text, color) in spans {
+        let middle = from.lerp(to, 0.5);
+        let delta = to - from;
+        let length = delta.length();
+        let dir = if length >= 2. {
+            delta / length
+        } else {
+            Vec2::X
+        };
+        let label = p.layout_no_wrap(text, FontId::proportional(13.), INK);
+        let sub = note
+            .take()
+            .map(|text| p.layout_no_wrap(text, FontId::proportional(11.), Color32::from_gray(92)));
+        let size = vec2(
+            label.size().x.max(sub.as_ref().map_or(0., |s| s.size().x)) + 18.,
+            label.size().y + 10. + sub.as_ref().map_or(0., |s| s.size().y + 2.),
+        );
+        // Prefer the nearest side of the span with room for a horizontal reading.
+        let mut best = f32::INFINITY;
+        let mut rect = Rect::NOTHING;
+        let mut offset = Vec2::ZERO;
+        let room = safe.shrink2(size * 0.5);
+        for sign in [1., -1.] {
+            let normal = dir.rot90() * sign;
+            let pad = normal.abs().dot(size) * 0.5 + 8.;
+            for distance in [14., 40., 72., 102., 134.] {
+                let base = middle + normal * (distance + pad);
+                // Keep the dimension line itself clear of the central transform handles.
+                let origin = from + normal * distance;
+                let closest = origin + dir * (pivot - origin).dot(dir).clamp(0., length);
+                let handle_penalty = (82. - closest.distance(pivot)).max(0.) * 2.;
+                // Stagger nearly parallel readings, especially in front and top views.
+                for shift in [0., size.x + 6., -size.x - 6.] {
+                    let pos = base + dir * shift;
+                    let center = if room.is_positive() {
+                        room.clamp(pos)
+                    } else {
+                        safe.center()
+                    };
+                    let candidate = Rect::from_center_size(center, size);
+                    let mut score =
+                        distance + handle_penalty + center.distance(pos) * 3. + shift.abs() * 2.;
+                    if gizmo.intersects(candidate) {
+                        score += 500.;
+                    }
+                    if parts.iter().any(|part| part.intersects(candidate)) {
+                        score += 45.;
+                    }
+                    if occupied
+                        .iter()
+                        .any(|other| candidate.expand(5.).intersects(*other))
+                    {
+                        score += 5000.;
+                    }
+                    if score < best {
+                        best = score;
+                        rect = candidate;
+                        offset = normal * distance;
+                    }
+                }
+            }
+        }
+        occupied.push(rect);
+        let stroke = Stroke::new(1.7, color);
+        let fine = Stroke::new(1., color);
+        if length >= 2. {
+            // Screen-space extension lines preserve the measured endpoints at any zoom.
+            for at in [from, to] {
+                p.line_segment([at, at + offset], fine);
+                let tick = dir.rot90() * 5.;
+                p.line_segment([at + offset - tick, at + offset + tick], stroke);
+            }
+            let line = [from + offset, to + offset];
+            p.line_segment(line, Stroke::new(3.5, Color32::from_white_alpha(165)));
+            p.line_segment(line, stroke);
+            if length >= 19. {
+                for (tip, direction) in [(from + offset, dir), (to + offset, -dir)] {
+                    let base = tip + direction * 7.;
+                    let side = direction.rot90() * 3.;
+                    p.add(Shape::convex_polygon(
+                        vec![tip, base + side, base - side],
+                        color,
+                        Stroke::NONE,
+                    ));
+                }
+            }
+        } else {
+            // Looking straight down an axis: use a point and a leader, not a fake bar.
+            offset = Vec2::ZERO;
+            p.circle(middle, 3., WHITE, stroke);
+        }
+        let anchor = middle + offset;
+        p.line_segment([anchor, rect.clamp(anchor)], fine);
+        labels.push((rect, label, sub, color));
+    }
+    for (rect, label, sub, color) in labels {
+        p.rect(rect, 6, WHITE, Stroke::new(1.2, color), StrokeKind::Inside);
+        p.galley(
+            pos2(rect.center().x - label.size().x * 0.5, rect.top() + 5.),
+            label,
+            INK,
+        );
+        if let Some(sub) = sub {
+            p.galley(
+                pos2(
+                    rect.center().x - sub.size().x * 0.5,
+                    rect.bottom() - sub.size().y - 5.,
+                ),
+                sub,
+                INK,
+            );
+        }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Pair {
     ids: Option<(u32, u32)>,
@@ -49,7 +237,7 @@ impl Bench {
         {
             let hint = match issue {
                 Overlap::NeedsHole => tr!(
-                    "层板需要打孔，选中层板后点「打孔 → 按光轴打孔」。",
+                    "板材需要打孔，选中板材后点「打孔 → 按光轴打孔」。",
                     "Drill the board using Drill → From shafts."
                 ),
                 Overlap::CheckHole => tr!(
@@ -58,7 +246,7 @@ impl Bench {
                 ),
                 Overlap::Solid => tr!("两个零件可能重叠", "Parts may overlap"),
             };
-            ui.colored_label(Color32::from_rgb(204, 94, 26), hint);
+            ui.colored_label(crate::ui::Palette::of(ui).warning, hint);
         } else {
             small(
                 ui,

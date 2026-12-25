@@ -7,10 +7,58 @@ enum Choice {
     Manage,
 }
 
-// Miniatures use the preset's actual shelf heights and proportions.
-fn preset_card(ui: &mut Ui, title: &str, project: &Project) -> Response {
+pub(super) struct Chooser {
+    personal: Vec<PathBuf>,
+    public: [(&'static str, Result<Project, String>); 5],
+}
+
+fn public_templates() -> [(&'static str, Result<Project, String>); 5] {
+    let [(desk, two), (rack, three), (books, five)] = Project::shelf_presets();
+    [
+        (
+            tr!("洞洞板支架", "Pegboard stand"),
+            decode(include_str!("../../assets/templates/洞洞板支架.axisframe")),
+        ),
+        (
+            tr!("大行自行车架", "Dahon bike rack"),
+            decode(include_str!(
+                "../../assets/templates/大行自行车架.axisframe"
+            )),
+        ),
+        (rack, three.catalog_shelf()),
+        (desk, two.catalog_shelf()),
+        (books, five.catalog_shelf()),
+    ]
+}
+
+// The catalogue is bundled with the app. Cache only its thumbnails, never an editable project.
+fn preset_card(ui: &mut Ui, title: &str, assembly: &assembly::Assembly) -> Response {
+    let key = Id::new(("public-template", title));
+    let cached = ui
+        .ctx()
+        .data(|d| d.get_temp::<(TextureHandle, String)>(key));
+    let (texture, dimensions) = cached.unwrap_or_else(|| {
+        let (lo, hi) = assembly.extents(true);
+        let size = hi - lo;
+        let dimensions = format!("{:.0} × {:.0} × {:.0} mm", size.x, size.z, size.y);
+        // A vertical pegboard faces along X, so look at its mounting frame, not its edge.
+        let image = if size.z > size.x {
+            preview::render(
+                assembly_batches(assembly, None, &mut Vec::new()),
+                336,
+                172,
+                glam::Vec3::new(1., 0.28, 0.38).normalize(),
+            )
+        } else {
+            preview::assembly_image(assembly, 336, 172)
+        };
+        let thumb = ui.ctx().load_texture(title, image, TextureOptions::LINEAR);
+        ui.ctx()
+            .data_mut(|d| d.insert_temp(key, (thumb.clone(), dimensions.clone())));
+        (thumb, dimensions)
+    });
     let palette = crate::ui::Palette::of(ui);
-    let (rect, res) = ui.allocate_exact_size(vec2(ui.available_width(), 145.), Sense::click());
+    let (rect, res) = ui.allocate_exact_size(vec2(ui.available_width(), 127.), Sense::click());
     let hot = res.hovered() || res.has_focus();
     let p = ui.painter_at(rect);
     p.rect(
@@ -20,53 +68,16 @@ fn preset_card(ui: &mut Ui, title: &str, project: &Project) -> Response {
         Stroke::new(1., if hot { palette.accent } else { palette.line }),
         StrokeKind::Inside,
     );
-    let w = project.width as f32;
-    let d = project.depth as f32;
-    let h = project.height as f32;
-    let scale = ((rect.width() - 32.) / (w + 0.56 * d)).min(78. / (h + 0.35 * d + 0.1 * w));
-    let at = |x: f32, z: f32, y: f32| {
-        rect.center_top()
-            + vec2(0., 51.)
-            + vec2(x + 0.56 * z, 0.1 * x - 0.35 * z - y + h * 0.5) * scale
-    };
-    let [r, g, b] = project
-        .finish
-        .material()
-        .style()
-        .1
-        .map(|n| (n * 255.) as u8);
-    let wood = Color32::from_rgb(r, g, b);
-    let posts = |z: f32| {
-        for x in [-w * 0.44, w * 0.44] {
-            let base = at(x, z, 0.);
-            let top = at(x, z, h);
-            p.line_segment([base, top], Stroke::new(2., palette.muted));
-            p.line_segment(
-                [base - vec2(2., 0.), base + vec2(2., 0.)],
-                Stroke::new(2., palette.muted),
-            );
-        }
-    };
-    posts(d * 0.38);
-    for &level in &project.levels {
-        let point = |x: f32, z: f32| at(x * w * 0.5, z * d * 0.5, level as f32);
-        let corners = vec![
-            point(-1., -1.),
-            point(1., -1.),
-            point(1., 1.),
-            point(-1., 1.),
-        ];
-        p.line_segment(
-            [corners[0], corners[1]],
-            Stroke::new(3., wood.gamma_multiply(0.8)),
-        );
-        p.add(Shape::convex_polygon(
-            corners,
-            wood,
-            Stroke::new(0.7, palette.muted),
-        ));
-    }
-    posts(-d * 0.38);
+    let w = (rect.width() - 12.).min(158.);
+    p.image(
+        texture.id(),
+        Rect::from_center_size(
+            rect.center_top() + vec2(0., 43.),
+            vec2(w, w * texture.aspect_ratio().recip()),
+        ),
+        Rect::from_min_max(Pos2::ZERO, pos2(1., 1.)),
+        Color32::WHITE,
+    );
     let text = |dy, s: &str, size, color| {
         p.text(
             rect.center_bottom() - vec2(0., dy),
@@ -76,31 +87,23 @@ fn preset_card(ui: &mut Ui, title: &str, project: &Project) -> Response {
             color,
         );
     };
-    text(35., title, 14., palette.ink);
-    text(
-        15.,
-        &format!(
-            "{} × {} × {} mm",
-            project.width, project.depth, project.height
-        ),
-        11.5,
-        palette.muted,
-    );
+    text(33., title, 14., palette.ink);
+    text(14., &dimensions, 11.5, palette.muted);
     res.on_hover_cursor(CursorIcon::PointingHand)
 }
 
 impl Studio {
     pub(crate) fn begin_create(&mut self) {
-        // Only list files on open. Never read or replace a project before a choice.
-        self.library.template_files = Some(
-            folder("Templates")
+        self.library.chooser = Some(Chooser {
+            personal: folder("Templates")
                 .and_then(|dir| manage::listed(&dir))
                 .unwrap_or_default(),
-        );
+            public: public_templates(),
+        });
     }
 
     pub(crate) fn create_dialog(&mut self, ctx: &Context) {
-        let Some(files) = &self.library.template_files else {
+        let Some(chooser) = &self.library.chooser else {
             return;
         };
         let mut choice = None;
@@ -123,14 +126,24 @@ impl Studio {
                     choice = Some(Choice::Blank);
                 }
                 ui.add_space(4.);
-                ui.strong(tr!("内置模板", "Built-in templates"));
-                ui.columns(3, |cols| {
-                    for (col, (name, project)) in cols.iter_mut().zip(Project::shelf_presets()) {
-                        if preset_card(col, name, &project).clicked() {
-                            choice = Some(Choice::Preset(project));
+                ui.strong(tr!("公共模板", "Public templates"));
+                for row in chooser.public.chunks(3) {
+                    ui.columns(row.len(), |cols| {
+                        for (col, (name, result)) in cols.iter_mut().zip(row) {
+                            match result {
+                                Ok(project) => {
+                                    if let Some(assembly) = project.assembly.as_ref()
+                                        && preset_card(col, name, assembly).clicked()
+                                    {
+                                        choice = Some(Choice::Preset(project.clone()));
+                                    }
+                                }
+                                Err(e) => dialog::warning(col, e),
+                            }
                         }
-                    }
-                });
+                    });
+                }
+                let files = &chooser.personal;
                 ui.add_space(4.);
                 ui.horizontal(|ui| {
                     ui.strong(tr!("我的模板", "My templates"));
@@ -142,18 +155,24 @@ impl Studio {
                 });
                 if files.is_empty() {
                     ui.weak(tr!(
-                        "在「工程」里存为个人模板后，就可以在这里使用。",
-                        "Save a template from the Project menu to use it here."
+                        "在「设置 → 模板与示例」中存为个人模板后，就可以在这里使用。",
+                        "Save a template in Settings → Templates & examples to use it here."
                     ));
                 } else {
                     for pair in files.chunks(2) {
                         ui.columns(2, |cols| {
                             for (col, path) in cols.iter_mut().zip(pair) {
                                 let name = path.file_stem().unwrap_or_default().to_string_lossy();
+                                let label =
+                                    if chooser.public.iter().any(|(title, _)| *title == name) {
+                                        tr_format!("{name}（个人）", "{name} (personal)")
+                                    } else {
+                                        name.to_string()
+                                    };
                                 if col
                                     .add_sized(
                                         [col.available_width(), 34.],
-                                        Button::new(name.as_ref()).truncate(),
+                                        Button::new(label).truncate(),
                                     )
                                     .on_hover_text(name.as_ref())
                                     .clicked()
@@ -167,13 +186,13 @@ impl Studio {
             },
         );
         if answer == Answer::Cancel {
-            self.library.template_files = None;
+            self.library.chooser = None;
             return;
         }
         let Some(choice) = choice else {
             return;
         };
-        self.library.template_files = None;
+        self.library.chooser = None;
         ctx.request_repaint();
         match choice {
             Choice::Blank => {
@@ -181,7 +200,7 @@ impl Studio {
                     self.replace(Project::free(assembly::Assembly::default()), None);
                 }
             }
-            Choice::Preset(p) => self.open_preset(p),
+            Choice::Preset(p) => self.open_public_assembly(p),
             Choice::Manage => self.show_templates(),
             Choice::Local(path) => match model::read(&path) {
                 Ok(p) => {

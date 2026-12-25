@@ -2,6 +2,7 @@ use crate::dialog::{self, Answer, Dialog, Footer};
 mod create;
 mod manage;
 pub(crate) mod session;
+pub(crate) mod settings;
 use super::*;
 use std::{
     fs,
@@ -10,8 +11,8 @@ use std::{
 
 #[derive(Default)]
 pub struct Library {
-    manager: Option<manage::Manager>,
-    template_files: Option<Vec<PathBuf>>,
+    settings: Option<settings::Settings>,
+    chooser: Option<create::Chooser>,
     pub draft_name: Option<String>,
     pub renaming: Option<Rename>,
 
@@ -20,10 +21,10 @@ pub struct Library {
 }
 impl Library {
     pub(crate) fn creating(&self) -> bool {
-        self.template_files.is_some()
+        self.chooser.is_some()
     }
     pub(crate) fn has_dialog(&self) -> bool {
-        self.creating() || self.manager.is_some() || !self.imports.is_empty()
+        self.creating() || self.settings.is_some() || !self.imports.is_empty()
     }
 }
 pub fn folder(kind: &str) -> Result<PathBuf, String> {
@@ -73,13 +74,23 @@ pub fn open_dialog() -> FileDialog {
 impl Studio {
     pub(crate) fn open_preset(&mut self, preset: Project) {
         match preset.catalog_shelf() {
-            Ok(project) if self.clear_ok() => {
-                self.replace(project, None);
-                self.bench
-                    .select_visible(self.project.assembly.as_ref().unwrap());
-            }
-            Ok(_) => {}
+            Ok(project) => self.open_public_assembly(project),
             Err(e) => self.error(e),
+        }
+    }
+
+    fn open_public_assembly(&mut self, project: Project) {
+        if self.clear_ok() {
+            self.replace(project, None);
+            let a = self.project.assembly.as_ref().unwrap();
+            self.bench.select_visible(a);
+            let count = a.stale_count();
+            if count > 0 {
+                self.message = tr_format!(
+                    "有 {count} 处连接需要检查，零件位置已保留",
+                    "Check {count} connections. Part positions preserved."
+                );
+            }
         }
     }
 
@@ -109,51 +120,57 @@ impl Studio {
         }
     }
     pub fn import_picker(&mut self, ctx: &Context) {
-        let mut pick = None;
+        let mut opened = false;
         let response = Dialog::Import.show(
             ctx,
             tr!("导入工程", "Import projects"),
             Footer::Cancel,
-            |ui| {
-                dialog::hint(
-                    ui,
-                    tr!(
-                        "选择工程打开副本，原文件会保留。",
-                        "Choose a project to open a copy. The original is preserved."
-                    ),
-                );
-                for (index, item) in self.library.imports.iter().enumerate() {
-                    match item {
-                        Ok(p) => {
-                            let empty = assembly::Assembly::default();
-                            let a = p.project.assembly.as_ref().unwrap_or(&empty);
-                            let count = p.project.bom().iter().map(|(_, n)| n).sum::<usize>();
-                            let info = tr_format!(
-                                "{count} 件零件    ·    {} 处光轴连接    ·    {} 处表面间距",
-                                "{count} parts    ·    {} shaft connections    ·    {} gaps",
-                                a.links.len(),
-                                a.surfaces.len()
-                            );
-                            ui.push_id(index, |ui| {
-                                if dialog::entry(ui, &p.name, Some(&info), false).clicked() {
-                                    pick = Some(index);
-                                }
-                            });
-                            for warning in &p.warnings {
-                                dialog::warning(ui, warning);
-                            }
+            |ui| opened = self.import_choices(ui),
+        );
+        if !opened && response == Answer::Cancel {
+            self.library.imports.clear();
+        }
+    }
+
+    fn import_choices(&mut self, ui: &mut Ui) -> bool {
+        let mut pick = None;
+        dialog::hint(
+            ui,
+            tr!(
+                "选择工程打开副本，原文件会保留。",
+                "Choose a project to open a copy. The original is preserved."
+            ),
+        );
+        for (index, item) in self.library.imports.iter().enumerate() {
+            match item {
+                Ok(p) => {
+                    let empty = assembly::Assembly::default();
+                    let a = p.project.assembly.as_ref().unwrap_or(&empty);
+                    let count = p.project.bom().iter().map(|(_, n)| n).sum::<usize>();
+                    let info = tr_format!(
+                        "{count} 件零件    ·    {} 处光轴连接    ·    {} 处表面间距",
+                        "{count} parts    ·    {} shaft connections    ·    {} gaps",
+                        a.links.len(),
+                        a.surfaces.len()
+                    );
+                    ui.push_id(index, |ui| {
+                        if dialog::entry(ui, &p.name, Some(&info), false).clicked() {
+                            pick = Some(index);
                         }
-                        Err(e) => {
-                            ui.label(tr_format!(
-                                "第 {} 项无法转换 · {e}",
-                                "Project {} unavailable · {e}",
-                                index + 1
-                            ));
-                        }
+                    });
+                    for warning in &p.warnings {
+                        dialog::warning(ui, warning);
                     }
                 }
-            },
-        );
+                Err(e) => {
+                    ui.label(tr_format!(
+                        "第 {} 项无法转换 · {e}",
+                        "Project {} unavailable · {e}",
+                        index + 1
+                    ));
+                }
+            }
+        }
         if let Some(index) = pick {
             let item = self.library.imports.swap_remove(index).unwrap();
             self.library.imports.clear();
@@ -165,124 +182,9 @@ impl Studio {
                     item.name
                 ),
             );
-        } else if response == Answer::Cancel {
-            self.library.imports.clear();
+            return true;
         }
-    }
-    pub fn project_menu(&mut self, ui: &mut Ui) {
-        ui.menu_button(tr!("工程", "Project"), |ui| {
-            crate::ui::menu_panel(ui, 208.);
-            if ui.checkbox(&mut self.english, "English").changed() {
-                crate::language::set(self.english);
-                self.bench.reset_labels();
-                self.sync_status();
-                ui.close();
-                ui.ctx().request_repaint();
-            }
-            let mut dark = ui.visuals().dark_mode;
-            if ui
-                .checkbox(&mut dark, tr!("深色界面", "Dark mode"))
-                .changed()
-            {
-                ui.ctx().set_theme(if dark {
-                    ThemePreference::Dark
-                } else {
-                    ThemePreference::Light
-                });
-            }
-            if ui.button(tr!("检查更新…", "Check for updates…")).clicked() {
-                ui.close();
-                self.updates.manual(ui.ctx());
-            }
-            ui.separator();
-            if ui.button(tr!("管理本机文件…", "Local library…")).clicked() {
-                ui.close();
-                self.show_manager();
-            }
-            ui.menu_button(tr!("示例工程", "Examples"), |ui| {
-                crate::ui::menu_panel(ui, 240.);
-                for (label, data) in [
-                    (
-                        tr!("层板与圆座", "Machined board and base"),
-                        include_str!("../examples/交孔盲孔与圆座.axisframe"),
-                    ),
-                    (
-                        tr!("双层板间距", "Two panels and a shaft"),
-                        include_str!("../examples/双层贯穿与间距.axisframe"),
-                    ),
-                    (
-                        tr!("用十字夹连接两根光轴", "Cross clamp exercise"),
-                        include_str!("../examples/十字夹双轴练习.axisframe"),
-                    ),
-                    (
-                        tr!("两个圆座的间距", "Offset circular bases"),
-                        include_str!("../examples/错位圆座-曲面间距.axisframe"),
-                    ),
-                    (
-                        tr!("修复旧置物架连接", "Repair an older rack"),
-                        include_str!("../examples/双层置物架-约束恢复.axisframe"),
-                    ),
-                ] {
-                    if ui.button(label).clicked() {
-                        ui.close();
-                        self.detached(
-                            decode(data).unwrap(),
-                            tr_format!("模板 · {label}", "Template · {label}"),
-                        );
-                    }
-                }
-                if ui.button(tr!("可调尺寸的书架", "Bookcase")).clicked() {
-                    ui.close();
-                    self.open_preset(decode(include_str!("../examples/书架.axisframe")).unwrap());
-                }
-            });
-            ui.separator();
-            if ui
-                .button(tr!("存为个人模板…", "Save as template…"))
-                .clicked()
-            {
-                ui.close();
-                match folder("Templates") {
-                    Ok(dir) => {
-                        if let Some(path) = file_dialog()
-                            .set_directory(dir)
-                            .set_file_name("模板.axisframe")
-                            .save_file()
-                        {
-                            match atomic(&path, &encode(&self.project)) {
-                                Ok(_) => self.message = tr!("已存为模板", "Template saved").into(),
-                                Err(e) => self.error(e),
-                            }
-                        }
-                    }
-                    Err(e) => self.error(e),
-                }
-            }
-            ui.menu_button(tr!("工程备份", "Project backups"), |ui| {
-                crate::ui::menu_panel(ui, 205.);
-                self.export_projects(ui)
-            });
-            for (label, kind) in [
-                (tr!("使用个人模板…", "Use template…"), "Templates"),
-                (tr!("找回自动保存的草稿…", "Recover autosave…"), "Recovery"),
-            ] {
-                if ui.button(label).clicked() {
-                    ui.close();
-                    match folder(kind) {
-                        Ok(dir) => {
-                            if let Some(path) = file_dialog().set_directory(dir).pick_file() {
-                                match model::read(&path) {
-                                    Ok(p) => self
-                                        .detached(p, tr!("已载入独立副本", "Copy loaded").into()),
-                                    Err(e) => self.error(e),
-                                }
-                            }
-                        }
-                        Err(e) => self.error(e),
-                    }
-                }
-            }
-        });
+        false
     }
 }
 
@@ -311,46 +213,6 @@ fn native_backup(files: &[PathBuf]) -> Result<String, String> {
         serde_json::json!({"format":"axisframe-studio-backup","version":1,"projects":entries})
             .to_string(),
     )
-}
-impl Studio {
-    fn export_projects(&mut self, ui: &mut Ui) {
-        for (title, batch) in [
-            (tr!("备份当前工程…", "Back up project…"), false),
-            (tr!("备份多个工程…", "Back up projects…"), true),
-        ] {
-            if ui.button(title).clicked() {
-                ui.close();
-                let text = if batch {
-                    let Some(files) = file_dialog().pick_files() else {
-                        return;
-                    };
-                    match native_backup(&files) {
-                        Ok(data) => data,
-                        Err(e) => {
-                            self.error(e);
-                            return;
-                        }
-                    }
-                } else {
-                    encode(&self.project)
-                };
-                if let Some(path) = FileDialog::new()
-                    .add_filter("JSON", &["json"])
-                    .set_file_name(if batch {
-                        "AxisFrame-backup.json"
-                    } else {
-                        "AxisFrame.json"
-                    })
-                    .save_file()
-                {
-                    match atomic(&path, &text) {
-                        Ok(()) => self.message = tr!("已保存备份", "JSON exported").into(),
-                        Err(e) => self.error(e),
-                    }
-                }
-            }
-        }
-    }
 }
 pub struct Rename {
     pub text: String,

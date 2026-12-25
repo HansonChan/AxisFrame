@@ -2,7 +2,7 @@ use super::{COLOR, DEPTH, View, w};
 use glam::{Mat3, Vec4Swizzles};
 
 // Restrict the actual clip matrix to y = 0. Its inverse maps a screen point
-// to (x/w, z/w, 1/w), including camera pan and perspective foreshortening.
+// to (x, z, 1), including camera pan and zoom.
 fn ground_map(view: &View) -> Option<Mat3> {
     let m = view.m;
     let map = Mat3::from_cols(m.x_axis.xyw(), m.z_axis.xyw(), m.w_axis.xyw());
@@ -88,7 +88,7 @@ impl Ground {
         let data = [
             map.x_axis.extend(ppp),
             map.y_axis.extend(contrast as u8 as f32),
-            map.z_axis.extend(view.camera.map_or(0., |(_, d)| d)),
+            map.z_axis.extend(0.),
         ]
         .map(|v| v.to_array());
         queue.write_buffer(&self.params, 0, bytemuck::cast_slice(&data));
@@ -104,15 +104,14 @@ fn grid_tracks_world_across_camera_changes() {
     use eframe::egui::{Rect, pos2, vec2};
     use glam::Vec3;
     let r = Rect::from_min_size(pos2(190., 40.), vec2(1680., 690.));
-    for perspective in [true, false] {
+    for yaw in [Camera::ISO.0, -0.57] {
         for zoom in [0.03, 0.5, 1., 5., 35.] {
             for tilt in [-0.44, 0.07, 0.55, 1.56] {
                 let cam = Camera {
                     tilt,
-                    perspective,
+                    yaw,
                     zoom,
                     pan: vec2(89., -73.),
-                    ..Default::default()
                 };
                 let view = cam.assembly_view(r, Vec3::new(31., 0., -42.), 900.);
                 let map = ground_map(&view).unwrap();
@@ -124,10 +123,7 @@ fn grid_tracks_world_across_camera_changes() {
                     (0., 0.),
                 ] {
                     let hit = map * Vec3::new(x, y, 1.);
-                    if hit.z <= 0. {
-                        continue;
-                    }
-                    let pos = view.project(Vec3::new(hit.x / hit.z, 0., hit.y / hit.z));
+                    let pos = view.project(Vec3::new(hit.x, 0., hit.y));
                     let want = r.center() + vec2(x, -y) * r.size() * 0.5;
                     assert!(
                         pos.distance(want) < 0.25,

@@ -1,9 +1,47 @@
+mod resize;
 use super::*;
 use glam::Mat3;
 pub(super) fn identity(m: &Mat3) -> bool {
     *m == Mat3::IDENTITY
 }
 impl Part {
+    // Share the exact rendered bounds with whole-assembly dimensions and alignment.
+    fn world_bounds(&self) -> (V, V) {
+        use std::{cell::RefCell, collections::VecDeque};
+        thread_local! {
+            static BOUNDS: RefCell<VecDeque<(Part, V, V)>> = const { RefCell::new(VecDeque::new()) };
+        }
+        BOUNDS.with_borrow_mut(|cache| {
+            if let Some((_, lo, hi)) = cache.iter().find(|(old, _, _)| old == self) {
+                return (*lo, *hi);
+            }
+            let mut l = V::splat(f32::MAX);
+            let mut h = -l;
+            for v in crate::scene::part_vertices(self.clone()) {
+                let x = V::from(v.pos);
+                l = l.min(x);
+                h = h.max(x);
+            }
+            if h.x < l.x {
+                return self.aabb();
+            }
+            if cache.len() >= 320 {
+                cache.pop_front();
+            }
+            cache.push_back((self.clone(), l, h));
+            (l, h)
+        })
+    }
+
+    // The closest points of the two world-axis boxes, not the mesh-to-mesh distance.
+    // On shared axes both endpoints lie at the midpoint of the common interval.
+    pub fn gap_points(&self, other: &Part) -> (V, V) {
+        let (lo, hi) = self.world_bounds();
+        let (other_lo, other_hi) = other.world_bounds();
+        let middle = (lo.max(other_lo) + hi.min(other_hi)) * 0.5;
+        (middle.clamp(lo, hi), middle.clamp(other_lo, other_hi))
+    }
+
     pub fn linear(&self) -> Mat3 {
         self.basis * Mat3::from_diagonal(self.flip() * self.scale)
     }
@@ -104,6 +142,12 @@ impl Assembly {
         hi - lo
     }
     pub fn resize_selection(&mut self, ids: &[u32], target: V) -> Result<(), &'static str> {
+        self.resize_frame(ids, target, false)
+    }
+    pub fn drag_resize(&mut self, ids: &[u32], factor: f32) -> Result<(), &'static str> {
+        self.resize_frame(ids, self.selected_size(ids) * factor, true)
+    }
+    fn resize_frame(&mut self, ids: &[u32], mut target: V, drag: bool) -> Result<(), &'static str> {
         let selected = |id: u32| ids.contains(&id);
         let (lo, hi) = self.filtered_extents(|p| selected(p.id));
         if !target.is_finite()
@@ -113,48 +157,22 @@ impl Assembly {
         {
             return Err(tr!("请填写有效尺寸", "Enter a valid size"));
         }
-        let ratio = target / (hi - lo);
-        let uniform = (ratio.max_element() - ratio.min_element()) <= ratio.max_element() * 1e-6;
         let mut next = self.clone();
-        let mut center = (lo + hi) * 0.5;
-        center.y = lo.y;
-        for p in &mut next.parts {
-            if !selected(p.id) {
-                if let Some(group) = p.group
-                    && self
-                        .parts
-                        .iter()
-                        .any(|q| q.group == Some(group) && selected(q.id))
-                {
-                    return Err(tr!("请选中完整编组", "Select the whole group"));
-                }
-                continue;
-            }
-            if p.locked {
-                return Err(tr!("请先解锁选中的零件", "Unlock selected parts first"));
-            }
-            if uniform {
-                p.scale *= ratio.x;
-            } else {
-                let q = Mat3::from_quat(p.q());
-                p.basis = q.transpose() * Mat3::from_diagonal(ratio) * q * p.basis;
-            }
-            p.pos = center + (p.pos - center) * ratio;
-        }
-        for r in &mut next.axial {
-            if selected(r.link.shaft) && selected(r.link.joint) {
-                let factor = (ratio * self.get(r.link.shaft).unwrap().axis(1)).length();
-                r.offset *= factor;
-                r.residual *= factor;
-            }
+        self.resize_members(&mut next, ids, lo, hi, &mut target, drag)?;
+        let (low, high) = next.filtered_extents(|p| selected(p.id));
+        let mut base_shift = ((hi - lo) - target) * 0.5;
+        base_shift.y = 0.;
+        if !(high - low).abs_diff_eq(target, 0.01) || !low.abs_diff_eq(lo + base_shift, 0.01) {
+            return Err(tr!(
+                "无法在保留零件规格的情况下达到目标尺寸",
+                "Cannot reach this size with fixed hardware"
+            ));
         }
         for (i, s) in self.surfaces.iter().enumerate() {
             if !selected(s.fixed) || !selected(s.moving) {
                 continue;
             }
-            if uniform {
-                next.surfaces[i].gap *= ratio.x;
-            } else if s.current(self) {
+            if s.current(self) {
                 let Some((_, d)) = s.measure(&next) else {
                     #[cfg(test)]
                     eprintln!("unmeasurable {s:?}");
@@ -208,25 +226,8 @@ impl Assembly {
     pub(super) fn filtered_extents(&self, include: impl Fn(&Part) -> bool) -> (V, V) {
         let mut l = V::splat(f32::MAX);
         let mut h = -l;
-        thread_local! {static BOUNDS:std::cell::RefCell<std::collections::VecDeque<(Part,V,V)>>=const{std::cell::RefCell::new(std::collections::VecDeque::new())};}
         for p in self.parts.iter().filter(|p| include(p)) {
-            let (lo, hi) = BOUNDS.with_borrow_mut(|cache| {
-                if let Some((_, lo, hi)) = cache.iter().find(|(old, _, _)| old == p) {
-                    return (*lo, *hi);
-                }
-                let mut l = V::splat(f32::MAX);
-                let mut h = -l;
-                for v in crate::scene::part_vertices(p.clone()) {
-                    let x = V::from(v.pos);
-                    l = l.min(x);
-                    h = h.max(x);
-                }
-                if cache.len() >= 320 {
-                    cache.pop_front();
-                }
-                cache.push_back((p.clone(), l, h));
-                (l, h)
-            });
+            let (lo, hi) = p.world_bounds();
             l = l.min(lo);
             h = h.max(hi);
         }
@@ -271,4 +272,24 @@ fn resize_shelf_axes_preserves_links() {
     assert!(a.selected_size(&ids).distance(size) < 0.02);
     assert_eq!(a.links.len(), 36);
     assert_eq!(a.stale_count(), 0);
+}
+
+#[test]
+fn axis_gaps_use_actual_edges_and_do_not_depend_on_selection_order() {
+    let mut a = Part::new(1, "PANEL-001", V::ZERO);
+    a.size = V::new(100., 12., 40.);
+    let mut b = a.clone();
+    b.id = 2;
+    b.pos = V::new(-125.5, 22., 71.);
+    let (from, to) = a.gap_points(&b);
+    assert_eq!((to, from), b.gap_points(&a));
+    assert!((to - from).abs_diff_eq(V::new(-25.5, 10., 31.), 0.001));
+    b.pos = V::new(15., 12., 0.);
+    let (from, to) = a.gap_points(&b);
+    assert_eq!(from, to);
+    b.rot.y = 90.;
+    b.scale = 2.;
+    b.pos = V::new(100., 30., 150.);
+    let (from, to) = a.gap_points(&b);
+    assert!((to - from).abs_diff_eq(V::new(10., 12., 30.), 0.001));
 }

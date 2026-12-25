@@ -190,7 +190,22 @@ pub fn workbook(a: &Assembly) -> Result<Vec<u8>, XlsxError> {
                 .write(row, 12, crate::assembly::Bore::view(axis))?
                 .write(row, 13, across)?
                 .write(row, 14, vertical)?
-                .write(row, 15, h.cut_label())?
+                .write(
+                    row,
+                    15,
+                    if count == 0 {
+                        h.cut_label()
+                    } else if id >= p.first_hole() {
+                        tr_format!(
+                            "安装孔 H{} · {}",
+                            "Mount H{} · {}",
+                            p.port_number(id),
+                            h.cut_label()
+                        )
+                    } else {
+                        tr_format!("孔阵 · {}", "Grid · {}", h.cut_label())
+                    },
+                )?
                 .write(
                     row,
                     16,

@@ -14,23 +14,15 @@ pub(super) enum Handle {
     Pan,
     PanOrToggle(Option<u32>),
 }
-// Differential of the homogeneous projection, in pixels per 100 mm.
-pub(super) fn project_axis(view: &View, origin: V, axis: V) -> Vec2 {
-    let c = view.m * origin.extend(1.);
-    let d = view.m * axis.extend(0.);
-    let slope = (d * c.w - c * d.w) / c.w.powi(2).max(1e-8);
-    vec2(slope.x, -slope.y) * view.rect.size() * 50.
+// Parallel projection gives each world axis a constant direction and
+// screen length per 100 mm, independent of the handle's depth.
+pub(super) fn project_axis(view: &View, axis: V) -> Vec2 {
+    let d = view.m.transform_vector3(axis);
+    vec2(d.x, -d.y) * view.rect.size() * 50.
 }
-fn along(view: &View, origin: V, axis: V, delta: Vec2) -> f32 {
-    let q = project_axis(view, origin, axis);
-    let travel = 100. * delta.dot(q) / q.length_sq().max(0.0001);
-    let w = (view.m * origin.extend(1.)).w;
-    let denominator = w - travel * (view.m * axis.extend(0.)).w;
-    if denominator <= 0.0001 {
-        0.
-    } else {
-        travel * w / denominator
-    }
+fn along(view: &View, axis: V, delta: Vec2) -> f32 {
+    let q = project_axis(view, axis);
+    100. * delta.dot(q) / q.length_sq().max(0.0001)
 }
 // The same screen-space geometry drives painting and picking, irrespective of zoom.
 #[derive(Clone, Copy)]
@@ -112,8 +104,8 @@ fn arrows(v: &View, origin: V, tool: Tool, single: Option<&Part>) -> Vec<AxisArr
     }
     let mut result = Vec::new();
     for (axis, u) in AXES.iter().enumerate() {
-        let delta = project_axis(v, origin, *u);
-        if delta.length() <= v.scale_at(origin) * 9. {
+        let delta = project_axis(v, *u);
+        if delta.length() <= v.scale * 9. {
             continue;
         }
         let dir = delta.normalized();
@@ -152,8 +144,8 @@ fn hovered_axis(arrows: &[AxisArrow], pos: Pos2) -> Option<usize> {
 
 fn shaft_handles(v: &View, p: &Part) -> Vec<(f32, Pos2, Pos2)> {
     let dir = p.axis(1);
-    let screen = project_axis(v, p.pos, dir);
-    if screen.length() < v.scale_at(p.pos) * 8. {
+    let screen = project_axis(v, dir);
+    if screen.length() < v.scale * 8. {
         return vec![];
     }
     let length = p.size.y * p.factor(1);
@@ -168,10 +160,10 @@ fn shaft_handles(v: &View, p: &Part) -> Vec<(f32, Pos2, Pos2)> {
 }
 fn edges(v: &View, p: &Part) -> Vec<(usize, f32, Pos2)> {
     let mut handles = Vec::new();
-    if p.def().family == "panel" {
+    if p.def().panel() {
         for k in [0, 2] {
             let axis = p.axis(k);
-            if project_axis(v, p.pos, axis).length() < v.scale_at(p.pos) * 8. {
+            if project_axis(v, axis).length() < v.scale * 8. {
                 continue;
             }
             for sign in [-1., 1.] {
@@ -234,7 +226,7 @@ impl Bench {
                     Tool::Rotate => {
                         if !self.locked(a)
                             && let Some(ring) =
-                                Ring::pick(view, origin, pos - pivot, self.edit.rotation_axis)
+                                Ring::pick(view, pos - pivot, self.edit.rotation_axis)
                         {
                             self.edit.rotation_axis = ring.axis;
                             action = Handle::Spin(Spin::Ring(ring));
@@ -384,8 +376,7 @@ impl Bench {
                 self.tip.clear();
                 *cam = d.cam;
             } else {
-                cam.yaw = d.cam.yaw + delta.x * 0.008;
-                cam.tilt = (d.cam.tilt + delta.y * 0.007).clamp(-1.5706, 1.5706);
+                *cam = d.cam.orbit(delta, self.reverse_orbit);
             }
             return;
         };
@@ -410,17 +401,29 @@ impl Bench {
         self.tip.clear();
         match d.action {
             Handle::Edge(k, sign) => {
-                let p = a.get_mut(id).unwrap();
+                let p = a.get(id).unwrap();
                 let axis = p.axis(k);
-                let change = along(
-                    view,
-                    p.pos + axis * (sign * p.size[k] * p.factor(k) * 0.5),
-                    axis,
-                    delta,
-                ) * sign
-                    / p.factor(k);
-                let length = (p.size[k] + change).clamp(50., 6000.);
-                let pos = p.pos + axis * (sign * (length - p.size[k]) * p.factor(k) * 0.5);
+                let factor = p.factor(k);
+                let current = p.size[k] * factor;
+                let travel = along(view, axis, delta) * sign;
+                if p.def().family == "pegboard-600" {
+                    self.tip = match a.drag_peg_edge(id, k, sign, travel / factor) {
+                        Ok(()) => {
+                            let p = a.get(id).unwrap();
+                            tr_format!(
+                                "洞洞板  {} × {} mm",
+                                "Pegboard  {} × {} mm",
+                                precision::mm_text(p.size.x * p.factor(0)),
+                                precision::mm_text(p.size.z * p.factor(2))
+                            )
+                        }
+                        Err(e) => e.into(),
+                    };
+                    return;
+                }
+                let length = snap_mm(current + travel, 50. * factor, 6000. * factor) / factor;
+                let p = a.get_mut(id).unwrap();
+                let pos = p.pos + axis * (sign * (length - p.size[k]) * factor * 0.5);
                 if pos.abs().max_element() <= 20000. {
                     let shift = (length - p.size[k]) * sign * 0.5 * p.flip()[k];
                     for hole in &mut p.bores {
@@ -436,10 +439,10 @@ impl Bench {
                         return;
                     }
                     self.tip = tr_format!(
-                        "层板  {:.1} × {:.1} mm",
-                        "Panel  {:.1} × {:.1} mm",
-                        p.size.x * p.factor(0),
-                        p.size.z * p.factor(2)
+                        "层板  {} × {} mm",
+                        "Panel  {} × {} mm",
+                        precision::mm_text(p.size.x * p.factor(0)),
+                        precision::mm_text(p.size.z * p.factor(2))
                     );
                     a.prune();
                 }
@@ -450,25 +453,25 @@ impl Bench {
                 let mm = if click {
                     sign * self.edit.step
                 } else {
-                    along(
-                        view,
-                        p.pos + p.axis(1) * (sign * p.size.y * p.factor(1) * 0.5),
-                        p.axis(1),
-                        delta,
-                    )
+                    along(view, p.axis(1), delta)
                 };
+                // Compare to the snapped request: normal sub-mm rounding is not a stop.
+                let requested = end.map_or(mm, |s| {
+                    let length = p.size.y * p.factor(1);
+                    ((length + s * mm).round() - length) * s
+                });
                 if let Some(actual) = a.shaft_motion(id, end, mm) {
                     let p = a.get(id).unwrap();
                     self.tip = if end.is_some() {
                         tr_format!(
-                            "光轴长度  {:.1} mm",
-                            "Length  {:.1} mm",
-                            p.size.y * p.factor(1)
+                            "光轴长度  {} mm",
+                            "Length  {} mm",
+                            precision::mm_text(p.size.y * p.factor(1))
                         )
                     } else {
                         tr_format!("沿轴移动  {actual:+.1} mm", "Slide  {actual:+.1} mm")
                     };
-                    if (actual - mm).abs() > 0.01 {
+                    if (actual - requested).abs() > 0.01 {
                         self.tip.push_str(tr!("  ·  已限位", "  ·  Limited"));
                     }
                 }
@@ -489,7 +492,16 @@ impl Bench {
             }
             Handle::Scale => {
                 let factor = ((delta.x - delta.y) / 150.).exp().clamp(0.1, 10.);
-                self.tip = if a.transform(&self.pick, V::ZERO, Quat::IDENTITY, factor) {
+                self.tip = if self.pick.len() > 1 {
+                    match a.drag_resize(&self.pick, factor) {
+                        Ok(()) => tr_format!(
+                            "调整整体尺寸  {:.1}%",
+                            "Resize assembly  {:.1}%",
+                            factor * 100.
+                        ),
+                        Err(e) => e.into(),
+                    }
+                } else if a.transform(&self.pick, V::ZERO, Quat::IDENTITY, factor) {
                     tr_format!("等比缩放  {:.1}%", "Scale  {:.1}%", factor * 100.)
                 } else {
                     tr!("缩放超出范围", "Scale out of range").into()
@@ -501,10 +513,7 @@ impl Bench {
                 } else {
                     None
                 };
-                let shift = axis.map_or_else(
-                    || view.motion_at(center, delta),
-                    |v| v * along(view, center, v, delta),
-                );
+                let shift = axis.map_or_else(|| view.motion(delta), |v| v * along(view, v, delta));
                 if let Some((scene, copies)) = &d.duplicate {
                     *a = scene.clone();
                     if !a.transform(copies, shift, Quat::IDENTITY, 1.) {
@@ -531,11 +540,10 @@ impl Bench {
                     let dir = shaft.axis(1);
                     let travel = if axis.is_some() {
                         shift.dot(dir)
-                    } else if project_axis(view, center, dir).length() < 8. * view.scale_at(center)
-                    {
+                    } else if project_axis(view, dir).length() < 8. * view.scale {
                         0.
                     } else {
-                        along(view, center, dir, delta)
+                        along(view, dir, delta)
                     };
                     self.tip = match a.slide_stop(id, travel, |p| self.shown(p)) {
                         Ok(true) => {
@@ -551,13 +559,8 @@ impl Bench {
                     return;
                 }
                 if snap && ids.len() > 1 {
-                    let count = a.snap_selection(
-                        &ids,
-                        axis,
-                        view.eye_at(center + shift),
-                        view.scale_at(center + shift),
-                        |p| self.shown(p),
-                    );
+                    let count =
+                        a.snap_selection(&ids, axis, view.eye, view.scale, |p| self.shown(p));
                     if count > 0 {
                         self.tip = tr_format!(
                             "整体吸附  ·  {count} 处连接",
@@ -569,11 +572,7 @@ impl Bench {
                     if let Ok(links) = if axis.is_some() {
                         candidate.solve(id, &[], SNAP)
                     } else {
-                        candidate.drag_snap(
-                            id,
-                            view.eye_at(center + shift),
-                            view.scale_at(center + shift),
-                        )
+                        candidate.drag_snap(id, view.eye, view.scale)
                     } {
                         let at = candidate.get(id).unwrap().pos;
                         let correction = at - a.get(id).unwrap().pos;
@@ -684,7 +683,7 @@ impl Bench {
                 .filter(|pos| p.clip_rect().contains(*pos))
                 .and_then(|pos| {
                     if self.edit.tool == Tool::Rotate {
-                        Ring::pick(v, origin, pos - center, self.edit.rotation_axis).map(|r| r.axis)
+                        Ring::pick(v, pos - center, self.edit.rotation_axis).map(|r| r.axis)
                     } else {
                         hovered_axis(&axes, pos)
                     }
@@ -720,7 +719,10 @@ impl Bench {
                             tag(
                                 p,
                                 edge - vec2(0., 24.),
-                                tr!("拖动调整层板，固定对边", "Drag to resize"),
+                                tr!(
+                                    "拖动调整尺寸，对边固定",
+                                    "Drag to resize from the opposite edge"
+                                ),
                                 WHITE,
                             );
                         }
@@ -783,9 +785,8 @@ impl Bench {
 }
 
 #[test]
-fn off_center_perspective_drag_inverts_projection() {
+fn off_center_isometric_drag_inverts_projection() {
     let v = Camera {
-        perspective: true,
         pan: vec2(37., -16.),
         zoom: 1.2,
         ..Default::default()
@@ -798,10 +799,8 @@ fn off_center_perspective_drag_inverts_projection() {
     let point = V::new(-120., 115., 213.);
     for axis in AXES {
         let delta = v.project(point + axis * 118.) - v.project(point);
-        assert!((along(&v, point, axis, delta) - 118.).abs() < 0.01);
+        assert!((along(&v, axis, delta) - 118.).abs() < 0.01);
     }
     let delta = vec2(-41., 79.);
-    assert!(
-        (v.project(point + v.motion_at(point, delta)) - v.project(point) - delta).length() < 0.01
-    );
+    assert!((v.project(point + v.motion(delta)) - v.project(point) - delta).length() < 0.01);
 }

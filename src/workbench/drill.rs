@@ -32,7 +32,7 @@ impl Drill {
         let first = p.bores.first();
         Self {
             solid: false,
-            angles: vec2(-0.57, 0.39),
+            angles: vec2(-Camera::ISO.0, Camera::ISO.1),
             cache: None,
             part: p.clone(),
             projected: vec![],
@@ -88,6 +88,14 @@ impl Drill {
             let lim = ((self.part.size[k] - h.diameter) * 0.5 - 2.).max(0.);
             h.at[k] = rounded(h.at[k]).clamp(-lim, lim);
         }
+        if !self.part.cross_drill && self.part.hits_grid(&h) {
+            self.error = tr!(
+                "与原有孔阵相交，请移动安装孔，或在「更多设置」中允许孔相交。",
+                "Overlaps the grid. Move the hole or allow overlaps in More options."
+            )
+            .into();
+            return;
+        }
         let mut next = self.part.clone();
         let id = h.id;
         if let Some(old) = next.bores.iter_mut().find(|b| b.id == id) {
@@ -126,6 +134,53 @@ impl Drill {
             at,
             diameter,
         });
+    }
+    pub(super) fn mounting_corners(&mut self) {
+        let mut next = self.part.clone();
+        for (x, z) in [(-1., -1.), (1., -1.), (-1., 1.), (1., 1.)] {
+            let Some(id) = (next.first_hole()..next.first_hole() + MAX_BORES)
+                .find(|i| !next.bores.iter().any(|b| b.id == *i))
+            else {
+                self.error = tr!("安装孔数量超出上限", "Too many mounting holes").into();
+                return;
+            };
+            let hole = Bore {
+                id,
+                axis: 1,
+                depth: 0.,
+                diameter: 6.,
+                at: V::new(
+                    x * (next.size.x * 0.5 - 12.),
+                    0.,
+                    z * (next.size.z * 0.5 - 12.),
+                ),
+            };
+            if next.hits_grid(&hole)
+                || next.bores.iter().any(|b| {
+                    b.axis == 1
+                        && b.at.distance(hole.at) < (b.diameter + hole.diameter) * 0.5 + 0.01
+                })
+            {
+                self.error = tr!(
+                    "四角已有孔或空间不足，请手动选择孔位。",
+                    "Corners occupied. Place mounting holes manually."
+                )
+                .into();
+                return;
+            }
+            next.bores.push(hole);
+        }
+        if !next.bores_valid() {
+            self.error = tr!(
+                "四角孔与已有孔冲突，请手动选择孔位。",
+                "Conflicting holes. Place mounting holes manually."
+            )
+            .into();
+            return;
+        }
+        self.part = next;
+        self.select(self.part.bores.last().map(|b| b.id));
+        self.error.clear();
     }
     fn add_shaft(&mut self, s: &Part) -> bool {
         let Some(hole) = self.part.projected_bore(s, self.axis) else {
@@ -180,7 +235,7 @@ impl Drill {
                 .as_ref()
                 .is_some_and(|(_, v, _, _)| !v.is_empty())
     }
-    fn preview(&mut self, ui: &mut Ui) {
+    fn preview(&mut self, ui: &mut Ui, reverse_orbit: bool) {
         let (r, res) = ui.allocate_exact_size(
             vec2(
                 ui.available_width(),
@@ -189,8 +244,12 @@ impl Drill {
             Sense::drag(),
         );
         if res.dragged_by(PointerButton::Primary) {
-            self.angles += res.drag_delta() * vec2(-0.012, 0.012);
-            self.angles.y = self.angles.y.clamp(-1.565, 1.565);
+            self.angles = orbit_angles(
+                self.angles,
+                res.drag_delta(),
+                reverse_orbit,
+                Vec2::splat(0.012),
+            );
         }
         if res.hovered() {
             self.zoom = (self.zoom
@@ -229,24 +288,26 @@ impl Drill {
             return;
         }
         if *last != self.angles {
-            let (s, c) = self.angles.x.sin_cos();
-            let (v, t) = self.angles.y.sin_cos();
+            let (eye, right) = orbit_basis(self.angles.x, self.angles.y);
             tex.set(
-                preview::render(verts.clone(), 831, 498, V::new(s * t, v, c * t)),
+                preview::render_oriented(verts.clone(), 831, 498, eye, right),
                 TextureOptions::LINEAR,
             );
             *last = self.angles;
         }
         painter.image(
             tex.id(),
-            Rect::from_center_size(r.center() + self.pan, r.size() * self.zoom),
+            Rect::from_center_size(r.center() + self.pan, {
+                let size = tex.size_vec2();
+                size * (r.size() / size).min_elem() * self.zoom
+            }),
             Rect::from_min_max(Pos2::ZERO, pos2(1., 1.)),
             WHITE,
         );
     }
-    fn drawing(&mut self, ui: &mut Ui) {
+    fn drawing(&mut self, ui: &mut Ui, reverse_orbit: bool) {
         if self.solid {
-            return self.preview(ui);
+            return self.preview(ui, reverse_orbit);
         }
         let (r, res) = ui.allocate_exact_size(
             vec2(
@@ -319,15 +380,38 @@ impl Drill {
             self.dragging = None;
         }
         let pen = ui.painter_at(r);
-        pen.rect_filled(r, 8, LIGHT);
+        let dark = ui.visuals().dark_mode;
+        let c = crate::ui::Palette::of(ui);
+        let guide = if dark { c.accent } else { ACCENT };
+        let outline = if dark { c.muted } else { INK };
+        pen.rect_filled(
+            r,
+            8,
+            if dark {
+                Color32::from_rgb(22, 25, 28)
+            } else {
+                LIGHT
+            },
+        );
         pen.rect(
             face,
             1,
-            Color32::from_rgb(248, 244, 235),
-            Stroke::new(1.3, INK),
+            if dark {
+                c.soft
+            } else {
+                Color32::from_rgb(248, 244, 235)
+            },
+            Stroke::new(1.3, outline),
             StrokeKind::Inside,
         );
-        let cross = Stroke::new(1., Color32::from_rgb(187, 184, 170));
+        let cross = Stroke::new(
+            1.,
+            if dark {
+                Color32::from_gray(87)
+            } else {
+                Color32::from_rgb(187, 184, 170)
+            },
+        );
         pen.line_segment([face.center_top(), face.center_bottom()], cross);
         pen.line_segment([face.left_center(), face.right_center()], cross);
         pen.text(
@@ -342,8 +426,28 @@ impl Drill {
                 size.y
             ),
             FontId::proportional(12.),
-            Color32::from_gray(94),
+            if dark { c.ink } else { Color32::from_gray(94) },
         );
+        // The stock grid is a read-only reference; only mounting holes are editable.
+        if self.part.def().family == "pegboard-600" {
+            let radius = self.part.grid.diameter * scale * 0.5;
+            let (cols, rows) = self.part.peg_grid();
+            let n = [rows, cols * rows, cols][self.axis];
+            for i in 0..n {
+                let at = screen(self.part.peg_at(if self.axis == 2 { i * rows } else { i }));
+                if self.axis == 1 {
+                    if r.expand(radius).contains(at) {
+                        pen.circle_filled(at, radius.max(0.7), cross.color);
+                    }
+                } else {
+                    pen.rect_filled(
+                        Rect::from_center_size(at, vec2(2. * radius, face.height())),
+                        0,
+                        cross.color,
+                    );
+                }
+            }
+        }
         for h in &self.part.bores {
             let at = screen(h.at);
             let radius = h.diameter * scale * 0.5;
@@ -368,7 +472,11 @@ impl Drill {
                 pen.rect_filled(
                     Rect::from_center_size(at, band),
                     0,
-                    Color32::from_black_alpha(24),
+                    if dark {
+                        Color32::from_white_alpha(38)
+                    } else {
+                        Color32::from_black_alpha(24)
+                    },
                 );
                 continue;
             }
@@ -380,10 +488,12 @@ impl Drill {
                     GREEN
                 } else if h.depth != 0. {
                     Color32::from_rgb(246, 200, 138)
+                } else if dark {
+                    c.panel
                 } else {
                     WHITE
                 },
-                Stroke::new(1.4, if active { ACCENT } else { INK }),
+                Stroke::new(1.4, if active { guide } else { outline }),
             );
             if active {
                 for d in [Vec2::X, Vec2::Y] {
@@ -396,19 +506,19 @@ impl Drill {
                         if right { face.right() } else { face.left() },
                         if bottom { face.bottom() } else { face.top() },
                     );
-                    let stroke = Stroke::new(1.4, ACCENT);
+                    let stroke = Stroke::new(1.4, guide);
                     let a = pos2(corner.x, at.y);
                     let b = pos2(at.x, corner.y);
                     for edge in [a, b] {
                         pen.line_segment([edge, at], stroke);
-                        pen.circle_filled(edge, 2.6, ACCENT);
+                        pen.circle_filled(edge, 2.6, guide);
                     }
-                    pen.circle_filled(corner, 3.5, ACCENT);
+                    pen.circle_filled(corner, 3.5, guide);
                     let [dx, dy] = origin.directions();
                     let label = |pt: Pos2, n: f32| {
                         let text = format!("{n:.1}");
                         let font = FontId::proportional(12.);
-                        pen.text(pt, Align2::CENTER_CENTER, text, font, ACCENT);
+                        pen.text(pt, Align2::CENTER_CENTER, text, font, guide);
                     };
                     label(pos2((at.x + corner.x) * 0.5, corner.y - dy * 10.), x);
                     label(pos2(corner.x - dx * 27., (at.y + corner.y) * 0.5), y);
@@ -430,10 +540,18 @@ impl Drill {
         let [u, v] = plane_axes(self.axis);
         let size = self.part.size;
         let count = self.part.bores.len();
-        ui.strong(tr_format!(
-            "加工孔   {count} / {MAX_BORES}",
-            "Holes   {count} / {MAX_BORES}"
-        ));
+        if self.part.def().family == "pegboard-600" {
+            ui.strong(tr_format!(
+                "安装孔 {count}   ·   原有孔阵 {} 孔",
+                "Mounting: {count}  ·  Grid: {}",
+                self.part.peg_count()
+            ));
+        } else {
+            ui.strong(tr_format!(
+                "加工孔   {count} / {MAX_BORES}",
+                "Holes   {count} / {MAX_BORES}"
+            ));
+        }
         ui.add_space(5.);
         ComboBox::from_id_salt("drill-hole")
             .width(ui.available_width())
@@ -614,6 +732,7 @@ impl Drill {
         a: &mut Assembly,
         tip: &mut String,
         isolate: &[u32],
+        reverse_orbit: bool,
     ) -> bool {
         let title = tr_format!("打孔 · {}", "Drill · {}", self.part.label());
         let answer=Dialog::Drill.show(ctx,title,Footer::Apply(tr!("应用打孔","Apply")),|ui|{
@@ -631,9 +750,14 @@ impl Drill {
                     self.dragging=None;
                 }
                 if ui.button(tr!("查看全图", "Fit")).clicked() {
-                    self.angles=vec2(-0.57,0.39);
+                    self.angles=vec2(-Camera::ISO.0, Camera::ISO.1);
                     self.zoom = 1.;
                     self.pan = Vec2::ZERO;
+                }
+                if self.part.def().family == "pegboard-600" && self.axis == 1
+                    && ui.button(tr!("四角打孔", "Corner holes"))
+                        .on_hover_text(tr!("四个 Ø6 mm 通孔，孔心距两侧板边各 12 mm，可逐孔调整。", "Four Ø6 mm through holes, 12 mm from both edges. Edit each hole as needed.")).clicked() {
+                    self.mounting_corners();
                 }
                 if ui.button(tr!("在中心打孔", "Center hole")).clicked() {
                     self.add(Vec2::ZERO);
@@ -662,7 +786,7 @@ impl Drill {
             ui.horizontal_top(|ui| {
                 ui.vertical(|ui| {
                     ui.set_width(width);
-                    self.drawing(ui);
+                    self.drawing(ui,reverse_orbit);
                     let gesture=if self.solid{tr!("拖动旋转 · 右键平移","Drag to orbit · Right-drag to pan")}else{tr!("滚动缩放 · 右键平移 · 拖孔移动","Scroll to zoom · Right-drag to pan · Drag a hole")};
                     small(ui,tr_format!("{gesture}    ·    缩放 {:.2} 倍","{gesture}    ·    Scale {:.2}",self.part.scale));
                     if !self.projected.is_empty(){
@@ -677,7 +801,9 @@ impl Drill {
                     ui.vertical(|ui|{ui.set_width(244.);self.fields(ui);});
                 });
             });
-            if self.error.is_empty(){
+            if self.error.is_empty() && self.part.def().family == "pegboard-600" {
+                small(ui,tr!("灰色为原有孔阵。点击板面添加安装孔，孔边距板边至少 2 mm。","Gray marks the original grid. Click to add mounting holes. Keep 2 mm clear of edges."));
+            }else if self.error.is_empty(){
                 small(ui,tr!("孔径和孔边到零件边缘的距离都不能小于 2 mm。改孔后请检查光轴连接。","Minimum diameter and edge clearance 2 mm. Check connections after editing."));
             }else{
                 dialog::warning(ui,&self.error);
@@ -686,6 +812,15 @@ impl Drill {
         if answer == Answer::Apply {
             let mut next = a.clone();
             if let Some(p) = next.get_mut(self.part.id).filter(|p| p.can_drill()) {
+                if !self.part.cross_drill && self.part.bores.iter().any(|h| self.part.hits_grid(h))
+                {
+                    self.error = tr!(
+                        "安装孔与原有孔阵相交，请检查孔位。",
+                        "A mounting hole intersects the grid. Check its position."
+                    )
+                    .into();
+                    return false;
+                }
                 if !self.part.bores_valid() || !crate::scene::cuts_valid(&self.part) {
                     self.error = tr!(
                         "打孔失败，请检查孔是否在零件上、是否重合，或减少孔数",
@@ -783,5 +918,26 @@ mod tests {
             }
         );
         assert_eq!(d.origin(h).offsets(h, &p), [30., 40.]);
+    }
+}
+
+#[test]
+fn drill_preview_does_not_flip_across_vertical() {
+    let vertices = part_vertices(Part::new(1, "PANEL-001", V::ZERO));
+    for pole in [-std::f32::consts::FRAC_PI_2, std::f32::consts::FRAC_PI_2] {
+        let mut angles = vec2(-0.57, pole - 0.012);
+        let mut previous = None;
+        for _ in 0..3 {
+            let (eye, right) = orbit_basis(angles.x, angles.y);
+            let up = eye.cross(right);
+            if let Some(last) = previous {
+                assert!(up.dot(last) > 0.999);
+            }
+            let img = preview::render_oriented(vertices.clone(), 130, 90, eye, right);
+            assert!(img.pixels.iter().any(|px| px.a() > 0));
+            previous = Some(up);
+            angles = orbit_angles(angles, vec2(0., -1.), false, Vec2::splat(0.012));
+        }
+        assert!(angles.y > pole);
     }
 }

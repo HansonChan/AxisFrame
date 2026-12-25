@@ -37,7 +37,7 @@ impl Gesture {
         })
     }
     pub fn is_layer(self) -> bool {
-        self.layer.is_some() && self.camera.tilt < 1.48
+        self.layer.is_some() && self.camera.can_drag_layer()
     }
     // Pointer motion and release may be delivered together. Always apply the final position.
     pub fn update(
@@ -47,6 +47,7 @@ impl Gesture {
         cam: &mut Camera,
         selected: &mut Option<usize>,
         snap: bool,
+        reverse_orbit: bool,
     ) -> bool {
         let (pos, done) = match event {
             Event::PointerMoved(pos) => (*pos, false),
@@ -81,8 +82,7 @@ impl Gesture {
                 p.move_to(k, y);
             }
         } else {
-            cam.yaw = self.camera.yaw + delta.x * 0.008;
-            cam.tilt = (self.camera.tilt + delta.y * 0.007).clamp(0., 1.5706);
+            *cam = self.camera.orbit(delta, reverse_orbit);
         }
         done
     }
@@ -104,7 +104,7 @@ mod tests {
             pressed: false,
             modifiers: Modifiers::NONE,
         };
-        assert!(g.update(&release, &mut p, &mut cam, &mut sel, true));
+        assert!(g.update(&release, &mut p, &mut cam, &mut sel, true, false));
         assert_eq!(sel, Some(1));
         assert!(p.levels[1] < 410);
         assert_eq!(p.levels[1] % 10, 0);
@@ -125,9 +125,11 @@ mod tests {
                 &mut cam,
                 &mut sel,
                 true,
+                false,
             );
         }
-        assert_ne!(cam.yaw, Camera::default().yaw);
+        assert!(cam.yaw < Camera::default().yaw);
+        assert!(cam.tilt < Camera::default().tilt);
         assert_eq!(cam.pan, vec2(40., 20.));
         assert_eq!(p, Project::default());
     }

@@ -120,6 +120,9 @@ impl Assembly {
                 return false;
             }
             h.diameter += extra / j.scale;
+            if j.hits_grid(&h) {
+                return false;
+            }
             links.push(Link {
                 joint,
                 shaft,
@@ -289,7 +292,7 @@ impl Assembly {
 mod tests {
     use super::*;
     #[test]
-    fn only_unlocked_shelf_boards_accept_automatic_cuts() {
+    fn only_unlocked_boards_accept_automatic_cuts() {
         for sku in [
             "PEGBOARD-600-450-P25",
             "ROUND-BASE-10-D49",
@@ -299,7 +302,7 @@ mod tests {
             let mut a = Assembly::default();
             let board = a.add(sku, V::ZERO);
             let rod = a.add("SHAFT-10-500", V::X * 35.);
-            a.get_mut(board).unwrap().locked = sku == "PANEL-001";
+            a.get_mut(board).unwrap().locked = a.get(board).unwrap().def().panel();
             let before = a.clone();
             assert!(a.suggestions(|_| true).cuts.is_empty(), "{sku}");
             assert!(!a.drill_boards(&[(board, rod)], 0.), "{sku}");
@@ -364,5 +367,28 @@ mod tests {
         let before = a.clone();
         assert!(a.set_level(b, 350., &[]).is_err());
         assert_eq!(a, before);
+    }
+
+    #[test]
+    fn pegboard_shaft_cut_preserves_existing_grid() {
+        let mut a = Assembly::default();
+        let id = a.add("PEGBOARD-600-450-P25", V::ZERO);
+        let rod = a.add("SHAFT-10-500", V::new(12.5, 0., 12.5));
+        let p = a.get(id).unwrap();
+        let count = p.peg_count();
+        assert!(p.can_drill());
+        assert_eq!(
+            Overlap::between(p, a.get(rod).unwrap()),
+            Some(Overlap::NeedsHole)
+        );
+        assert_eq!(a.suggestions(|_| true).cuts, vec![(id, rod)]);
+        assert!(a.drill_boards(&[(id, rod)], 0.5));
+        assert!(a.valid());
+        let p = a.get(id).unwrap();
+        assert_eq!(p.peg_count(), count);
+        assert_eq!(a.links[0].port, p.first_hole());
+        assert_eq!(Overlap::between(p, a.get(rod).unwrap()), None);
+        assert!(a.clashes().is_empty());
+        assert!(!a.drill_boards(&[(id, rod)], 0.));
     }
 }

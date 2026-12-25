@@ -1,7 +1,7 @@
 struct Ground {
     horizontal: vec4f, // inverse projection column, pixels per point
     vertical: vec4f,   // column, light ink on dark backgrounds
-    offset: vec4f,     // column, camera distance (zero for orthographic)
+    offset: vec4f,     // translation
 }
 @group(0) @binding(0) var<uniform> ground: Ground;
 struct Sample {
@@ -20,8 +20,7 @@ fn lines(world:vec2f, pixel:vec2f, spacing:f32, width:f32) -> f32 {
 }
 
 @fragment fn floor_grid(s:Sample) -> @location(0) vec4f {
-    let inv_w = s.projected.z;
-    let world = s.projected.xy / max(inv_w,1e-10);
+    let world = s.projected.xy;
     let pixel = max(fwidth(world),vec2f(1e-6));
     let density = ground.horizontal.w;
     // Blend adjacent grids anchored at the same origin. Every fifth line
@@ -35,7 +34,5 @@ fn lines(world:vec2f, pixel:vec2f, spacing:f32, width:f32) -> f32 {
     let mid = lines(world,pixel,step*5.,width+0.08);
     let coarse = lines(world,pixel,step*25.,width+0.16);
     let strength = max(fine*0.46*(1.-blend),max(mid*(1.-0.54*blend),coarse));
-    // The floor ends at the horizon. Reject points behind the camera.
-    let fade = select(1.,smoothstep(0.,0.10,inv_w*ground.offset.w),ground.offset.w>0.);
-    return vec4f(vec3f(ink),strength*mix(0.125,0.21,ink)*fade);
+    return vec4f(vec3f(ink),strength*mix(0.125,0.21,ink));
 }

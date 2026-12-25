@@ -100,6 +100,32 @@ impl Part {
         }
         true
     }
+    // Grid holes run along local Y. Check only the closest row/column,
+    // including the finite reach of a blind cut from an edge.
+    pub fn hits_grid(&self, h: &Bore) -> bool {
+        if self.def().family != "pegboard-600" {
+            return false;
+        }
+        let (cols, rows) = self.peg_grid();
+        let mut dist2 = 0.;
+        for (axis, count) in [(0, cols), (2, rows)] {
+            let half = (count - 1) as f32 * 0.5;
+            let pitch = self.grid.pitch;
+            if axis == h.axis {
+                if h.depth != 0.
+                    && self.size[axis] * 0.5 - half * pitch
+                        > h.depth.abs() + self.grid.diameter * 0.5
+                {
+                    return false;
+                }
+                continue;
+            }
+            let x = h.at[axis];
+            let nearest = ((x / pitch + half).round().clamp(0., 2. * half) - half) * pitch;
+            dist2 += (x - nearest).powi(2);
+        }
+        dist2 < ((h.diameter + self.grid.diameter) * 0.5 + 0.01).powi(2)
+    }
     pub fn peg_grid(&self) -> (usize, usize) {
         let count = |len: f32| {
             ((len - 2. * self.grid.margin).max(0.) / self.grid.pitch)
@@ -483,7 +509,7 @@ impl Bore {
         }
     }
     pub fn plan_origin(&self, p: &Part) -> HoleOrigin {
-        if p.def().shelf_board() {
+        if p.def().shelf_board() || (p.def().panel() && self.id >= p.first_hole()) {
             self.nearest_corner()
         } else {
             HoleOrigin::TOP_LEFT

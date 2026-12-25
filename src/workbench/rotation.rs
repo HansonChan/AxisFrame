@@ -15,14 +15,14 @@ pub(super) struct Ring {
 }
 
 impl Ring {
-    fn new(v: &View, origin: V, axis: usize) -> Self {
+    fn new(v: &View, axis: usize) -> Self {
         let normal = AXES[axis];
-        let eye = v.eye_at(origin);
+        let eye = v.eye;
         let tangent = normal
             .cross(eye)
             .try_normalize()
             .unwrap_or(AXES[(axis + 1) % 3]);
-        let side = project_axis(v, origin, tangent).normalized() * RADIUS;
+        let side = project_axis(v, tangent).normalized() * RADIUS;
         let front = vec2(-side.y, side.x) * normal.dot(eye);
         Self { axis, side, front }
     }
@@ -50,12 +50,12 @@ impl Ring {
         best.sqrt()
     }
 
-    pub fn pick(v: &View, origin: V, point: Vec2, preferred: usize) -> Option<Self> {
+    pub fn pick(v: &View, point: Vec2, preferred: usize) -> Option<Self> {
         if point.length() < 9. || point.length() > RADIUS + 8. {
             return None;
         }
         (0..3)
-            .map(|axis| Self::new(v, origin, axis))
+            .map(|axis| Self::new(v, axis))
             .filter_map(|ring| {
                 let near = ring.distance(point, true);
                 let far = ring.distance(point, false);
@@ -83,7 +83,7 @@ impl Ring {
     pub fn paint(v: &View, origin: V, painter: &Painter, selected: usize, hot: Option<usize>) {
         let center = v.project(origin);
         let active = hot.unwrap_or(selected);
-        let rings = [1, 2, 0].map(|n| Self::new(v, origin, (active + n) % 3));
+        let rings = [1, 2, 0].map(|n| Self::new(v, (active + n) % 3));
         for near in [false, true] {
             for ring in rings {
                 let axis = ring.axis;
@@ -203,7 +203,6 @@ mod tests {
         for (yaw, tilt) in [(0.65, 0.49), (-2.5, -0.57)] {
             for zoom in [0.35, 2.5] {
                 let view = Camera {
-                    perspective: false,
                     yaw,
                     tilt,
                     zoom,
@@ -215,10 +214,9 @@ mod tests {
                     500.,
                 );
                 for (axis, normal) in AXES.into_iter().enumerate() {
-                    let ring = Ring::new(&view, V::ZERO, axis);
+                    let ring = Ring::new(&view, axis);
                     let point = (AXES[(axis + 1) % 3] + AXES[(axis + 2) % 3] * 0.7).normalize();
-                    let project =
-                        |q| project_axis(&view, V::ZERO, q) * (RADIUS / (100. * view.scale));
+                    let project = |q| project_axis(&view, q) * (RADIUS / (100. * view.scale));
                     let start = project(point);
                     assert!(ring.distance(start, true).min(ring.distance(start, false)) < 0.1);
                     for (angle, expected, snap) in [
@@ -255,18 +253,16 @@ mod tests {
         );
         for (axis, dir) in [(0, Vec2::Y), (1, Vec2::X)] {
             let start = dir * 35.;
-            let r = Ring::pick(&view, V::ZERO, start, 2).unwrap();
+            let r = Ring::pick(&view, start, 2).unwrap();
             assert_eq!(r.axis, axis);
             assert_eq!(Spin::Ring(r).degrees(start, start + dir * 59.), (45., true));
             for preferred in [axis, 2] {
                 assert_eq!(
-                    Ring::pick(&view, V::ZERO, dir * RADIUS, preferred)
-                        .unwrap()
-                        .axis,
+                    Ring::pick(&view, dir * RADIUS, preferred).unwrap().axis,
                     preferred
                 );
             }
         }
-        assert!(Ring::pick(&view, V::ZERO, vec2(25., 25.), 0).is_none());
+        assert!(Ring::pick(&view, vec2(25., 25.), 0).is_none());
     }
 }

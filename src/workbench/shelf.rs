@@ -324,8 +324,8 @@ impl Bench {
                             let text = tr_format!("按光轴打孔 · {m} 处", "Drill {m} crossings");
                             if dialog::primary(ui, &text, true)
                                 .on_hover_text(tr!(
-                                    "为所有可见层板打通孔并连接，可一次撤销",
-                                    "Drill and connect all visible shelves in one undoable step"
+                                    "为所有可见板材打通孔并连接，可一次撤销",
+                                    "Drill and connect all visible boards in one undoable step"
                                 ))
                                 .clicked()
                             {

@@ -6,7 +6,7 @@ use shadcn_egui::{Icon, components::icon::paint_icon, icons::lucide as ic};
 #[derive(Clone, Copy, PartialEq)]
 pub enum Dialog {
     Create,
-    Updates,
+    Settings,
     Array,
     Height,
     Size,
@@ -19,13 +19,11 @@ pub enum Dialog {
     Check,
     Add,
     Import,
-    Library,
 }
 
 #[derive(Clone, Copy)]
 pub enum Footer {
     Apply(&'static str),
-    OpenCopy(bool),
     Rename(bool),
     Delete,
     Cancel,
@@ -54,15 +52,10 @@ pub fn frame(dark: bool) -> Frame {
 }
 
 pub fn warning(ui: &mut Ui, text: impl Into<String>) {
-    let dark = ui.visuals().dark_mode;
     ui.add(
         Label::new(
             RichText::new(text.into())
-                .color(if dark {
-                    Color32::from_rgb(255, 182, 140)
-                } else {
-                    Color32::from_rgb(155, 62, 21)
-                })
+                .color(Palette::of(ui).warning)
                 .size(13.),
         )
         .wrap(),
@@ -79,7 +72,7 @@ pub fn hint(ui: &mut Ui, text: impl Into<String>) {
         .wrap(),
     );
 }
-pub fn number(ui: &mut Ui, name: &str, value: DragValue<'_>) -> Response {
+pub fn number(ui: &mut Ui, name: &str, value: impl Widget) -> Response {
     ui.horizontal(|ui| {
         let w = ui.available_width();
         let label = (w * 0.28).clamp(65., 112.);
@@ -167,7 +160,7 @@ impl Dialog {
     fn design(self) -> (&'static str, f32, &'static Icon) {
         match self {
             Self::Create => ("create-project", 606., &ic::FILE_PLUS),
-            Self::Updates => ("release-check", 450., &ic::CHECK),
+            Self::Settings => ("settings", 848., &ic::SETTINGS),
             Self::Array => ("rectangular-array", 432., &ic::GRID_2_X_2),
             Self::Height => ("shelf-height", 420., &ic::RULER),
             Self::Size => ("selection-size", 420., &ic::RULER),
@@ -180,7 +173,6 @@ impl Dialog {
             Self::Check => ("overlap-check", 600., &ic::SCAN_SEARCH),
             Self::Add => ("place-on-part", 480., &ic::BOXES),
             Self::Import => ("import-project", 540., &ic::FILE_PLUS),
-            Self::Library => ("local-files", 672., &ic::FOLDER_OPEN),
         }
     }
     pub fn show(
@@ -228,11 +220,7 @@ impl Dialog {
                                 ui.painter(),
                                 Rect::from_center_size(r.center(), Vec2::splat(19.)),
                                 symbol,
-                                if danger {
-                                    if dark { Color32::LIGHT_RED } else { red }
-                                } else {
-                                    colors.accent
-                                },
+                                if danger { colors.danger } else { colors.accent },
                                 1.85,
                             );
                             let (title_rect, _) = ui.allocate_exact_size(
@@ -283,13 +271,22 @@ impl Dialog {
                         ui.visuals_mut().selection.stroke.color = colors.accent;
                         {
                             let w = &mut ui.visuals_mut().widgets.inactive;
-                            w.corner_radius = CornerRadius::same(7);
-                            w.bg_fill = colors.soft;
+                            // Strong fills are used by checkboxes. Buttons use weak_bg_fill.
+                            w.corner_radius = CornerRadius::same(if dark { 5 } else { 7 });
+                            if !dark {
+                                w.bg_fill = colors.soft;
+                            }
                         }
                         let limit = (area.height() - 206.).max(72.);
                         // Area starts with the previous frame's bounds. Give the scroll viewport
                         // the full budget now so fields and action buttons never drift into place.
                         ui.set_max_height(limit);
+                        // The settings sidebar stays fixed while its active page scrolls.
+                        if self == Self::Settings {
+                            ui.set_height(limit.min(480.));
+                            body(ui);
+                            return;
+                        }
                         let fixed = match self {
                             Self::Edit => Some(620.),
                             Self::Drill => Some(512.),
@@ -319,9 +316,6 @@ impl Dialog {
                                 let submit = match footer {
                                     Footer::Rename(enabled) => {
                                         primary(ui, tr!("确定", "Rename"), enabled).clicked()
-                                    }
-                                    Footer::OpenCopy(enabled) => {
-                                        primary(ui, tr!("打开副本", "Open copy"), enabled).clicked()
                                     }
                                     Footer::Apply(t) => primary(ui, t, true).clicked(),
                                     Footer::Delete => ui
@@ -377,7 +371,7 @@ impl Dialog {
                 && !modal.any_popup_open
                 && !matches!(
                     self,
-                    Self::Drill | Self::Group | Self::Align | Self::Size | Self::Library
+                    Self::Drill | Self::Group | Self::Align | Self::Size | Self::Settings
                 ))
         {
             answer = Answer::Cancel;

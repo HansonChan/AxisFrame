@@ -34,12 +34,8 @@ pub(super) struct Editor {
     pub confirm_delete: bool,
 }
 
-const VIEWS: [(f32, f32); 4] = [
-    (0.57, 0.39),
-    (0., 0.),
-    (std::f32::consts::FRAC_PI_2, 0.),
-    (0., 1.5706),
-];
+pub(super) const VIEWS: [(f32, f32); 3] =
+    [(0., 0.), (std::f32::consts::FRAC_PI_2, 0.), (0., 1.5706)];
 
 impl Bench {
     pub(super) fn shown(&self, p: &Part) -> bool {
@@ -395,15 +391,17 @@ impl Bench {
                         }
                         Key::F1 => self.edit.help = true,
                         Key::F2 => self.rename_group(a),
-                        Key::Num0 | Key::Num1 | Key::Num2 | Key::Num3 => {
+                        Key::Num0 => {
+                            *cam = Camera::default();
+                            self.fit(a);
+                        }
+                        Key::Num1 | Key::Num2 | Key::Num3 => {
                             let (yaw, tilt) = VIEWS[match key {
-                                Key::Num1 => 1,
-                                Key::Num2 => 2,
-                                Key::Num3 => 3,
-                                _ => 0,
+                                Key::Num1 => 0,
+                                Key::Num2 => 1,
+                                _ => 2,
                             }];
                             *cam = Camera {
-                                perspective: key == Key::Num0,
                                 yaw,
                                 tilt,
                                 ..Default::default()
@@ -762,12 +760,12 @@ impl Bench {
                     dialog::hint(
                         ui,
                         tr!(
-                            "只调整所选零件，底面中心保持不动。",
-                            "Only the selection changes. Base center stays fixed."
+                            "底面中心固定，只调整杆长、板面大小和零件位置。",
+                            "Resize shafts and panels around the base center."
                         ),
                     );
                     if ui
-                        .checkbox(&mut size.uniform, tr!("等比缩放", "Keep proportions"))
+                        .checkbox(&mut size.uniform, tr!("保持宽高深比例", "Keep overall proportions"))
                         .changed()
                         && size.uniform
                     {
@@ -784,9 +782,7 @@ impl Bench {
                         let field = dialog::number(
                             ui,
                             label,
-                            DragValue::new(&mut size.target[i])
-                                .range(0.01..=60000.)
-                                .max_decimals(2),
+                            precision::size_input(&mut size.target[i],0.01,60000.,""),
                         );
                         #[cfg(test)]
                         ctx.data_mut(|d| {
@@ -799,15 +795,13 @@ impl Bench {
                             }
                         }
                     }
-                    if !size.uniform {
-                        dialog::warning(
-                            ui,
-                            tr!(
-                                "分别调整可能使圆孔变成椭圆。",
-                                "Nonuniform scaling may make holes oval."
-                            ),
-                        );
-                    }
+                    dialog::hint(
+                        ui,
+                        tr!(
+                            "连接件、轴径和板厚不变。孔径和孔到板角的距离不变。",
+                            "Hardware, shaft diameters, panel thickness, hole diameters and corner offsets stay fixed."
+                        ),
+                    );
                     if let Some(error) = size.error {
                         dialog::warning(ui, error);
                     }
@@ -916,7 +910,13 @@ impl Bench {
             return;
         }
         if let Some(editor) = &mut self.edit.drill {
-            if editor.show(ctx, a, &mut self.tip, &self.edit.isolate) {
+            if editor.show(
+                ctx,
+                a,
+                &mut self.tip,
+                &self.edit.isolate,
+                self.reverse_orbit,
+            ) {
                 self.edit.drill = None;
             }
             return;
@@ -1024,10 +1024,7 @@ impl Bench {
                         ),
                         (
                             "0 / 1 / 2 / 3",
-                            tr!(
-                                "透视 / 正面 / 侧面 / 俯视",
-                                "Perspective / Front / Side / Top"
-                            ),
+                            tr!("复位 / 正视 / 侧视 / 顶视", "Reset / Front / Side / Top"),
                         ),
                         (
                             tr!("右键 / 右键拖动", "Right-click / drag"),

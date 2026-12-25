@@ -16,6 +16,9 @@ pub struct Palette {
     pub accent: Color32,
     pub muted: Color32,
     pub tint: Color32,
+    pub warning: Color32,
+    pub danger: Color32,
+    pub swatch_border: Color32,
 }
 impl Palette {
     pub fn new(dark: bool) -> Self {
@@ -28,6 +31,9 @@ impl Palette {
                 accent: Color32::from_rgb(157, 231, 109),
                 muted: Color32::from_gray(179),
                 tint: Color32::from_rgb(48, 75, 38),
+                warning: Color32::from_rgb(255, 182, 140),
+                danger: Color32::from_rgb(255, 145, 140),
+                swatch_border: Color32::from_white_alpha(90),
             }
         } else {
             Self {
@@ -38,7 +44,18 @@ impl Palette {
                 accent: BLUE,
                 muted: MUTED,
                 tint: TINT,
+                warning: Color32::from_rgb(155, 62, 21),
+                danger: Color32::from_rgb(178, 46, 46),
+                swatch_border: Color32::from_black_alpha(42),
             }
+        }
+    }
+    // The default gray follows the theme. Keep the stored preference unchanged.
+    pub fn canvas_color(ui: &Ui, color: Color32) -> Color32 {
+        if ui.visuals().dark_mode && color == Color32::from_rgb(241, 243, 245) {
+            Color32::from_rgb(42, 47, 52)
+        } else {
+            color
         }
     }
     pub fn of(ui: &Ui) -> Self {
@@ -133,7 +150,7 @@ fn row(ui: &mut Ui, t: &str, right: &str, active: bool) -> bool {
 impl Studio {
     pub(crate) fn save_status(ui: &mut Ui, at: Pos2, message: &str, failed: Option<&String>) {
         let color = if failed.is_some() {
-            Color32::from_rgb(214, 103, 28)
+            Palette::of(ui).warning
         } else {
             Color32::from_rgb(85, 181, 64)
         };
@@ -387,7 +404,7 @@ pub(crate) fn finish_grid(
                     painter.rect_stroke(
                         chip,
                         4,
-                        Stroke::new(1., Color32::from_black_alpha(38)),
+                        Stroke::new(1., colors.swatch_border),
                         StrokeKind::Inside,
                     );
                     painter.text(
@@ -462,13 +479,11 @@ impl Studio {
             ui.horizontal(|ui| {
                 ui.add_space(10.);
                 for (name, yaw, tilt) in [
-                    (tr!("立体图", "Iso"), 0.57, 0.39),
                     (tr!("正视", "Front"), 0., 0.),
                     (tr!("侧视", "Side"), std::f32::consts::FRAC_PI_2, 0.),
                     (tr!("俯视", "Top"), 0., 1.5706),
                 ] {
-                    let active =
-                        (self.cam.yaw - yaw).abs() < 0.01 && (self.cam.tilt - tilt).abs() < 0.01;
+                    let active = self.cam.aligned(yaw, tilt);
                     if ui
                         .add(
                             Button::new(RichText::new(name).color(if active {
@@ -522,6 +537,7 @@ impl Studio {
                         &mut self.cam,
                         &mut self.selected,
                         self.snap,
+                        self.bench.reverse_orbit,
                     )
                 {
                     self.drag = None;
@@ -547,7 +563,7 @@ impl Studio {
                     .and_then(|pos| view.pick(&self.project, pos));
                 ctx.set_cursor_icon(
                     if self.drag.is_some_and(Gesture::is_layer)
-                        || over.is_some() && self.cam.tilt < 1.48
+                        || over.is_some() && self.cam.can_drag_layer()
                     {
                         CursorIcon::ResizeVertical
                     } else if res.dragged() {

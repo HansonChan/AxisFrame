@@ -1,4 +1,6 @@
 // Millimetres, Y up. Mesh and mating ports share the same local frame.
+mod turn;
+pub use turn::TurnAxis;
 mod shelf;
 pub use shelf::Suggestions;
 mod affine;
@@ -294,7 +296,7 @@ impl Part {
         lookup(&self.sku).unwrap()
     }
     pub fn can_drill(&self) -> bool {
-        !self.locked && self.def().shelf_board()
+        !self.locked && self.def().panel()
     }
     pub fn q(&self) -> Quat {
         let [x, y, z] = self.rot.to_array().map(f32::to_radians);
@@ -446,6 +448,16 @@ pub struct Assembly {
     pub links: Vec<Link>,
 }
 pub const SNAP: f32 = 35.;
+
+// Snap the final world dimension, not the pointer delta or unscaled length.
+// At a connection limit, use the first whole millimetre that still fits.
+pub fn snap_mm(target: f32, min: f32, max: f32) -> f32 {
+    if min.ceil() <= max.floor() {
+        target.round().clamp(min.ceil(), max.floor())
+    } else {
+        target.clamp(min, max)
+    }
+}
 const EPS: f32 = 0.025;
 // Translations that seat a bore on a fixed shaft form a finite line segment.
 // A blind socket or a stem admits exactly one translation.

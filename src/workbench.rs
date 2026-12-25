@@ -7,6 +7,7 @@ mod handles;
 mod part_fields;
 mod precision;
 mod presentation;
+mod quick;
 mod rotation;
 mod shelf;
 use crate::{Studio, assembly::*, model::*, scene::*};
@@ -96,6 +97,7 @@ struct Drag {
 pub struct Bench {
     shelf: shelf::Shelf,
     edit: Editor,
+    quick: quick::Quick,
     activate: Option<Pane>,
     logo: TextureHandle,
     room: TextureHandle,
@@ -113,6 +115,8 @@ pub struct Bench {
     photo_active: bool,
     wireframe: bool,
     show_tags: bool,
+    pub(crate) show_gaps: bool,
+    pub(crate) reverse_orbit: bool,
     pick: Vec<u32>,
     moving: Option<Drag>,
     drop: Option<String>,
@@ -128,6 +132,7 @@ impl Bench {
     pub fn new(ctx: &Context) -> Self {
         Self {
             shelf: Default::default(),
+            quick: Default::default(),
             edit: Editor {
                 step: 1.,
                 rotation_axis: 1,
@@ -159,6 +164,8 @@ impl Bench {
             photo_active: false,
             wireframe: false,
             show_tags: false,
+            show_gaps: true,
+            reverse_orbit: false,
             pick: vec![],
             moving: None,
             drop: None,
@@ -178,6 +185,7 @@ impl Bench {
     pub(crate) fn set_background(&mut self, [r, g, b]: [u8; 3], room: bool) {
         self.display.background = Color32::from_rgb(r, g, b);
         self.room_bg = room;
+        self.photo_active = false;
     }
     pub fn reset_labels(&mut self) {
         self.tip.clear();
@@ -201,6 +209,7 @@ impl Bench {
         }
     }
     pub fn clear(&mut self) {
+        self.quick = Default::default();
         self.edit.tool = Tool::Move;
         self.edit.isolate.clear();
         self.edit.box_mode = false;
@@ -250,17 +259,13 @@ impl Bench {
         }
         // Leave the floating toolbars and orientation marker clear.
         let available = (r.size() - vec2(80., 202.)).max(r.size() * 0.45);
-        // In perspective, panning also changes the projected bounds slightly.
-        for _ in 0..if cam.perspective { 3 } else { 1 } {
-            let view = cam.assembly_view(r, self.focus, self.span);
-            let bounds = scene.parts.iter().fold(Rect::NOTHING, |rect, part| {
-                rect.union(handles::projected(&view, part))
-            });
-            let ratio = available / bounds.size().max(Vec2::splat(0.001));
-            let zoom = (cam.zoom * ratio.x.min(ratio.y)).clamp(0.03, 35.);
-            cam.pan = (cam.pan + (r.center() - bounds.center())) * (zoom / cam.zoom);
-            cam.zoom = zoom;
-        }
+        let view = cam.assembly_view(r, self.focus, self.span);
+        let bounds = scene.parts.iter().fold(Rect::NOTHING, |rect, part| {
+            rect.union(handles::projected(&view, part))
+        });
+        let ratio = available / bounds.size().max(Vec2::splat(0.001));
+        cam.zoom = ratio.x.min(ratio.y).clamp(0.03, 35.);
+        cam.pan = (r.center() - bounds.center()) * cam.zoom;
         self.tip = tr_format!(
             "已居中显示全部 {} 件可见零件",
             "Fitted {} visible parts",
@@ -451,9 +456,8 @@ impl Bench {
     }
     fn settle(&self, a: &mut Assembly, id: u32, view: Option<&View>) -> bool {
         let mut candidate = self.snap_scene(a);
-        let point = a.get(id).unwrap().pos;
         let connected = if let Some(v) = view {
-            candidate.drag_snap(id, v.eye_at(point), v.scale_at(point))
+            candidate.drag_snap(id, v.eye, v.scale)
         } else {
             candidate.solve(id, &[], SNAP)
         }
@@ -569,7 +573,7 @@ fn size_label(d: &Def) -> String {
 fn properties(ui: &mut Ui, p: &mut Part) {
     if p.def().review {
         ui.colored_label(
-            Color32::from_rgb(180, 93, 24),
+            crate::ui::Palette::of(ui).warning,
             tr!("请核对尺寸", "Verify dimensions"),
         );
     }
@@ -686,12 +690,7 @@ impl Studio {
         #[cfg(test)]
         ctx.data_mut(|d| d.insert_temp(Id::new("test-canvas"), r));
         let p = ui.painter_at(r);
-        let dark = ui.visuals().dark_mode;
-        let bg = if dark && b.display.background == Color32::from_rgb(241, 243, 245) {
-            Color32::from_rgb(42, 47, 52)
-        } else {
-            b.display.background
-        };
+        let bg = crate::ui::Palette::canvas_color(ui, b.display.background);
         let contrast = b.room_bg || bg.r().max(bg.g()).max(bg.b()) < 120;
         if b.room_bg {
             let room = b
@@ -798,9 +797,13 @@ impl Studio {
                     }
                 }
                 Event::PointerGone | Event::WindowFocused(false) => {
+                    // Keep the last camera angle when the pointer leaves the window.
+                    // Part drags still cancel without committing a partial edit.
                     if let Some(d) = b.moving.take() {
                         *a = d.base;
-                        *cam = d.cam;
+                        if d.id.is_some() || !matches!(d.action, Handle::Free | Handle::Axis(_)) {
+                            *cam = d.cam;
+                        }
                     }
                     b.drop = None;
                     b.tip.clear();
@@ -850,6 +853,22 @@ impl Studio {
                 } else {
                     vec2(206., 395.)
                 };
+                // Keep the preview arc clear of the part menu. Anchor to
+                // the committed pose so hovering never moves the menu.
+                let mut at = at;
+                if let Some((id, _)) = part
+                    && b.single_turn_part(a) == Some(id)
+                    && let Some(part) = a.get(id)
+                {
+                    let x = view.project(part.pos).x;
+                    let gap =
+                        (handles::projected(&view, part).width() * 0.6 + 32.).clamp(92., 205.);
+                    at.x = if x <= r.center().x {
+                        x + gap
+                    } else {
+                        x - gap - size.x
+                    };
+                }
                 let at = at
                     .min(r.max - size - vec2(8., 8.))
                     .max(r.min + vec2(8., 8.));
@@ -879,7 +898,7 @@ impl Studio {
         let visible = b.displayed(a);
         let (min, max) = visible.extents(false);
         // Soft contact shadows tie parts on the lowest plane to the grid.
-        if cam.tilt > 0.01 {
+        if view.eye.y > 0.01 {
             for part in &visible.parts {
                 let (lo, hi) = part.aabb();
                 if (lo.y - min.y).abs() > 1. {
@@ -891,7 +910,7 @@ impl Studio {
                     let size = radius * (0.29 + i as f32 * 0.055);
                     p.add(Shape::ellipse_filled(
                         center,
-                        vec2(size, (size * cam.tilt.sin()).max(0.5)),
+                        vec2(size, (size * view.eye.y).max(0.5)),
                         Color32::from_black_alpha(5),
                     ));
                 }
@@ -914,7 +933,7 @@ impl Studio {
         let snapped = preview.as_ref().is_some_and(|(s, _)| {
             s.links.len() > a.links.len() || s.surfaces.len() > a.surfaces.len()
         });
-        let (render, selected) = preview.map_or_else(
+        let (mut render, selected) = preview.map_or_else(
             || (visible.clone(), if exploded { None } else { b.active() }),
             |(s, id)| {
                 let mut v = b.visible(&s);
@@ -924,10 +943,17 @@ impl Studio {
                 (v, Some(id))
             },
         );
+        let turning = !exploded
+            && b.drop.is_none()
+            && !b.block_keys()
+            && b.quick
+                .render(ctx, &mut render, &b.pick, &view, b.wireframe);
         self.gpu.wireframe = b.wireframe;
         let tex = self.gpu.draw(
             &Project::free(render),
-            selected.map(|v| v as usize),
+            selected
+                .filter(|_| !turning || b.wireframe)
+                .map(|v| v as usize),
             &view,
             ctx.pixels_per_point(),
             self.grid,
@@ -1013,15 +1039,19 @@ impl Studio {
                 dimension_tag(
                     &overlay,
                     pos2(x, rect.center().y),
-                    format!("H  {:.1}", ext.y),
+                    format!("H  {}", precision::mm_text(ext.y)),
                 );
                 dimension_tag(
                     &overlay,
                     pos2(rect.center().x, y),
-                    format!("W  {:.1}    D  {:.1}", ext.x, ext.z),
+                    format!(
+                        "W  {}    D  {}",
+                        precision::mm_text(ext.x),
+                        precision::mm_text(ext.z)
+                    ),
                 );
             }
-            if b.port_view {
+            if b.port_view && !turning {
                 for part in &visible.parts {
                     for k in part
                         .port_ids()
@@ -1048,35 +1078,6 @@ impl Studio {
                     }
                 }
             }
-            if self.dims
-                && let [i, j] = b.pick.as_slice()
-                && let Some((first, last)) = visible.get(*i).zip(visible.get(*j))
-            {
-                let delta = (last.pos - first.pos).abs();
-                let mut at = first.pos;
-                for k in 0..3 {
-                    let start = view.project(at);
-                    at[k] = last.pos[k];
-                    let to = view.project(at);
-                    overlay.line_segment([start, to], Stroke::new(1.5, COLORS[k]));
-                }
-                let mut label = format!(
-                    "ΔX {:.1}    ΔY {:.1}    ΔZ {:.1} mm",
-                    delta.x, delta.y, delta.z
-                );
-                if let Some(s) = visible.surface_pair(*i, *j) {
-                    if let Some((_, distance)) = s.measure(&visible) {
-                        label.push_str(&tr_format!(
-                            "    ·    间距 {distance:.3} mm",
-                            "    ·    Gap {distance:.3} mm"
-                        ));
-                    }
-                    if !s.current(&visible) {
-                        label.push_str(tr!("   需要修复", "   Needs repair"));
-                    }
-                }
-                tag(&overlay, r.center_bottom() - vec2(0., 40.), &label, WHITE);
-            }
             for &id in &b.pick {
                 let Some(part) = visible.get(id) else {
                     continue;
@@ -1100,7 +1101,32 @@ impl Studio {
                     );
                 }
             }
-            b.paint_tool(a, &view, &overlay, ctx);
+            if turning {
+                b.quick.overlay(&view, &overlay);
+            } else {
+                b.paint_tool(a, &view, &overlay, ctx);
+            }
+            if b.show_gaps
+                && let [i, j] = b.pick.as_slice()
+                && let Some((first, last)) = visible.get(*i).zip(visible.get(*j))
+            {
+                precision::paint_gaps(&overlay, &view, first, last);
+                if self.dims
+                    && let Some(s) = visible.surface_pair(*i, *j)
+                {
+                    let mut label = String::new();
+                    if let Some((_, distance)) = s.measure(&visible) {
+                        label =
+                            tr_format!("表面间距 {distance:.3} mm", "Surface gap {distance:.3} mm");
+                    }
+                    if !s.current(&visible) {
+                        label.push_str(tr!("   需要修复", "   Needs repair"));
+                    }
+                    if !label.is_empty() {
+                        tag(&overlay, r.center_bottom() - vec2(0., 90.), &label, WHITE);
+                    }
+                }
+            }
         }
         if let Some((pos, d)) = ctx
             .pointer_hover_pos()
@@ -1299,6 +1325,52 @@ mod surface_tests {
         h
     }
     #[test]
+    fn metal_settings_sections_share_one_modal() {
+        let mut h = studio();
+        h.size = vec2(1190., 720.);
+        h.tick(vec![]);
+        h.tick(vec![]);
+        let initial = h.app.project.clone();
+        h.click("设置");
+        h.tick(vec![]);
+        h.tick(vec![]);
+        let bounds = |ctx: &Context| {
+            ctx.data(|d| d.get_temp::<Rect>(Id::new("dialog-bounds")))
+                .unwrap()
+        };
+        let frame = bounds(&h.ctx);
+        assert!(Rect::from_min_size(Pos2::ZERO, h.size).contains_rect(frame));
+        h.click("纯色");
+        assert!(!h.app.bench.background().1);
+        h.click("客厅背景");
+        assert!(h.app.bench.background().1);
+        for (section, content) in [
+            ("本机文件", "管理本机文件"),
+            ("模板与示例", "可调尺寸的书架"),
+            ("备份与恢复", "备份全部本地文件…"),
+            ("软件更新", "检查更新"),
+            ("常规", "语言与外观"),
+        ] {
+            h.click(section);
+            h.tick(vec![]);
+            assert!(h.labels.contains_key(content), "{section}");
+            assert_eq!(bounds(&h.ctx), frame);
+        }
+        h.click("备份与恢复");
+        h.app.import_backup("tests/fixtures/legacy.json".into());
+        h.tick(vec![]);
+        assert!(h.labels.contains_key("返回备份与恢复"));
+        assert_eq!(bounds(&h.ctx), frame);
+        h.click("返回备份与恢复");
+        assert!(h.app.library.imports.is_empty());
+        h.app.import_backup("tests/fixtures/legacy.json".into());
+        h.tick(vec![]);
+        h.key(Key::Escape, Modifiers::NONE);
+        assert!(h.app.library.imports.is_empty());
+        assert!(!h.app.settings_open());
+        assert_eq!(initial, h.app.project);
+    }
+    #[test]
     fn metal_update_check_and_banner() {
         let mut h = studio();
         let initial = h.app.project.clone();
@@ -1318,16 +1390,23 @@ mod surface_tests {
         assert!(h.labels.contains_key("发现新版本  v0.99.0"));
         h.click("稍后提醒");
         assert!(!h.labels.contains_key("查看更新"));
-        h.app.updates.fixture = Some(Err(()));
-        h.click("工程");
+        h.app.updates.fixture = Some(Err(crate::updates::CheckError::Limited));
+        h.click("设置");
         h.tick(vec![]);
-        h.click("检查更新…");
+        h.click("软件更新");
+        h.click("检查更新");
         h.tick(vec![]);
-        assert!(h.app.updates.open);
+        assert!(h.app.settings_open());
+        assert!(
+            h.labels
+                .contains_key("GitHub 暂时限制了检查次数，请稍后重试。")
+        );
+        assert!(h.labels.contains_key("打开 GitHub 发布页"));
         h.app.updates.fixture = Some(Ok(Some(next)));
         h.click("重新检查");
         h.tick(vec![]);
         assert!(h.labels.contains_key("查看更新并下载"));
+        assert!(!h.labels.contains_key("打开 GitHub 发布页"));
         h.click("自动检查更新");
         assert!(h.app.updates.disabled);
         h.app.updates.disabled = false;
@@ -1335,11 +1414,12 @@ mod surface_tests {
         assert!(h.app.updates.disabled);
         std::fs::remove_file(file).unwrap();
         h.click("关闭");
-        assert!(!h.app.updates.open);
+        assert!(!h.app.settings_open());
         h.app.updates.fixture = Some(Ok(None));
-        h.click("工程");
+        h.click("设置");
         h.tick(vec![]);
-        h.click("检查更新…");
+        h.click("软件更新");
+        h.click("检查更新");
         h.tick(vec![]);
         assert!(h.labels.contains_key("目前没有可用更新"));
         h.click("关闭");
@@ -1486,10 +1566,10 @@ mod surface_tests {
         assert_eq!(h.a().parts.len(), 1);
     }
     #[test]
-    fn metal_focus_perspective_and_bom() {
+    fn metal_focus_isometric_and_bom() {
         let mut h = studio();
         h.key(Key::Num0, Modifiers::NONE);
-        assert!(h.app.cam.perspective);
+        assert_eq!((h.app.cam.yaw, h.app.cam.tilt), Camera::ISO);
         let point = h.a().get(1).unwrap().pos;
         let v = h.view();
         let click = v.project(point);
@@ -1498,7 +1578,7 @@ mod surface_tests {
         assert_eq!(h.app.bench.pick, vec![1]);
         let yaw = h.app.cam.yaw;
         h.key(Key::F, Modifiers::NONE);
-        assert!(h.app.cam.perspective);
+        assert_eq!((h.app.cam.yaw, h.app.cam.tilt), Camera::ISO);
         assert_eq!(h.app.cam.yaw, yaw);
         assert!(h.app.bench.focus.distance(point) < 0.01);
         h.click("操作");
@@ -1508,7 +1588,10 @@ mod surface_tests {
         h.click(&spec);
         assert_eq!(h.app.bench.pick, vec![1, 3]);
         h.key(Key::Num2, Modifiers::NONE);
-        assert!(!h.app.cam.perspective);
+        assert_eq!(
+            (h.app.cam.yaw, h.app.cam.tilt),
+            (std::f32::consts::FRAC_PI_2, 0.)
+        );
     }
     #[test]
     fn metal_rename_escape_confirm_and_undo() {
@@ -2095,9 +2178,9 @@ mod surface_tests {
     #[test]
     fn metal_simplified_menus_reveal_extra_tools() {
         let mut h = studio();
-        h.click("工程");
+        h.click("设置");
         assert!(!h.labels.contains_key("备份当前工程…"));
-        toolbar::hover(&mut h, "工程备份");
+        h.click("备份与恢复");
         assert!(h.labels.contains_key("备份当前工程…"));
         h.key(Key::Escape, Modifiers::NONE);
         Popup::close_all(&h.ctx);
@@ -2134,14 +2217,27 @@ mod surface_tests {
         h.app.replace(Project::free(a), None);
         h.tick(vec![]);
         h.tick(vec![]);
+        h.app.dims = false;
         h.click("P-001");
+        let shows = |h: &Harness, y: u32| {
+            if y == 0 {
+                h.labels.contains_key("X 0   ·   Y 0   ·   Z 0 mm")
+            } else {
+                h.labels.contains_key(&format!("Y {y} mm"))
+                    && h.labels.contains_key("X 0   ·   Z 0 mm")
+            }
+        };
+        assert!(!shows(&h, 76));
         let pt = h.labels["P-002"];
         h.drag(pt, pt, true);
+        assert!(shows(&h, 76));
         h.click("属性");
         h.click("设置间距");
         assert_eq!(h.a().get(2).unwrap().pos.y, 22.);
+        assert!(shows(&h, 10));
         h.click("贴在一起");
         assert_eq!(h.a().get(2).unwrap().pos.y, 12.);
+        assert!(shows(&h, 0));
         h.key(Key::Z, Modifiers::COMMAND);
         assert_eq!(h.a().surfaces[0].gap, 10.);
         assert!(h.a().valid());
@@ -2195,9 +2291,9 @@ mod surface_tests {
     fn metal_new_template_and_blind_drill() {
         let mut h = studio();
         h.size = vec2(1440., 960.);
-        h.click("工程");
+        h.click("设置");
         h.tick(vec![]);
-        toolbar::hover(&mut h, "示例工程");
+        h.click("模板与示例");
         h.click("层板与圆座");
         h.tick(vec![]);
         h.tick(vec![]);
@@ -2235,9 +2331,9 @@ mod surface_tests {
         ));
         h.app.restore_preferences(&h.ctx, file.clone());
         h.app.bench.set_background([32, 48, 60], true);
-        h.click("工程");
+        h.click("设置");
         h.tick(vec![]);
-        toolbar::hover(&mut h, "示例工程");
+        h.click("模板与示例");
         h.click("两个圆座的间距");
         assert!(h.a().surfaces[0].current(h.a()));
         assert_eq!(h.app.bench.background(), ([32, 48, 60], true));
@@ -2247,17 +2343,16 @@ mod surface_tests {
         atomic(&saved, &encode(&h.app.project)).unwrap();
         h.app.saved = read(&saved).unwrap();
         std::fs::remove_file(saved).unwrap();
-        h.click("工程");
+        h.click("设置");
         h.tick(vec![]);
-        toolbar::hover(&mut h, "示例工程");
+        h.click("模板与示例");
         h.click("修复旧置物架连接");
         assert!(h.a().axial[0].pending && h.a().axial[1].current(h.a()));
-        h.click("工程");
+        h.click("设置");
         h.tick(vec![]);
         h.click("English");
         h.tick(vec![]);
-        h.click("Project");
-        h.tick(vec![]);
+        assert!(h.app.settings_open());
         h.click("Dark mode");
         h.tick(vec![]);
         h.tick(vec![]);
@@ -2274,9 +2369,9 @@ mod surface_tests {
     #[test]
     fn metal_templates_recovery_and_language() {
         let mut h = studio();
-        h.click("工程");
+        h.click("设置");
         h.tick(vec![]);
-        toolbar::hover(&mut h, "示例工程");
+        h.click("模板与示例");
         h.click("双层板间距");
         assert!(h.a().surfaces[0].current(h.a()));
         let path = std::env::temp_dir().join(format!(
@@ -2302,14 +2397,13 @@ mod surface_tests {
         std::fs::remove_file(path).unwrap();
         h.app.library.recovery = None;
         let p = h.app.project.clone();
-        h.click("工程");
+        h.click("设置");
         h.tick(vec![]);
         h.click("English");
         h.tick(vec![]);
         h.tick(vec![]);
-        assert!(h.labels.contains_key("Project"));
-        h.click("Project");
-        h.tick(vec![]);
+        assert!(h.labels.contains_key("Settings"));
+        assert!(h.app.settings_open());
         h.click("Dark mode");
         h.tick(vec![]);
         h.tick(vec![]);

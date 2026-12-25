@@ -80,6 +80,27 @@ fn save_new(dir: &Path, name: &str, p: &Project) -> Result<(), String> {
     result
 }
 impl Manager {
+    pub(super) fn new(tab: usize) -> Self {
+        let mut manager = Self {
+            tab,
+            ..Default::default()
+        };
+        manager.refresh();
+        manager
+    }
+
+    pub(super) fn panel(&mut self, ui: &mut Ui, app: &Studio) -> Option<Project> {
+        match self.actions(ui, app) {
+            Ok(Some(p)) => return Some(p),
+            Ok(None) => {}
+            Err(e) => self.message = e,
+        }
+        if !self.message.is_empty() {
+            dialog::hint(ui, &self.message);
+        }
+        None
+    }
+
     fn refresh(&mut self) {
         self.selected = None;
         self.files.clear();
@@ -135,7 +156,7 @@ impl Manager {
                 ui.spacing_mut().item_spacing.y = 3.;
                 ScrollArea::vertical()
                     .id_salt(("files", self.tab))
-                    .max_height((ui.ctx().content_rect().height() - 455.).clamp(140., 278.))
+                    .max_height(212.)
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         let mut any = false;
@@ -198,7 +219,7 @@ impl Manager {
                 self.refresh();
             }
             if let Some(p) = self.selected.clone() {
-                if open {
+                if open || dialog::primary(ui, tr!("打开副本", "Open copy"), true).clicked() {
                     return model::read(&p).map(Some);
                 }
                 let protected =
@@ -225,13 +246,8 @@ impl Manager {
                     }
                     if ui
                         .add(Button::new(
-                            RichText::new(tr!("移入回收站", "Move to trash")).color(
-                                if ui.visuals().dark_mode {
-                                    Color32::LIGHT_RED
-                                } else {
-                                    Color32::from_rgb(178, 46, 46)
-                                },
-                            ),
+                            RichText::new(tr!("移入回收站", "Move to trash"))
+                                .color(crate::ui::Palette::of(ui).danger),
                         ))
                         .clicked()
                     {
@@ -244,81 +260,20 @@ impl Manager {
                     }
                 }
             }
-            if ui
-                .button(tr!("备份全部本地文件…", "Back up library…"))
-                .clicked()
-            {
-                let mut files = vec![];
-                for kind in &DIRS[..4] {
-                    files.extend(listed(&folder(kind)?)?);
-                }
-                let text = native_backup(&files)?;
-                if let Some(path) = FileDialog::new()
-                    .add_filter("JSON", &["json"])
-                    .set_file_name("AxisFrame-library.json")
-                    .save_file()
-                {
-                    atomic(&path, &text)?;
-                    self.message = tr_format!("已备份 {} 份", "Backed up {} files", files.len());
-                }
-            }
             Ok(None)
         })
         .inner
     }
 }
-impl Studio {
-    pub(crate) fn manage(&mut self, ctx: &Context) -> bool {
-        let Some(mut m) = self.library.manager.take() else {
-            return false;
-        };
-        let mut open = None;
-        let response = Dialog::Library.show(
-            ctx,
-            tr!("管理本机文件", "Local library"),
-            Footer::OpenCopy(m.selected.is_some()),
-            |ui| {
-                match m.actions(ui, self) {
-                    Ok(p) => open = p,
-                    Err(e) => m.message = e,
-                }
-                if !m.message.is_empty() {
-                    dialog::hint(ui, &m.message);
-                }
-            },
-        );
-        if response == Answer::Apply
-            && let Some(path) = &m.selected
-        {
-            match model::read(path) {
-                Ok(p) => open = Some(p),
-                Err(e) => m.message = e,
-            }
-        }
-        if let Some(p) = open {
-            self.detached(p, tr!("已打开独立副本", "Opened a copy").into());
-        } else if response != Answer::Cancel {
-            self.library.manager = Some(m);
-        }
-        if self.library.manager.is_none() {
-            ctx.request_repaint();
-        }
-        true
+
+pub(super) fn library_files() -> Result<Vec<PathBuf>, String> {
+    let mut files = vec![];
+    for kind in &DIRS[..4] {
+        files.extend(listed(&folder(kind)?)?);
     }
-    pub(crate) fn show_templates(&mut self) {
-        let mut m = Manager {
-            tab: 1,
-            ..Default::default()
-        };
-        m.refresh();
-        self.library.manager = Some(m);
-    }
-    pub(super) fn show_manager(&mut self) {
-        let mut m = Manager::default();
-        m.refresh();
-        self.library.manager = Some(m);
-    }
+    Ok(files)
 }
+
 #[cfg(test)]
 #[test]
 fn local_library_roundtrip() {

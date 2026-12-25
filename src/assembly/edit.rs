@@ -231,8 +231,12 @@ impl Assembly {
         let mut next = p.clone();
         let delta = if let Some(sign) = end {
             let min = (10. * p.factor(1) - 2. * half).max(if sign > 0. { low } else { -high });
-            let change = (sign * distance).clamp(min, (6000. * p.factor(1) - 2. * half).max(0.));
-            next.size.y = (p.size.y + change / p.factor(1)).clamp(10., 6000.);
+            let length = snap_mm(
+                2. * half + sign * distance,
+                2. * half + min,
+                6000. * p.factor(1),
+            );
+            next.size.y = (length / p.factor(1)).clamp(10., 6000.);
             sign * (next.size.y - p.size.y) * p.factor(1)
         } else {
             distance.clamp(low, high)
@@ -310,6 +314,30 @@ mod tests {
         }
         assert!(a.valid());
     }
+    #[test]
+    fn all_stock_shafts_snap_both_ends_to_world_mm() {
+        for def in CATALOG.iter().filter(|d| d.rod()) {
+            for sign in [-1., 1.] {
+                let mut a = Assembly::default();
+                let id = a.add(&def.sku, V::ZERO);
+                let p = &mut a.parts[0];
+                p.size.y = 417.35;
+                p.rot.z = 45.;
+                p.scale = 1.25;
+                let axis = p.axis(1);
+                let before = p.size.y * p.factor(1);
+                let fixed = p.pos - axis * (sign * before * 0.5);
+                a.shaft_motion(id, Some(sign), -18.24).unwrap();
+                let q = &a.parts[0];
+                let length = q.size.y * q.factor(1);
+                assert!((length - (before - sign * 18.24).round()).abs() < 0.001);
+                assert!((q.pos - axis * (sign * length * 0.5)).abs_diff_eq(fixed, 0.001));
+                assert_eq!(q.size.x, def.diameter());
+                assert!(a.valid());
+            }
+        }
+    }
+
     #[test]
     fn rotated_scaled_shaft_tracks_world_mm() {
         let mut a = Assembly::default();

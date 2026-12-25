@@ -22,7 +22,7 @@ fn noise(p:vec2<f32>)->f32{
  return mix(mix(hash(a),hash(a+vec2(1.,0.)),u.x),mix(hash(a+vec2(0.,1.)),hash(a+vec2(1.,1.)),u.x),u.y);
 }
 @fragment fn fs(in:Out)->@location(0) vec4<f32>{
- let p=in.world;let n=normalize(in.norm);let e=normalize(camera.eye.xyz-p*camera.dims.w);
+ let p=in.world;let n=normalize(in.norm);let e=camera.eye.xyz;
  let dims=camera.dims.xy;let typ=round(in.paint.w);
  let post=length(abs(p.xz)-(dims-36.0));
  let grid=abs(fract(p.xz/50.+0.5)-0.5)/max(fwidth(p.xz/50.),vec2(0.0001));

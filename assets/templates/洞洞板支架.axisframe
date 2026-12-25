@@ -1,0 +1,579 @@
+{
+  "format": "axisframe-studio",
+  "version": 3,
+  "project": {
+    "width": 800,
+    "depth": 380,
+    "height": 820,
+    "thickness": 18,
+    "diameter": 20,
+    "levels": [
+      55,
+      410,
+      765
+    ],
+    "finish": "Birch",
+    "assembly": {
+      "unresolved": [
+        {
+          "joint": 9,
+          "port": 1,
+          "shaft": 1
+        }
+      ],
+      "parts": [
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 1,
+          "sku": "SHAFT-6-1000",
+          "pos": [
+            100.0,
+            414.9,
+            471.8
+          ],
+          "rot": [
+            -179.99998,
+            0.0,
+            -0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            6.0,
+            660.0,
+            6.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 2,
+          "sku": "SHAFT-8-1000",
+          "pos": [
+            115.0,
+            142.20001,
+            170.0
+          ],
+          "rot": [
+            89.99999,
+            0.0,
+            -0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            8.0,
+            660.0,
+            8.0
+          ]
+        },
+        {
+          "material": "default",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 3,
+          "sku": "EQUAL-CROSS-10-10",
+          "pos": [
+            107.5,
+            693.2,
+            471.8
+          ],
+          "rot": [
+            270.0,
+            0.0,
+            180.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            45.0,
+            20.0,
+            20.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 4,
+          "sku": "EQUAL-CROSS-10-10",
+          "pos": [
+            107.5,
+            142.20001,
+            -118.5
+          ],
+          "rot": [
+            270.0,
+            0.0,
+            180.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            45.0,
+            20.0,
+            20.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 5,
+          "sku": "EQUAL-CROSS-10-10",
+          "pos": [
+            107.5,
+            693.2,
+            -118.5
+          ],
+          "rot": [
+            270.0,
+            0.0,
+            180.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            45.0,
+            20.0,
+            20.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 6,
+          "sku": "EQUAL-CROSS-10-10",
+          "pos": [
+            107.5,
+            142.20001,
+            471.8
+          ],
+          "rot": [
+            270.0,
+            0.0,
+            180.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            45.0,
+            20.0,
+            20.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 7,
+          "sku": "SHAFT-8-1000",
+          "pos": [
+            115.0,
+            693.2,
+            170.0
+          ],
+          "rot": [
+            89.99999,
+            0.0,
+            -0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            8.0,
+            660.0,
+            8.0
+          ]
+        },
+        {
+          "material": "oak",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 8,
+          "sku": "PEGBOARD-600-450-P25",
+          "pos": [
+            86.5,
+            414.9,
+            170.0
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            -90.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            520.0,
+            12.0,
+            590.0
+          ]
+        },
+        {
+          "material": "default",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 9,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            100.0,
+            178.20001,
+            465.3
+          ],
+          "rot": [
+            90.0,
+            0.0,
+            90.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "default",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 10,
+          "sku": "SK10",
+          "pos": [
+            98.9,
+            111.20001,
+            471.8
+          ],
+          "rot": [
+            90.0,
+            0.0,
+            -90.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            42.0,
+            32.8,
+            14.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 11,
+          "sku": "SK10",
+          "pos": [
+            98.9,
+            724.2,
+            471.8
+          ],
+          "rot": [
+            90.0,
+            0.0,
+            -90.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            42.0,
+            32.8,
+            14.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 12,
+          "sku": "SK10",
+          "pos": [
+            98.9,
+            724.2,
+            -118.5
+          ],
+          "rot": [
+            90.0,
+            0.0,
+            -90.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            42.0,
+            32.8,
+            14.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 13,
+          "sku": "SHAFT-8-1000",
+          "pos": [
+            100.0,
+            414.9,
+            -118.5
+          ],
+          "rot": [
+            -179.99998,
+            0.0,
+            -0.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            8.0,
+            660.0,
+            8.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 14,
+          "sku": "SK10",
+          "pos": [
+            98.9,
+            111.20001,
+            -118.5
+          ],
+          "rot": [
+            90.0,
+            0.0,
+            -90.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            42.0,
+            32.8,
+            14.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 15,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            100.0,
+            178.09998,
+            -112.0
+          ],
+          "rot": [
+            90.0,
+            0.0,
+            -90.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 16,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            100.0,
+            659.0,
+            -112.0
+          ],
+          "rot": [
+            90.0,
+            0.0,
+            -90.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        },
+        {
+          "material": "stainless",
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "scale": 1.0,
+          "cross_drill": false,
+          "mirror": false,
+          "flip_y": false,
+          "flip_z": false,
+          "id": 17,
+          "sku": "EQUAL-CROSS-8-8",
+          "pos": [
+            100.0,
+            661.0,
+            465.3
+          ],
+          "rot": [
+            90.0,
+            0.0,
+            90.0
+          ],
+          "angles": [
+            0.0,
+            0.0
+          ],
+          "size": [
+            41.0,
+            15.0,
+            15.0
+          ]
+        }
+      ],
+      "links": [
+        {
+          "joint": 15,
+          "port": 1,
+          "shaft": 13
+        }
+      ]
+    }
+  }
+}

@@ -132,7 +132,14 @@ impl Bench {
             c.muted,
         );
         let presets = [
-            (tr!("浅灰", "Gray"), Color32::from_rgb(241, 243, 245)),
+            (
+                if ui.visuals().dark_mode {
+                    tr!("默认", "Auto")
+                } else {
+                    tr!("浅灰", "Gray")
+                },
+                Color32::from_rgb(241, 243, 245),
+            ),
             (tr!("白", "White"), WHITE),
             (tr!("深灰", "Dark"), Color32::from_gray(56)),
         ];
@@ -144,7 +151,14 @@ impl Bench {
                 ui.spacing_mut().item_spacing.x = 4.;
                 for (label, color) in presets {
                     let selected = !self.room_bg && self.display.background == color;
-                    if swatch(ui, label, Some(color), selected).clicked() {
+                    if swatch(
+                        ui,
+                        label,
+                        Some(crate::ui::Palette::canvas_color(ui, color)),
+                        selected,
+                    )
+                    .clicked()
+                    {
                         self.room_bg = false;
                         self.photo_active = false;
                         self.display.background = color;
@@ -159,11 +173,9 @@ impl Bench {
             })
             .inner;
         containers::menu::SubMenu::new().show(ui, &picker, |ui| {
-            if color_picker::color_picker_color32(
-                ui,
-                &mut self.display.background,
-                color_picker::Alpha::Opaque,
-            ) {
+            let mut shown = crate::ui::Palette::canvas_color(ui, self.display.background);
+            if color_picker::color_picker_color32(ui, &mut shown, color_picker::Alpha::Opaque) {
+                self.display.background = shown;
                 self.room_bg = false;
                 self.photo_active = false;
             }
@@ -175,6 +187,12 @@ impl Bench {
             self.photo_active = false;
         }
         ui.separator();
+        docks::menu_switch(
+            ui,
+            tr!("显示间距", "Show gaps"),
+            Some(&ic::RULER),
+            &mut self.show_gaps,
+        );
         let id = ui.make_persistent_id("split-preview");
         let mut open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
         if view_row(
@@ -503,11 +521,11 @@ impl Bench {
         small(
             ui,
             tr_format!(
-                "宽 {:.1}  高 {:.1}  深 {:.1} mm",
-                "W {:.1}  H {:.1}  D {:.1} mm",
-                size.x,
-                size.y,
-                size.z
+                "宽 {}  高 {}  深 {} mm",
+                "W {}  H {}  D {} mm",
+                precision::mm_text(size.x),
+                precision::mm_text(size.y),
+                precision::mm_text(size.z)
             ),
         );
         ui.collapsing(tr!("整个工程的尺寸", "Whole project size"), |ui| {
@@ -539,9 +557,7 @@ impl Bench {
             }
             ui.horizontal(|ui| {
                 ui.add(
-                    DragValue::new(&mut self.display.target)
-                        .range(1.0..=60000.)
-                        .suffix(" mm"),
+                    precision::size_input(&mut self.display.target,1.,60000.," mm"),
                 );
                 if ui.button(tr!("只改一个方向", "One axis")).clicked() {
                     self.tip = match a.resize_axis(
@@ -575,8 +591,8 @@ impl Bench {
             small(
                 ui,
                 tr!(
-                    "底面中心固定。只改一个方向可能产生椭圆孔，按比例调整包含隐藏件。",
-                    "One axis can make holes oval. Uniform includes hidden parts."
+                    "底面中心固定，保留连接件尺寸、轴径、板厚和孔边距。按比例调整包含隐藏件。",
+                    "Keep hardware, shaft diameters, panel thickness and hole offsets. Proportional resize includes hidden parts."
                 ),
             );
         });
@@ -617,7 +633,7 @@ fn swatch(ui: &mut Ui, label: &str, color: Option<Color32>, active: bool) -> Res
         p.rect_stroke(
             sample,
             5,
-            Stroke::new(1., Color32::from_black_alpha(42)),
+            Stroke::new(1., c.swatch_border),
             StrokeKind::Inside,
         );
         if active {

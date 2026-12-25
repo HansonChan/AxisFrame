@@ -28,11 +28,19 @@ pub fn assembly_image(a: &Assembly, w: usize, h: usize) -> ColorImage {
         V::new(-0.64, 0.51, 1.).normalize(),
     )
 }
-pub fn render(mut verts: Vec<Vertex>, w: usize, h: usize, eye: V) -> ColorImage {
+pub fn render(verts: Vec<Vertex>, w: usize, h: usize, eye: V) -> ColorImage {
+    render_oriented(
+        verts,
+        w,
+        h,
+        eye,
+        V::Y.cross(eye).try_normalize().unwrap_or(V::X),
+    )
+}
+pub fn render_oriented(mut verts: Vec<Vertex>, w: usize, h: usize, eye: V, right: V) -> ColorImage {
     if verts.is_empty() {
         return ColorImage::filled([w, h], Color32::TRANSPARENT);
     }
-    let right = V::Y.cross(eye).normalize();
     let up = eye.cross(right);
     let map = |v: V| V::new(v.dot(right), -v.dot(up), v.dot(eye));
     let mut lo = V::splat(f32::MAX);
