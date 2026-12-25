@@ -1,6 +1,10 @@
+import re
 import unittest
+import xml.etree.ElementTree as ET
 from contextlib import redirect_stdout
+from html import unescape
 from io import StringIO
+from zipfile import ZipFile
 
 from website import DOCS, RELEASES, render as render_page, select_release, summary
 from sync_readmes import READMES, render_readme
@@ -90,6 +94,52 @@ class WebsiteTests(unittest.TestCase):
     def test_missing_template_marker_stops_deployment(self):
         with self.assertRaises(ValueError):
             render(TEMPLATE.replace("data-history", ""), [release(1)])
+
+
+class ProjectLinkTests(unittest.TestCase):
+    def test_summary_skips_linked_copy(self):
+        for text in ("[Offer](https://shop.example/item)", "www.shop.example", "//shop.example"):
+            self.assertEqual(summary(release(1, body=text + "\n调整孔位")), "调整孔位")
+
+    def test_public_links_stay_with_the_project(self):
+        project = re.compile(
+            r"https://(?:github\.com/HansonChan/AxisFrame(?:/[^\s]*)?"
+            r"|hansonchan\.github\.io/AxisFrame/[^\s]*"
+            r"|pan\.(?:baidu\.com|quark\.cn)/s/[\w-]+(?:\?pwd=\w+)?)"
+        )
+        for path in [*READMES, *DOCS.rglob("*")]:
+            if path.suffix not in {".md", ".html", ".css", ".js"}:
+                continue
+            for url in links_in(path.read_text(encoding="utf-8")):
+                self.assertIsNotNone(project.fullmatch(url), f"{path}: {url}")
+
+    def test_client_links_are_only_for_updates(self):
+        root = DOCS.parent
+        paths = [*root.glob("src/**/*.rs"), *root.glob("assets/**/*.json"),
+                 *root.glob("assets/**/*.axisframe"), *root.glob("examples/**/*.axisframe"),
+                 *DOCS.glob("*.axisframe")]
+        for path in paths:
+            text = path.read_text(encoding="utf-8")
+            allowed = set()
+            if path == root / "src/updates.rs":
+                # The unit tests intentionally supply invalid URLs.
+                text = text.partition("#[cfg(test)]\nmod tests {")[0]
+                allowed = {"https://github.com", RELEASES + "/latest",
+                           "https://api.github.com/repos/HansonChan/AxisFrame/releases/latest"}
+            self.assertEqual(set(links_in(text)) - allowed, set(), str(path))
+
+    def test_sample_workbooks_have_no_external_relationships(self):
+        for path in DOCS.glob("*.xlsx"):
+            with ZipFile(path) as workbook:
+                for name in workbook.namelist():
+                    if name.endswith(".rels"):
+                        for rel in ET.fromstring(workbook.read(name)):
+                            self.assertNotEqual(rel.get("TargetMode"), "External", name)
+
+
+def links_in(text):
+    return re.findall(r"""(?:https?://|(?<![:/])//(?=[\w.-]+\.)|www\.)[^\s"'<>\)\]]+""",
+                      unescape(text), re.I)
 
 
 class ReadmeTests(unittest.TestCase):

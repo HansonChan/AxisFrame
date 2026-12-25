@@ -25,9 +25,11 @@ Windows 便携版请解压到可写文件夹。工程默认保存在 `Data/Proje
 ### 签名与首次打开
 
 - **Mac**　应用采用临时签名（ad hoc），无法验证开发者身份。DMG 和 PKG 均未签名，未经过 Apple 公证。
-- **Windows**　安装程序和便携版中的可执行文件 均未签名，系统可能显示“未知发布者”或 SmartScreen 提醒。
+- **Windows**　安装程序和便携版中的可执行文件均未签名，系统可能显示“未知发布者”或 SmartScreen 提醒。
 
 请核对 [SHA-256 校验值](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.19/SHA256SUMS.txt)。校验值一致只说明文件与发布版本相符。来源不明、校验不符或系统报告恶意软件时，请停止安装。 [查看校验步骤和首次打开说明](https://hansonchan.github.io/AxisFrame/#signing)
+
+在下载目录中打开终端，将命令里的 `文件名` 换成包含扩展名的实际文件名。Mac 使用 `shasum -a 256 "文件名"`，Windows 在 PowerShell 中使用 `Get-FileHash -LiteralPath "文件名" -Algorithm SHA256`。
 
 [![AxisFrame 2.0](docs/studio.webp)](https://hansonchan.github.io/AxisFrame/#preview)
 

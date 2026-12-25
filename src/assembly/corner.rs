@@ -1,6 +1,4 @@
-// FA 岩田 L 型三孔夹, https://item.taobao.com/item.htm?id=844464298790
-// Dimensions in mm. The seller gives overall sizes and screw centres, not
-// socket depths. Seat each horizontal rod at the face of the central block.
+// Dimensions in mm. Horizontal shafts seat against the central block.
 use super::*;
 use serde_json::json;
 

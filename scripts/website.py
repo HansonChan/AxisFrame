@@ -48,6 +48,9 @@ def summary(release):
     body = re.sub(r"<!--.*?-->", "", release.get("body") or "", flags=re.S)
     for line in [*body.splitlines(), release.get("name") or ""]:
         line = re.sub(r"^[\s#>*+-]+", "", line)
+        # Do not turn a linked promotion into homepage copy, even as plain text.
+        if re.search(r"(?:https?:)?//|www\.", line, re.I):
+            continue
         line = re.sub(r"!?\[([^\]]+)\]\([^)]+\)", r"\1", line)
         line = line.replace("**", "").replace("`", "").strip()
         line = line.removeprefix("AxisFrame 2.0").strip(" ·")
