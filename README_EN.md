@@ -92,8 +92,6 @@ Search for “corner” in Joints. Right-click to choose a bore or change it in 
 | 14, 16 | 40 × 40 × 25 | 15 | 3 × M5 × 5 |
 | 18, 20 | 45 × 45 × 30 | 15 | 3 × M5 × 5 |
 
-Bores, body sizes and fasteners follow the [FA Iwata L-shaped three-way clamp on Taobao](https://item.taobao.com/item.htm?id=844464298790). The seller does not specify socket depth. The model seats each rail at the wall of the central block and simplifies screw holes and fillets. Verify insertion depth on the actual clamp before cutting.
-
 ## Check for updates (from 0.8.17)
 
 Open Settings → Updates to check now or turn automatic checks off. In earlier builds, use Project → Check for updates. By default, the app checks GitHub for the [latest stable release](https://github.com/HansonChan/AxisFrame/releases/latest) at startup and every 24 hours while running. No project content is sent. A banner lets you view the release or defer the reminder. You choose when to download and install. If the GitHub API is rate-limited or unavailable, AxisFrame checks the project's GitHub release page. If both checks fail, background checks stay silent. Retry or open the release page from Settings. Users of earlier versions need to upgrade manually to 0.8.17 or later.
