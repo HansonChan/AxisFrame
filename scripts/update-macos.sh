@@ -45,4 +45,9 @@ if ! running; then
     mv "$target" "$stage/$name"
     exit 1
 fi
+# Refresh only this bundle after in-place upgrades, without resetting user defaults.
+register=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+if [[ -x "$register" ]]; then
+    "$register" -f "$target" || echo 'Launch Services did not refresh the application.' >&2
+fi
 echo "AxisFrame $version installed and running from $target"

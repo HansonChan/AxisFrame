@@ -6,6 +6,8 @@ mod assembly;
 mod brand;
 mod dialog;
 mod export;
+#[cfg(target_os = "macos")]
+mod finder;
 mod gesture;
 mod workbench;
 use gesture::Gesture;
@@ -23,6 +25,7 @@ use scene::*;
 use std::path::PathBuf;
 
 struct Studio {
+    mcp: workbench::mcp::Service,
     updates: updates::Updates,
     session_dir: Option<PathBuf>,
     autosave_error: Option<String>,
@@ -128,6 +131,7 @@ impl Studio {
         let mut app = Self {
             updates: Default::default(),
             session_dir: None,
+            mcp: Default::default(),
             autosave_error: None,
             preferences: None,
             docks: None,
@@ -163,11 +167,15 @@ impl Studio {
                 Err(error) => app.autosave_error = Some(error),
             }
         }
-        if let Some(path) = std::env::args_os()
+        #[cfg(target_os = "macos")]
+        finder::attach(&cc.egui_ctx);
+        let startup = std::env::args_os()
             .nth(1)
             .map(PathBuf::from)
-            .filter(|v| v.is_file())
-        {
+            .filter(|v| v.is_file());
+        #[cfg(target_os = "macos")]
+        let startup = finder::take().or(startup);
+        if let Some(path) = startup {
             app.load(path);
         } else {
             app.resume();
@@ -180,6 +188,9 @@ impl Studio {
             if view == "dark" {
                 cc.egui_ctx.set_theme(ThemePreference::Dark);
             }
+        }
+        if !cfg!(test) && app.capture.is_none() {
+            app.mcp.init(app.session_dir.as_deref(), &cc.egui_ctx);
         }
         app
     }
@@ -463,14 +474,20 @@ impl eframe::App for Studio {
         }
         self.updates
             .poll(ctx, !cfg!(test) && self.capture.is_none());
-        if !self.library.has_dialog()
-            && !self.bench.block_keys()
-            && let Some(file) =
-                ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
-        {
-            self.dropped(file);
+        if !self.library.has_dialog() && !self.mcp.blocked() && !self.bench.block_keys() {
+            let file = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()));
+            #[cfg(target_os = "macos")]
+            let file = file.or_else(|| {
+                if self.pending.is_some() || self.drag.is_some() || ctx.egui_is_using_pointer() {
+                    return None;
+                }
+                finder::take().filter(|p| self.path.as_ref() != Some(p))
+            });
+            if let Some(file) = file {
+                self.dropped(file);
+            }
         }
-        let file_overlay = self.library.has_dialog();
+        let file_overlay = self.library.has_dialog() || self.mcp.blocked();
         if file_overlay {
             root.visuals_mut().disabled_alpha = 1.;
             root.disable();
@@ -510,6 +527,7 @@ impl eframe::App for Studio {
                 ctx.request_repaint();
             }
         }
+        workbench::mcp::poll(self, ctx);
         self.capture(ctx);
     }
 }
@@ -520,6 +538,11 @@ fn native_options(exe: Option<&std::path::Path>) -> eframe::NativeOptions {
             .with_icon(brand::viewport_icon(exe))
             .with_inner_size([1440., 880.])
             .with_min_inner_size([1190., 720.]),
+        #[cfg(target_os = "macos")]
+        event_loop_builder: Some(Box::new(|builder| {
+            use winit::platform::macos::EventLoopBuilderExtMacOS;
+            builder.with_activate_ignoring_other_apps(false);
+        })),
         renderer: eframe::Renderer::Wgpu,
         ..Default::default()
     };
@@ -550,6 +573,8 @@ fn main() -> eframe::Result {
             return Ok(());
         }
     }
+    #[cfg(target_os = "macos")]
+    let _documents = finder::install();
     let options = native_options(std::env::current_exe().ok().as_deref());
     eframe::run_native(
         "AxisFrame 2.0",

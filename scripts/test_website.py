@@ -121,6 +121,8 @@ class ProjectLinkTests(unittest.TestCase):
         for path in paths:
             text = path.read_text(encoding="utf-8")
             allowed = set()
+            if path == root / "src/mcp/ui.rs":
+                allowed = {"http://127.0.0.1:8765/mcp", "http://127.0.0.1:8765/pair"}
             if path == root / "src/updates.rs":
                 # The unit tests intentionally supply invalid URLs.
                 text = text.partition("#[cfg(test)]\nmod tests {")[0]

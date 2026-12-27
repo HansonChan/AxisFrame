@@ -8,6 +8,7 @@ pub(crate) enum Section {
     Files,
     Templates,
     Backup,
+    Mcp,
     Updates,
 }
 
@@ -29,6 +30,17 @@ impl Studio {
     pub(crate) fn show_templates(&mut self) {
         self.open_settings(Section::Files);
         self.library.settings.as_mut().unwrap().manager = Some(manage::Manager::new(1));
+    }
+
+    pub(crate) fn close_mcp_settings(&mut self) {
+        if self
+            .library
+            .settings
+            .as_ref()
+            .is_some_and(|s| s.section == Section::Mcp)
+        {
+            self.library.settings = None;
+        }
     }
 
     pub(crate) fn settings_open(&self) -> bool {
@@ -69,6 +81,7 @@ impl Studio {
                         tr!("备份与恢复", "Backup & recovery"),
                         &ic::HISTORY,
                     ),
+                    (Section::Mcp, "MCP", &ic::PLUG),
                     (
                         Section::Updates,
                         tr!("软件更新", "Updates"),
@@ -120,6 +133,7 @@ impl Studio {
                                 Section::Backup => {
                                     opened = self.backup_settings(ui, &mut state.feedback)
                                 }
+                                Section::Mcp => self.mcp_settings(ui),
                                 Section::Updates => {
                                     heading(ui, tr!("版本与更新", "Version & updates"));
                                     card(ui, |ui| self.updates.version_panel(ui));
@@ -484,7 +498,7 @@ enum Backup {
     All,
 }
 
-fn heading(ui: &mut Ui, text: &str) {
+pub(crate) fn heading(ui: &mut Ui, text: &str) {
     ui.label(
         RichText::new(text)
             .size(16.)
@@ -492,7 +506,7 @@ fn heading(ui: &mut Ui, text: &str) {
             .color(Palette::of(ui).ink),
     );
 }
-fn card(ui: &mut Ui, body: impl FnOnce(&mut Ui)) {
+pub(crate) fn card(ui: &mut Ui, body: impl FnOnce(&mut Ui)) {
     let c = Palette::of(ui);
     Frame::new()
         .stroke(Stroke::new(1., c.line))

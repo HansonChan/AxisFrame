@@ -2,7 +2,11 @@
 use super::*;
 use wgpu as w;
 
-fn render(rs: &egui_wgpu::RenderState, ctx: &Context, output: FullOutput) -> image::RgbaImage {
+pub(super) fn render(
+    rs: &egui_wgpu::RenderState,
+    ctx: &Context,
+    output: FullOutput,
+) -> image::RgbaImage {
     let device = &rs.device;
     let queue = &rs.queue;
     let mut renderer = rs.renderer.write();

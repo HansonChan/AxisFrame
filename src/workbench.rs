@@ -4,6 +4,8 @@ mod docks;
 mod drill;
 mod edit;
 mod handles;
+#[path = "mcp/mod.rs"]
+pub(crate) mod mcp;
 mod part_fields;
 mod precision;
 mod presentation;
@@ -687,6 +689,7 @@ impl Studio {
         let a = self.project.assembly.as_mut().unwrap();
         let b = &mut self.bench;
         let r = ui.available_rect_before_wrap();
+        self.mcp.canvas = Some(r);
         #[cfg(test)]
         ctx.data_mut(|d| d.insert_temp(Id::new("test-canvas"), r));
         let p = ui.painter_at(r);
@@ -943,6 +946,9 @@ impl Studio {
                 (v, Some(id))
             },
         );
+        if let Some(candidate) = self.mcp.candidate() {
+            render = b.visible(candidate);
+        }
         let turning = !exploded
             && b.drop.is_none()
             && !b.block_keys()
@@ -1220,6 +1226,7 @@ fn dimension_tag(p: &Painter, pos: Pos2, text: String) {
 }
 #[cfg(test)]
 mod surface_tests {
+    include!("mcp/metal.rs");
     mod part_edit;
     mod preview;
     mod resume;
@@ -1268,6 +1275,12 @@ mod surface_tests {
             let result = self.ctx.run_ui(raw, |ctx| {
                 self.app.ui(ctx, &mut eframe::Frame::_new_kittest())
             });
+            if let Some(rs) = self
+                .ctx
+                .data(|d| d.get_temp::<egui_wgpu::RenderState>(Id::new("mcp-readback")))
+            {
+                mcp_frame(&self.ctx, &rs, &result);
+            }
             self.labels.clear();
             for shape in result.shapes {
                 if let Shape::Text(t) = shape.shape {

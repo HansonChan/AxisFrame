@@ -47,8 +47,16 @@ jobs:
           $p = Start-Process $exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$path" -PassThru -Wait
           if ($p.ExitCode) { throw "Install failed $($p.ExitCode)" }
           if ((Get-FileHash "$path\axisframe-studio.exe").Hash -ne (Get-FileHash target\x86_64-pc-windows-msvc\release\axisframe-studio.exe).Hash) { throw 'Unexpected payload' }
+          $classes = 'HKCU:\Software\Classes'
+          $handlers = "$classes\.axisframe\OpenWithProgids"
+          $project = "$classes\AxisFrame.Project"
+          $command = (Get-Item "$project\shell\open\command").GetValue('')
+          if ($command -ne ('"{0}\axisframe-studio.exe" "%1"' -f $path)) { throw "Incorrect open command: $command" }
+          if ((Get-Item $handlers).GetValueNames() -notcontains 'AxisFrame.Project') { throw 'Missing Open With registration' }
           $p = Start-Process "$path\unins000.exe" -ArgumentList '/VERYSILENT','/NORESTART' -PassThru -Wait
           if ($p.ExitCode -or (Test-Path "$path\axisframe-studio.exe")) { throw 'Removal failed' }
+          if (Test-Path $project) { throw 'Project registration not removed' }
+          if ((Test-Path $handlers) -and ((Get-Item $handlers).GetValueNames() -contains 'AxisFrame.Project')) { throw 'Open With not cleaned up' }
       - uses: actions/upload-artifact@v4
         with:
           name: AxisFrame-Windows-x64

@@ -41,9 +41,11 @@ In the download folder, replace `filename` with the full file name and run `shas
 2. Duplicate the supports in a rectangular array. Set panel dimensions, material and height in Properties, then position the panels to adjust clearance.
 3. Where shafts cross panels, review the diameter allowance and drill the holes together. Export Excel for a purchase summary, parts, hole locations and drawings. Check scale, hole positions and allowances before fabrication.
 
-Save projects as .axisframe files. Use Open to import legacy JSON backups. Save to a new file and keep the original backup. The web version is available on the [archive branch](https://github.com/HansonChan/AxisFrame/tree/archive/axisframe-web-v1).
+An `.axisframe` file is an editable project that preserves parts, dimensions, holes and connections. After installing AxisFrame on macOS or Windows, double-click a `.axisframe` project to open it. If another app is the default, right-click the file and choose AxisFrame 2.0 under Open With. The Windows portable edition does not register file associations.
 
-## Assembly in 0.8.19
+Use Open to import legacy JSON backups. Save to a new file and keep the original backup. The web version is available on the [archive branch](https://github.com/HansonChan/AxisFrame/tree/archive/axisframe-web-v1).
+
+## Assembly
 
 Choose **Create → Public templates** for the pegboard stand, Dahon bike rack, three shelves, desktop shelf or bookcase. All five templates are bundled for offline use. Each opens as an independent copy. Your own designs stay in **My templates**.
 
@@ -95,6 +97,15 @@ Search for “corner” in Joints. Right-click to choose a bore or change it in 
 ## Check for updates (from 0.8.17)
 
 Open Settings → Updates to check now or turn automatic checks off. In earlier builds, use Project → Check for updates. By default, the app checks GitHub for the [latest stable release](https://github.com/HansonChan/AxisFrame/releases/latest) at startup and every 24 hours while running. No project content is sent. A banner lets you view the release or defer the reminder. You choose when to download and install. If the GitHub API is rate-limited or unavailable, AxisFrame checks the project's GitHub release page. If both checks fail, background checks stay silent. Retry or open the release page from Settings. Users of earlier versions need to upgrade manually to 0.8.17 or later.
+
+## Local MCP assistant
+
+In **Settings → MCP**, start the service and copy the setup instructions to your local assistant. Compare the six-digit codes and approve the pairing in AxisFrame. Pairing returns you to the canvas. The Streamable HTTP endpoint listens only on `127.0.0.1:8765/mcp`. Initial pairing requires an assistant capable of local requests and secure key storage. Never paste a key into chat.
+
+- Paired assistants can read and edit the active canvas, including after a project switch or restart. Cloud assistants may send project content to their model. Stop the service to pause access or revoke an individual pairing.
+- Tools cover templates, parts, dimensions, materials, rotation, alignment, assembly, drilling, groups, arrays, measurements, views, inspection and exports. Paired assistants can create projects, save new files and export without repeated prompts. A checkpoint precedes each new project. Screenshots, listing or opening other projects, restores, overwrites and deletions still require approval. Existing exports are never replaced. Project files and exports use the app data folders `Projects` and `Exports`.
+- Edits to a saved project start in a draft. Press ⌘Z or Ctrl+Z to undo one edit or a whole batch. After a restart, use **Settings → MCP → View checkpoints** to restore one of the last 30 pre-edit canvases. Undo does not affect camera, display options or exported files.
+- Assistants should read `get_scene` and pass `expected_revision` on edits. Use `transaction` to preview, commit or discard a batch. A failed step commits nothing. Read the canvas again before retrying a timed-out request.
 
 ## Development and packaging
 

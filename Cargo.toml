@@ -1,6 +1,6 @@
 [package]
 name = "axisframe-studio"
-version = "0.8.19"
+version = "0.8.20"
 edition = "2024"
 rust-version = "1.93"
 
@@ -8,6 +8,9 @@ rust-version = "1.93"
 portable = []
 
 [dependencies]
+axum = { version="0.8",default-features=false,features=["http1","tokio","json"] }
+tokio = { version="1",features=["rt","sync","time","net"] }
+ring = "0.17"
 semver = "1"
 ureq = {version="3",default-features=false,features=["rustls"]}
 boolmesh = "=0.2.3"
@@ -36,5 +39,7 @@ strip = true
 pollster = "0.4"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+winit = {version="0.30",default-features=false}
+objc2 = "0.6"
 objc2-app-kit = {version="0.3.2",default-features=false,features=["NSApplication","NSImage"]}
-objc2-foundation = {version="0.3.2",default-features=false,features=["NSData"]}
+objc2-foundation = {version="0.3.2",default-features=false,features=["NSData","NSObject","NSURL","NSString","std","NSNotification","NSAppleEventDescriptor","NSAppleEventManager","objc2-core-services"]}

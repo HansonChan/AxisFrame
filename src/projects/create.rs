@@ -12,7 +12,7 @@ pub(super) struct Chooser {
     public: [(&'static str, Result<Project, String>); 5],
 }
 
-fn public_templates() -> [(&'static str, Result<Project, String>); 5] {
+pub(crate) fn public_templates() -> [(&'static str, Result<Project, String>); 5] {
     let [(desk, two), (rack, three), (books, five)] = Project::shelf_presets();
     [
         (

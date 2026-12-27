@@ -7,9 +7,33 @@
   <key>CFBundleExecutable</key><string>axisframe-studio</string>
   <key>CFBundleIconFile</key><string>AxisFrame.icns</string>
   <key>CFBundleIdentifier</key><string>world.shuai.axisframe.studio.prototype</string>
-  <key>CFBundleVersion</key><string>37</string>
-  <key>CFBundleShortVersionString</key><string>0.8.19</string>
+  <key>CFBundleVersion</key><string>39</string>
+  <key>CFBundleShortVersionString</key><string>0.8.20</string>
   <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key><string>AxisFrame Project</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>CFBundleTypeIconFile</key><string>AxisFrame.icns</string>
+      <key>LSHandlerRank</key><string>Owner</string>
+      <key>LSItemContentTypes</key>
+      <array><string>world.shuai.axisframe.project</string></array>
+    </dict>
+  </array>
+  <key>UTExportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key><string>world.shuai.axisframe.project</string>
+      <key>UTTypeDescription</key><string>AxisFrame Project</string>
+      <key>UTTypeConformsTo</key>
+      <array><string>public.data</string><string>public.content</string></array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key><array><string>axisframe</string></array>
+      </dict>
+    </dict>
+  </array>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
