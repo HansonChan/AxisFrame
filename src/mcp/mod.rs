@@ -204,7 +204,8 @@ impl Service {
             return;
         }
         if c.pair {
-            if self.approval.is_some()
+            if app.showcase.is_some()
+                || self.approval.is_some()
                 || self.shot.is_some()
                 || self.preview.is_some()
                 || app.bench.block_keys()
@@ -243,6 +244,11 @@ impl Service {
                     return c.send(200, rpc_error(-32602, "Missing tool name"));
                 };
                 let v = arguments(j);
+                if app.showcase.is_some() && !preview_query(name) {
+                    return c.done(Err(
+                        "Read-only scene preview. Exit preview in AxisFrame first.".into(),
+                    ));
+                }
                 if let Err(e) = tools::validate(name, &v) {
                     return c.done(Err(e));
                 }
@@ -339,6 +345,9 @@ impl Service {
         v: &J,
         approved: bool,
     ) -> Res<J> {
+        if app.showcase.is_some() && !preview_query(name) {
+            return Err("Read-only scene preview".into());
+        }
         let root = self.root()?.to_owned();
         let action = v["action"].as_str().unwrap_or("");
         let preview_safe = tools::readonly(name, v)
@@ -472,6 +481,12 @@ fn arguments(j: &J) -> J {
         .get("arguments")
         .cloned()
         .unwrap_or_else(|| json!({}))
+}
+fn preview_query(name: &str) -> bool {
+    matches!(
+        name,
+        "get_scene" | "get_selection" | "get_catalog" | "measure" | "inspect"
+    )
 }
 fn busy(app: &Studio, ctx: &Context) -> bool {
     app.pending.is_some()

@@ -194,6 +194,7 @@ impl Studio {
         ui.add_space(12.);
         heading(ui, tr!("画布", "Canvas"));
         card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 7.;
             ui.horizontal(|ui| {
                 field(ui, tr!("视角转动方向", "Orbit direction"));
                 let reverse = &mut self.bench.reverse_orbit;
@@ -204,7 +205,12 @@ impl Studio {
             let (mut rgb, mut room) = self.bench.background();
             ui.horizontal(|ui| {
                 field(ui, tr!("背景样式", "Style"));
-                choice(ui, &mut room, true, tr!("客厅背景", "Room"));
+                let mut living =
+                    self.bench.active_backdrop() == Some(crate::workbench::Backdrop::Room);
+                if choice(ui, &mut living, true, tr!("客厅背景", "Room")) {
+                    self.bench.select_backdrop(crate::workbench::Backdrop::Room);
+                    room = true;
+                }
                 choice(ui, &mut room, false, tr!("纯色", "Solid color"));
             });
             ui.separator();
@@ -265,6 +271,14 @@ impl Studio {
             if (rgb, room) != self.bench.background() {
                 self.bench.set_background(rgb, room);
             }
+            ui.separator();
+            ui.horizontal(|ui| {
+                field(ui, tr!("家居场景", "Home scenes"));
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 4.;
+                    self.bench.scene_picker(ui);
+                });
+            });
         });
         dialog::hint(
             ui,
@@ -521,16 +535,18 @@ pub(crate) fn card(ui: &mut Ui, body: impl FnOnce(&mut Ui)) {
 fn field(ui: &mut Ui, label: &str) {
     ui.add_sized([120., 34.], Label::new(label).halign(Align::LEFT));
 }
-fn choice(ui: &mut Ui, value: &mut bool, option: bool, name: &str) {
+fn choice(ui: &mut Ui, value: &mut bool, option: bool, name: &str) -> bool {
     let c = Palette::of(ui);
     let selected = *value == option;
     let b = Button::new(RichText::new(name).color(if selected { c.accent } else { c.ink }))
         .fill(if selected { c.tint } else { c.soft })
         .corner_radius(7)
         .min_size(vec2(112., 34.));
-    if ui.add(b).clicked() {
+    let clicked = ui.add(b).clicked();
+    if clicked {
         *value = option;
     }
+    clicked
 }
 fn nav_item(ui: &mut Ui, icon: &Icon, name: &str, selected: bool) -> bool {
     let c = Palette::of(ui);

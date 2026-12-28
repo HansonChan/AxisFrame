@@ -1,9 +1,12 @@
 use crate::dialog::{self, Answer, Dialog, Footer};
+mod backgrounds;
+pub(crate) use backgrounds::Backdrop;
 mod components;
 mod docks;
 mod drill;
 mod edit;
 mod handles;
+mod lens;
 #[path = "mcp/mod.rs"]
 pub(crate) mod mcp;
 mod part_fields;
@@ -12,6 +15,7 @@ mod presentation;
 mod quick;
 mod rotation;
 mod shelf;
+mod showcase;
 use crate::{Studio, assembly::*, model::*, scene::*};
 pub(crate) use docks::Docks;
 use docks::Pane;
@@ -19,6 +23,7 @@ use edit::{Editor, Tool};
 use eframe::egui::*;
 use glam::Vec3 as V;
 use handles::Handle;
+pub(crate) use showcase::Showcase;
 const INK: Color32 = Color32::from_rgb(17, 19, 21);
 const GREEN: Color32 = Color32::from_rgb(160, 245, 104);
 const ACCENT: Color32 = Color32::from_rgb(61, 128, 30);
@@ -102,7 +107,9 @@ pub struct Bench {
     quick: quick::Quick,
     activate: Option<Pane>,
     logo: TextureHandle,
-    room: TextureHandle,
+    room: Option<(Backdrop, TextureHandle)>,
+    thumbnails: Option<[TextureHandle; 4]>,
+    pub(crate) backdrop: Backdrop,
     images: Vec<TextureHandle>,
     solo: bool,
     widgets: [Rect; 3],
@@ -113,6 +120,7 @@ pub struct Bench {
 
     display: presentation::DisplayOptions,
     room_bg: bool,
+    pub(crate) natural: bool,
     photo: Option<TextureHandle>,
     photo_active: bool,
     wireframe: bool,
@@ -142,13 +150,9 @@ impl Bench {
             },
             activate: None,
             logo: texture(ctx, crate::artwork::logo(140), "official-mark"),
-            room: texture(
-                ctx,
-                image::load_from_memory(include_bytes!("../assets/room.png"))
-                    .unwrap()
-                    .into_rgba8(),
-                "room",
-            ),
+            room: None,
+            thumbnails: None,
+            backdrop: Backdrop::Room,
             images: START
                 .iter()
                 .map(|sku| ctx.load_texture(*sku, preview::thumbnail(sku), TextureOptions::LINEAR))
@@ -162,6 +166,7 @@ impl Bench {
 
             display: Default::default(),
             room_bg: true,
+            natural: true,
             photo: None,
             photo_active: false,
             wireframe: false,
@@ -261,7 +266,7 @@ impl Bench {
         }
         // Leave the floating toolbars and orientation marker clear.
         let available = (r.size() - vec2(80., 202.)).max(r.size() * 0.45);
-        let view = cam.assembly_view(r, self.focus, self.span);
+        let view = self.canvas_view(*cam, r, &scene);
         let bounds = scene.parts.iter().fold(Rect::NOTHING, |rect, part| {
             rect.union(handles::projected(&view, part))
         });
@@ -459,7 +464,10 @@ impl Bench {
     fn settle(&self, a: &mut Assembly, id: u32, view: Option<&View>) -> bool {
         let mut candidate = self.snap_scene(a);
         let connected = if let Some(v) = view {
-            candidate.drag_snap(id, v.eye, v.scale)
+            {
+                let point = a.get(id).unwrap().pos;
+                candidate.drag_snap(id, v.eye_at(point), v.scale_at(point))
+            }
         } else {
             candidate.solve(id, &[], SNAP)
         }
@@ -529,7 +537,7 @@ impl Bench {
         snap: bool,
     ) -> (Assembly, u32) {
         let mut scene = a.clone();
-        let point = self.focus + view.motion(pos - view.project(self.focus));
+        let point = view.on_plane(pos, self.focus);
         let id = self.place(&mut scene, sku, point);
         if sku == "PANEL-001" {
             let p = scene.get_mut(id).unwrap();
@@ -695,28 +703,11 @@ impl Studio {
         let p = ui.painter_at(r);
         let bg = crate::ui::Palette::canvas_color(ui, b.display.background);
         let contrast = b.room_bg || bg.r().max(bg.g()).max(bg.b()) < 120;
-        if b.room_bg {
-            let room = b
-                .photo
-                .as_ref()
-                .filter(|_| b.photo_active)
-                .unwrap_or(&b.room);
-            let scale = r.size() / room.size_vec2();
-            let half = scale / (scale.x.max(scale.y) * 2.);
-            p.image(
-                room.id(),
-                r,
-                Rect::from_center_size(pos2(0.5, 0.5), half * 2.),
-                WHITE,
-            );
-        } else {
-            p.rect_filled(r, 0, bg);
-        }
         let cam = &mut self.cam;
         let exploded = b.display.exploding();
         let widgets = b.widgets;
         let canvas_response = ui.interact(r, ui.id().with("canvas-operations"), Sense::click());
-        let view = cam.assembly_view(r, b.focus, b.span);
+        let view = b.canvas_view(*cam, r, a);
         let events = ctx.input(|i| i.events.clone());
         let obstructed = !ui.is_enabled()
             || b.edit.picker.is_some()
@@ -826,7 +817,7 @@ impl Studio {
                 _ => {}
             }
         }
-        let view = cam.assembly_view(r, b.focus, b.span);
+        let view = b.canvas_view(*cam, r, a);
         let menu = canvas_response.id.with("context");
         let clicked = canvas_response.secondary_clicked()
             && canvas_response.interact_pointer_pos().is_some_and(|pos| {
@@ -900,6 +891,22 @@ impl Studio {
         }
         let visible = b.displayed(a);
         let (min, max) = visible.extents(false);
+        if b.room_bg {
+            let mut limit = 0.64_f32;
+            if view.eye.y > 0.01 && view.eye.y < 0.94 && cam.tilt.cos() > 0. {
+                for part in &visible.parts {
+                    let (lo, hi) = part.aabb();
+                    if (lo.y - min.y).abs() <= 1. {
+                        let center = (lo + hi) * 0.5;
+                        let rear = view.project(V::new(center.x, min.y, center.z));
+                        limit = limit.min(((rear.y - r.top()) / r.height() - 0.045).max(0.43));
+                    }
+                }
+            }
+            b.paint_room(&p, r, limit);
+        } else {
+            p.rect_filled(r, 0, bg);
+        }
         // Soft contact shadows tie parts on the lowest plane to the grid.
         if view.eye.y > 0.01 {
             for part in &visible.parts {
@@ -908,7 +915,7 @@ impl Studio {
                     continue;
                 }
                 let center = view.project(V::new(part.pos.x, min.y, part.pos.z));
-                let radius = (hi.x - lo.x).min(hi.z - lo.z).max(8.) * view.scale;
+                let radius = (hi.x - lo.x).min(hi.z - lo.z).max(8.) * view.scale_at(part.pos);
                 for i in 1..=12 {
                     let size = radius * (0.29 + i as f32 * 0.055);
                     p.add(Shape::ellipse_filled(
@@ -1186,8 +1193,8 @@ impl Studio {
         );
         for (k, axis) in AXES.iter().enumerate() {
             let t = o + vec2(
-                view.m.row(0).truncate().normalize().dot(*axis),
-                -view.m.row(1).truncate().normalize().dot(*axis),
+                view.motion(Vec2::X).normalize().dot(*axis),
+                view.motion(Vec2::Y).normalize().dot(*axis),
             ) * 32.;
             p.line_segment([o, t], Stroke::new(1.6, COLORS[k]));
             p.circle_filled(t, 8.5, COLORS[k]);
@@ -1779,9 +1786,7 @@ mod surface_tests {
                 .ctx
                 .data(|d| d.get_temp::<Rect>(Id::new("test-canvas")))
                 .unwrap();
-            self.app
-                .cam
-                .assembly_view(r, self.app.bench.focus, self.app.bench.span)
+            self.app.bench.canvas_view(self.app.cam, r, self.a())
         }
         fn right(&mut self, at: Pos2) {
             self.tick(vec![Event::PointerMoved(at)]);

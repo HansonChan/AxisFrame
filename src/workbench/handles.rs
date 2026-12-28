@@ -14,15 +14,11 @@ pub(super) enum Handle {
     Pan,
     PanOrToggle(Option<u32>),
 }
-// Parallel projection gives each world axis a constant direction and
-// screen length per 100 mm, independent of the handle's depth.
+// Screen-space rotation rings use the camera basis at its focus.
 pub(super) fn project_axis(view: &View, axis: V) -> Vec2 {
-    let d = view.m.transform_vector3(axis);
-    vec2(d.x, -d.y) * view.rect.size() * 50.
-}
-fn along(view: &View, axis: V, delta: Vec2) -> f32 {
-    let q = project_axis(view, axis);
-    100. * delta.dot(q) / q.length_sq().max(0.0001)
+    view.projected_axis(view.perspective.map_or(V::ZERO, |v| v.0), axis)
+        .0
+        * 100.
 }
 // The same screen-space geometry drives painting and picking, irrespective of zoom.
 #[derive(Clone, Copy)]
@@ -104,7 +100,7 @@ fn arrows(v: &View, origin: V, tool: Tool, single: Option<&Part>) -> Vec<AxisArr
     }
     let mut result = Vec::new();
     for (axis, u) in AXES.iter().enumerate() {
-        let delta = project_axis(v, *u);
+        let delta = v.projected_axis(origin, *u).0 * 100.;
         if delta.length() <= v.scale * 9. {
             continue;
         }
@@ -144,7 +140,7 @@ fn hovered_axis(arrows: &[AxisArrow], pos: Pos2) -> Option<usize> {
 
 fn shaft_handles(v: &View, p: &Part) -> Vec<(f32, Pos2, Pos2)> {
     let dir = p.axis(1);
-    let screen = project_axis(v, dir);
+    let screen = v.projected_axis(p.pos, dir).0 * 100.;
     if screen.length() < v.scale * 8. {
         return vec![];
     }
@@ -163,7 +159,7 @@ fn edges(v: &View, p: &Part) -> Vec<(usize, f32, Pos2)> {
     if p.def().panel() {
         for k in [0, 2] {
             let axis = p.axis(k);
-            if project_axis(v, axis).length() < v.scale * 8. {
+            if (v.projected_axis(p.pos, axis).0 * 100.).length() < v.scale * 8. {
                 continue;
             }
             for sign in [-1., 1.] {
@@ -377,6 +373,9 @@ impl Bench {
                 *cam = d.cam;
             } else {
                 *cam = d.cam.orbit(delta, self.reverse_orbit);
+                if release {
+                    cam.align_near_axis();
+                }
             }
             return;
         };
@@ -405,7 +404,8 @@ impl Bench {
                 let axis = p.axis(k);
                 let factor = p.factor(k);
                 let current = p.size[k] * factor;
-                let travel = along(view, axis, delta) * sign;
+                let travel =
+                    view.axis_motion(p.pos + axis * (sign * current * 0.5), axis, delta) * sign;
                 if p.def().family == "pegboard-600" {
                     self.tip = match a.drag_peg_edge(id, k, sign, travel / factor) {
                         Ok(()) => {
@@ -453,7 +453,11 @@ impl Bench {
                 let mm = if click {
                     sign * self.edit.step
                 } else {
-                    along(view, p.axis(1), delta)
+                    view.axis_motion(
+                        p.pos + p.axis(1) * (p.size.y * p.factor(1) * sign * 0.5),
+                        p.axis(1),
+                        delta,
+                    )
                 };
                 // Compare to the snapped request: normal sub-mm rounding is not a stop.
                 let requested = end.map_or(mm, |s| {
@@ -513,7 +517,16 @@ impl Bench {
                 } else {
                     None
                 };
-                let shift = axis.map_or_else(|| view.motion(delta), |v| v * along(view, v, delta));
+                let shift = axis.map_or_else(
+                    || {
+                        if view.perspective.is_none() {
+                            return view.motion(delta);
+                        }
+                        let point = d.base.get(id).unwrap().pos;
+                        view.on_plane(pos, point) - view.on_plane(d.from, point)
+                    },
+                    |v| v * view.axis_motion(center, v, delta),
+                );
                 if let Some((scene, copies)) = &d.duplicate {
                     *a = scene.clone();
                     if !a.transform(copies, shift, Quat::IDENTITY, 1.) {
@@ -543,7 +556,7 @@ impl Bench {
                     } else if project_axis(view, dir).length() < 8. * view.scale {
                         0.
                     } else {
-                        along(view, dir, delta)
+                        view.axis_motion(center, dir, delta)
                     };
                     self.tip = match a.slide_stop(id, travel, |p| self.shown(p)) {
                         Ok(true) => {
@@ -559,8 +572,13 @@ impl Bench {
                     return;
                 }
                 if snap && ids.len() > 1 {
-                    let count =
-                        a.snap_selection(&ids, axis, view.eye, view.scale, |p| self.shown(p));
+                    let count = a.snap_selection(
+                        &ids,
+                        axis,
+                        view.eye_at(center),
+                        view.scale_at(center),
+                        |p| self.shown(p),
+                    );
                     if count > 0 {
                         self.tip = tr_format!(
                             "整体吸附  ·  {count} 处连接",
@@ -572,7 +590,7 @@ impl Bench {
                     if let Ok(links) = if axis.is_some() {
                         candidate.solve(id, &[], SNAP)
                     } else {
-                        candidate.drag_snap(id, view.eye, view.scale)
+                        candidate.drag_snap(id, view.eye_at(center), view.scale_at(center))
                     } {
                         let at = candidate.get(id).unwrap().pos;
                         let correction = at - a.get(id).unwrap().pos;
@@ -799,7 +817,7 @@ fn off_center_isometric_drag_inverts_projection() {
     let point = V::new(-120., 115., 213.);
     for axis in AXES {
         let delta = v.project(point + axis * 118.) - v.project(point);
-        assert!((along(&v, axis, delta) - 118.).abs() < 0.01);
+        assert!((v.axis_motion(point, axis, delta) - 118.).abs() < 0.01);
     }
     let delta = vec2(-41., 79.);
     assert!((v.project(point + v.motion(delta)) - v.project(point) - delta).length() < 0.01);

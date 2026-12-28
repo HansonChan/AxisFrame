@@ -21,6 +21,7 @@ DisableProgramGroupPage=yes
 Source: "..\target\x86_64-pc-windows-msvc\release\axisframe-studio.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"
 Source: "..\assets\fonts\SourceHanSans-LICENSE.txt"; DestDir: "{app}"
+Source: "..\assets\Video-LICENSE.txt"; DestDir: "{app}"
 [Registry]
 ; Do not override an existing choice. Windows keeps the user's default in UserChoice.
 Root: HKCU; Subkey: "Software\Classes\.axisframe"; ValueType: string; ValueName: ""; ValueData: "AxisFrame.Project"; Flags: createvalueifdoesntexist uninsdeletekeyifempty

@@ -25,6 +25,7 @@ use scene::*;
 use std::path::PathBuf;
 
 struct Studio {
+    showcase: Option<workbench::Showcase>,
     mcp: workbench::mcp::Service,
     updates: updates::Updates,
     session_dir: Option<PathBuf>,
@@ -129,6 +130,7 @@ impl Studio {
         eprintln!("AxisFrame • {:?}", rs.adapter.get_info());
         let demo = Project::free(assembly::Assembly::demo());
         let mut app = Self {
+            showcase: None,
             updates: Default::default(),
             session_dir: None,
             mcp: Default::default(),
@@ -474,6 +476,12 @@ impl eframe::App for Studio {
         }
         self.updates
             .poll(ctx, !cfg!(test) && self.capture.is_none());
+        // Preview gets its own input path. Never forward a gesture to the editor.
+        if self.showcase.is_some() {
+            workbench::mcp::poll(self, ctx);
+            self.show_preview(root);
+            return;
+        }
         if !self.library.has_dialog() && !self.mcp.blocked() && !self.bench.block_keys() {
             let file = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()));
             #[cfg(target_os = "macos")]

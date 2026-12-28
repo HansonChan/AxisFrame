@@ -20,7 +20,7 @@ fn lines(world:vec2f, pixel:vec2f, spacing:f32, width:f32) -> f32 {
 }
 
 @fragment fn floor_grid(s:Sample) -> @location(0) vec4f {
-    let world = s.projected.xy;
+    let world = s.projected.xy / max(s.projected.z,1e-5);
     let pixel = max(fwidth(world),vec2f(1e-6));
     let density = ground.horizontal.w;
     // Blend adjacent grids anchored at the same origin. Every fifth line
@@ -34,5 +34,5 @@ fn lines(world:vec2f, pixel:vec2f, spacing:f32, width:f32) -> f32 {
     let mid = lines(world,pixel,step*5.,width+0.08);
     let coarse = lines(world,pixel,step*25.,width+0.16);
     let strength = max(fine*0.46*(1.-blend),max(mid*(1.-0.54*blend),coarse));
-    return vec4f(vec3f(ink),strength*mix(0.125,0.21,ink));
+    return vec4f(vec3f(ink),strength*mix(0.125,0.21,ink)*smoothstep(0.,0.05,s.projected.z));
 }

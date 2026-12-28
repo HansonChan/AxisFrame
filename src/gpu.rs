@@ -1,7 +1,10 @@
 mod grid;
+mod postcard;
 use crate::{model::Project, scene::*};
 use eframe::egui::TextureId;
 use egui_wgpu::RenderState;
+#[cfg(test)]
+pub(crate) use postcard::read_pixels;
 use wgpu::{self as w, util::DeviceExt};
 const COLOR: w::TextureFormat = w::TextureFormat::Rgba8Unorm;
 const DEPTH: w::TextureFormat = w::TextureFormat::Depth32Float;
@@ -15,6 +18,7 @@ struct Targets {
 }
 pub struct Renderer {
     pub wireframe: bool,
+    pub outlines: bool,
     rs: RenderState,
     pipeline: w::RenderPipeline,
     edges: w::RenderPipeline,
@@ -68,7 +72,7 @@ impl Renderer {
             cache: None,
         });
         let uniform = d.create_buffer(&w::BufferDescriptor {
-            size: 96,
+            size: 112,
             label: None,
             usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST,
             mapped_at_creation: false,
@@ -111,6 +115,7 @@ impl Renderer {
             grid: grid::Ground::new(d),
             rs,
             wireframe: false,
+            outlines: true,
             edges,
             pipeline,
             uniform,
@@ -208,7 +213,11 @@ impl Renderer {
         }
         let (_, _, buf, count) = self.geometry.as_ref().unwrap();
         let t = self.targets.as_ref().unwrap();
-        let mut u = [0f32; 24];
+        let mut u = [0f32; 28];
+        if let Some((focus, inv)) = view.perspective {
+            u[24..27].copy_from_slice(&focus.to_array());
+            u[27] = inv;
+        }
         u[..16].copy_from_slice(&view.m.to_cols_array());
         u[16..19].copy_from_slice(&view.eye.to_array());
         u[19] = if p.assembly.is_some() { contrast } else { grid } as u8 as f32;
@@ -272,7 +281,7 @@ impl Renderer {
                 pass.draw(panel.range.clone(), 0..1);
             }
         }
-        if p.assembly.is_some() && *count > 0 {
+        if self.outlines && p.assembly.is_some() && *count > 0 {
             let mut pass = enc.begin_render_pass(&w::RenderPassDescriptor {
                 label: Some("Assembly outlines"),
                 color_attachments: &[Some(w::RenderPassColorAttachment {

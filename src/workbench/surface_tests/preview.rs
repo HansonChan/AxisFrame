@@ -1,87 +1,11 @@
 // Offscreen regression preview. No window, event loop or desktop capture.
 use super::*;
-use wgpu as w;
-
 pub(super) fn render(
     rs: &egui_wgpu::RenderState,
     ctx: &Context,
     output: FullOutput,
 ) -> image::RgbaImage {
-    let device = &rs.device;
-    let queue = &rs.queue;
-    let mut renderer = rs.renderer.write();
-    for (id, delta) in &output.textures_delta.set {
-        renderer.update_texture(device, queue, *id, delta);
-    }
-    let screen = egui_wgpu::ScreenDescriptor {
-        size_in_pixels: [1408, 896],
-        pixels_per_point: output.pixels_per_point,
-    };
-    let jobs = ctx.tessellate(output.shapes, output.pixels_per_point);
-    let mut encoder = device.create_command_encoder(&Default::default());
-    let buffers = renderer.update_buffers(device, queue, &mut encoder, &jobs, &screen);
-    let [width, height] = screen.size_in_pixels;
-    let size = w::Extent3d {
-        width,
-        height,
-        depth_or_array_layers: 1,
-    };
-    let texture = device.create_texture(&w::TextureDescriptor {
-        label: Some("Toolbar test"),
-        size,
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: w::TextureDimension::D2,
-        format: rs.target_format,
-        usage: w::TextureUsages::RENDER_ATTACHMENT | w::TextureUsages::COPY_SRC,
-        view_formats: &[],
-    });
-    let view = texture.create_view(&Default::default());
-    {
-        let pass = encoder.begin_render_pass(&w::RenderPassDescriptor {
-            color_attachments: &[Some(w::RenderPassColorAttachment {
-                view: &view,
-                depth_slice: None,
-                resolve_target: None,
-                ops: w::Operations {
-                    load: w::LoadOp::Clear(w::Color::BLACK),
-                    store: w::StoreOp::Store,
-                },
-            })],
-            ..Default::default()
-        });
-        renderer.render(&mut pass.forget_lifetime(), &jobs, &screen);
-    }
-    // Width is a multiple of 64 pixels so the row needs no padding.
-    let read = device.create_buffer(&w::BufferDescriptor {
-        label: None,
-        size: u64::from(width * height * 4),
-        usage: w::BufferUsages::COPY_DST | w::BufferUsages::MAP_READ,
-        mapped_at_creation: false,
-    });
-    encoder.copy_texture_to_buffer(
-        texture.as_image_copy(),
-        w::TexelCopyBufferInfo {
-            buffer: &read,
-            layout: w::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(width * 4),
-                rows_per_image: Some(height),
-            },
-        },
-        size,
-    );
-    queue.submit(buffers.into_iter().chain([encoder.finish()]));
-    read.slice(..).map_async(w::MapMode::Read, |r| r.unwrap());
-    device.poll(w::PollType::wait_indefinitely()).unwrap();
-    let mut pixels = read.slice(..).get_mapped_range().to_vec();
-    for px in pixels.chunks_exact_mut(4) {
-        px.swap(0, 2);
-    }
-    for id in &output.textures_delta.free {
-        renderer.free_texture(id);
-    }
-    image::RgbaImage::from_raw(width, height, pixels).unwrap()
+    crate::gpu::read_pixels(rs, ctx, output, [1408, 896]).unwrap()
 }
 
 #[test]
@@ -269,7 +193,9 @@ fn metal_readback_axis_arrows() {
             let r = ctx
                 .data(|d| d.get_temp::<Rect>(Id::new("test-canvas")))
                 .unwrap();
-            let view = app.cam.assembly_view(r, app.bench.focus, app.bench.span);
+            let view = app
+                .bench
+                .canvas_view(app.cam, r, app.project.assembly.as_ref().unwrap());
             pointer = if idx != 80 {
                 view.project(app.project.assembly.as_ref().unwrap().get(1).unwrap().pos)
             } else {
@@ -323,8 +249,8 @@ fn metal_readback_axis_arrows() {
                 .data(|d| d.get_temp::<Rect>(Id::new("test-canvas")))
                 .unwrap();
             let at = app
-                .cam
-                .assembly_view(viewport, app.bench.focus, app.bench.span)
+                .bench
+                .canvas_view(app.cam, viewport, app.project.assembly.as_ref().unwrap())
                 .project(app.project.assembly.as_ref().unwrap().get(1).unwrap().pos);
             let crop =
                 image::imageops::crop_imm(&img, at.x as u32 - 100, at.y as u32 - 100, 200, 200)
@@ -614,7 +540,9 @@ fn metal_rotation_dial_is_only_visible_while_dragging() {
         let rect = ctx
             .data(|d| d.get_temp::<Rect>(Id::new("test-canvas")))
             .unwrap();
-        let view = app.cam.assembly_view(rect, app.bench.focus, app.bench.span);
+        let view = app
+            .bench
+            .canvas_view(app.cam, rect, app.project.assembly.as_ref().unwrap());
         let pivot = app.project.assembly.as_ref().unwrap().get(1).unwrap().pos;
         (view, pivot, img, snapped)
     };
@@ -955,4 +883,279 @@ fn metal_quick_turn_gallery() {
             assert!(app.undo.is_empty());
         }
     }
+}
+
+#[test]
+fn metal_showcase_share_and_read_only() {
+    let ctx = Context::default();
+    let rs = render_state();
+    let mut cc = eframe::CreationContext::_new_kittest(ctx.clone());
+    cc.wgpu_render_state = Some(rs.clone());
+    ctx.data_mut(|d| d.insert_temp(Id::new("mcp-readback"), rs));
+    let mut h = Harness {
+        ctx,
+        app: Studio::new(&cc),
+        labels: Default::default(),
+        size: vec2(1408., 896.),
+    };
+    h.tick(vec![]);
+    h.tick(vec![]);
+    h.click("创建");
+    h.tick(vec![]);
+    h.click("三层置物架");
+    for _ in 0..4 {
+        h.tick(vec![]);
+    }
+    let root = std::env::temp_dir().join(format!("axisframe-share-{}", std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    h.app.session_dir = Some(root.clone());
+    h.app.library.draft_name = Some("三层置物架".into());
+    h.app.bench.pick = vec![1];
+    h.app.bench.select_backdrop(Backdrop::Oak);
+    h.app.bench.display.background = Color32::from_rgb(32, 35, 38);
+    h.tick(vec![]);
+    let project = h.app.project.clone();
+    let cam = h.app.cam;
+    let history = h.app.undo.len();
+    h.click("预览");
+    h.tick(vec![]);
+    assert!(h.app.showcase.is_some());
+    assert!(h.labels.contains_key("使用AxisFrame2.0设计"));
+    let capture = std::env::var_os("AXISFRAME_SHARE_PREVIEW").is_some();
+    h.click("沙发暖光");
+    h.tick(vec![]);
+    if capture {
+        h.ctx
+            .data_mut(|d| d.insert_temp(Id::new("mcp-save"), "share-preview"));
+        h.tick(vec![]);
+    }
+    h.click("自动旋转");
+    h.tick(vec![]);
+    h.click("暂停旋转");
+    h.tick(vec![]);
+    h.click("推荐");
+    h.click("隐藏面板");
+    h.tick(vec![]);
+    assert!(!h.labels.contains_key("导出"));
+    h.key(Key::Escape, Modifiers::NONE);
+    h.tick(vec![]);
+    assert!(h.labels.contains_key("导出"));
+    // Cancelling the folder picker must write nothing.
+    h.click("导出");
+    assert!(!h.labels.contains_key("图片已保存"));
+    let folder = root.join("自选目录");
+    std::fs::create_dir(&folder).unwrap();
+    let key = Id::new("preview-export-folder");
+    h.ctx.data_mut(|d| d.insert_temp(key, folder.clone()));
+    let mut saved = Vec::new();
+    for (ratio, dims, name) in [
+        ("3:4", (1440, 1920), "portrait"),
+        ("1:1", (1600, 1600), "square"),
+        ("9:16", (1080, 1920), "story"),
+        ("16:9", (1920, 1080), "landscape"),
+    ] {
+        if ratio == "3:4" {
+            h.click("显示标题");
+            h.click("显示整体尺寸");
+        }
+        if ratio == "9:16" {
+            h.click("纯色");
+        }
+        if ratio == "16:9" {
+            h.click("沙发暖光");
+        }
+        h.click(ratio);
+        h.tick(vec![]);
+        h.click("导出");
+        h.tick(vec![]);
+        assert!(h.labels.contains_key("图片已保存"), "{:?}", h.labels.keys());
+        let new: Vec<_> = std::fs::read_dir(&folder)
+            .unwrap()
+            .map(|p| p.unwrap().path())
+            .filter(|p| !saved.contains(p))
+            .collect();
+        assert_eq!(new.len(), 1);
+        let img = image::open(&new[0]).unwrap().into_rgba8();
+        assert_eq!(img.dimensions(), dims);
+        let y = dims.1 - (dims.0 as f32 * 0.0876).min(dims.1 as f32 * 0.092) as u32;
+        let mut accent = 0;
+        let mut white = 0;
+        for x in dims.0 / 5..dims.0 * 4 / 5 {
+            for j in y - 15..y + 15 {
+                let pixel = img.get_pixel(x, j);
+                accent += usize::from(pixel[1] > 205 && pixel[0] < 190 && pixel[2] < 150);
+                white += usize::from(pixel[0] > 210);
+            }
+        }
+        assert!(accent > 60 && white > 700, "{ratio}: {accent}, {white}");
+        // The top and bottom artwork should span about three fifths of the
+        // exported frame. Count the green underline and the bright footer ink.
+        let mut underline = (dims.0, 0);
+        let mut footer = (dims.0, 0);
+        for (x, j, pixel) in img.enumerate_pixels() {
+            if j < dims.1 / 5 && pixel[1] > pixel[0].saturating_add(50) && pixel[1] > 110 {
+                underline.0 = underline.0.min(x);
+                underline.1 = underline.1.max(x);
+            }
+            if j.abs_diff(y) < 15 && pixel[0] > 235 && pixel[1] > 235 && pixel[2] > 235 {
+                footer.0 = footer.0.min(x);
+                footer.1 = footer.1.max(x);
+            }
+        }
+        let span = |(a, b): (u32, u32)| b.saturating_sub(a) as f32 / dims.0 as f32;
+        assert!(
+            (0.56..0.64).contains(&span(footer)),
+            "{ratio} footer {footer:?}"
+        );
+        // Landscape places the title and dimensions beside each other.
+        let expected = if ratio == "16:9" {
+            0.25..0.31
+        } else {
+            0.56..0.64
+        };
+        assert!(
+            expected.contains(&span(underline)),
+            "{ratio} title {underline:?}"
+        );
+        if ratio == "9:16" {
+            // A solid background stays flat even when both labels are present.
+            for y in [0, dims.1 / 10, dims.1 / 4] {
+                assert_eq!(img.get_pixel(0, y).0, [32, 35, 38, 255]);
+            }
+            assert!(
+                img.rows()
+                    .take((dims.1 / 5) as usize)
+                    .flatten()
+                    .any(|p| p[0] > 240)
+            );
+        }
+        if capture {
+            std::fs::create_dir_all("qa/share").unwrap();
+            std::fs::copy(&new[0], format!("qa/share/{name}.png")).unwrap();
+        }
+        saved.extend(new);
+    }
+    if capture {
+        h.ctx.set_theme(ThemePreference::Dark);
+        h.tick(vec![]);
+        h.ctx
+            .data_mut(|d| d.insert_temp(Id::new("mcp-save"), "share-saved"));
+        h.tick(vec![]);
+    }
+    h.click("3:4");
+    h.click("自动旋转");
+    h.tick(vec![]);
+    h.click("导出");
+    h.tick(vec![]);
+    assert!(
+        h.labels.contains_key("导出循环视频"),
+        "{:?}",
+        h.labels.keys()
+    );
+    if capture {
+        h.ctx
+            .data_mut(|d| d.insert_temp(Id::new("mcp-save"), "loop-menu"));
+        h.tick(vec![]);
+    }
+    h.click("导出循环视频");
+    h.tick(vec![]);
+    assert!(h.labels.contains_key("取消导出"), "{:?}", h.labels.keys());
+    h.click("取消导出");
+    for _ in 0..100 {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        h.tick(vec![]);
+        if h.labels.contains_key("已取消导出") {
+            break;
+        }
+    }
+    assert!(h.labels.contains_key("已取消导出"), "{:?}", h.labels.keys());
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 4);
+    h.click("导出");
+    h.tick(vec![]);
+    h.click("导出图片");
+    h.tick(vec![]);
+    assert!(h.labels.contains_key("图片已保存") && h.labels.contains_key("暂停旋转"));
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 5);
+    if std::env::var_os("AXISFRAME_LOOP_EXPORT").is_some() {
+        std::fs::create_dir_all("qa/loop").unwrap();
+        for (ratio, size, name) in [
+            ("3:4", (1080, 1440), "AxisFrame"),
+            ("1:1", (1080, 1080), "square"),
+            ("9:16", (1080, 1920), "story"),
+            ("16:9", (1920, 1080), "landscape"),
+        ] {
+            h.click(ratio);
+            h.tick(vec![]);
+            assert!(h.labels.contains_key("暂停旋转"));
+            h.click("导出");
+            h.tick(vec![]);
+            h.click("导出循环视频");
+            let start = std::time::Instant::now();
+            loop {
+                h.tick(vec![]);
+                if h.labels.contains_key("视频已保存") {
+                    break;
+                }
+                assert!(
+                    h.labels.contains_key("取消导出") && start.elapsed().as_secs() < 180,
+                    "{:?}",
+                    h.labels.keys()
+                );
+                std::thread::sleep(std::time::Duration::from_millis(80));
+            }
+            assert!(!h.labels.contains_key("复制图片"));
+            let path = std::fs::read_dir(&folder)
+                .unwrap()
+                .map(|p| p.unwrap().path())
+                .find(|p| p.extension().is_some_and(|e| e == "mp4"))
+                .unwrap();
+            let movie = mp4::read_mp4(std::fs::File::open(&path).unwrap()).unwrap();
+            let track = &movie.tracks()[&1];
+            assert_eq!((track.width(), track.height()), size);
+            assert_eq!(track.sample_count(), 600);
+            assert_eq!(movie.duration(), std::time::Duration::from_secs(20));
+            drop(movie);
+            std::fs::copy(&path, format!("qa/loop/{name}.mp4")).unwrap();
+            std::fs::remove_file(path).unwrap();
+        }
+        h.ctx
+            .data_mut(|d| d.insert_temp(Id::new("mcp-save"), "loop-saved"));
+        h.tick(vec![]);
+    }
+    h.drag(pos2(550., 440.), pos2(630., 460.), false);
+    h.key(Key::Delete, Modifiers::NONE);
+    h.key(Key::Z, Modifiers::COMMAND);
+    let mut svc = std::mem::take(&mut h.app.mcp);
+    svc.init(Some(&root), &h.ctx);
+    assert!(
+        svc.test_edit(
+            &mut h.app,
+            "add_parts",
+            &serde_json::json!({"parts":[{"sku":"SHAFT-10-500"}]})
+        )
+        .unwrap_err()
+        .contains("Read-only")
+    );
+    h.app.mcp = svc;
+    h.key(Key::Escape, Modifiers::NONE);
+    h.tick(vec![]);
+    assert!(h.app.showcase.is_none());
+    assert_eq!(h.app.project, project);
+    assert_eq!(h.app.bench.pick, [1]);
+    assert_eq!(cam.yaw, h.app.cam.yaw);
+    assert_eq!(h.app.undo.len(), history);
+    assert_eq!(h.app.bench.active_backdrop(), Some(Backdrop::Oak));
+    h.ctx
+        .data_mut(|d| d.insert_temp(key, folder.join("missing")));
+    h.click("预览");
+    h.tick(vec![]);
+    h.click("导出");
+    h.tick(vec![]);
+    assert!(h.labels.contains_key("导出目录不可用"));
+    assert!(!h.labels.contains_key("图片已保存"));
+    h.click("退出预览");
+    h.tick(vec![]);
+    assert!(h.app.showcase.is_none());
+    assert_eq!(h.app.project, project);
+    std::fs::remove_dir_all(root).unwrap();
 }

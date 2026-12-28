@@ -21,7 +21,7 @@ if ($Portable) {
     New-Item -ItemType Directory -Path $root -Force | Out-Null
     try {
         Copy-Item "target\$target\release\axisframe-studio.exe" "$root\AxisFrame.exe"
-        Copy-Item LICENSE,assets\fonts\SourceHanSans-LICENSE.txt -Destination $root
+        Copy-Item LICENSE,assets\fonts\SourceHanSans-LICENSE.txt,assets\Video-LICENSE.txt -Destination $root
         Copy-Item scripts\portable.txt "$root\README.txt"
         Compress-Archive -LiteralPath $root -DestinationPath "dist\AxisFrame-$version-Windows-x64-Portable.zip" -Force
     } finally {

@@ -99,7 +99,7 @@ fn tool(ui: &mut Ui, t: &str, i: &Icon, enabled: bool) -> bool {
         .data_mut(|d| d.insert_temp(Id::new(("tool", t)), r.rect.center()));
     r.on_hover_text(t).clicked()
 }
-fn mark(ui: &mut Ui, logo: &TextureHandle) {
+pub(super) fn mark(ui: &mut Ui, logo: &TextureHandle) {
     let colors = crate::ui::Palette::of(ui);
     ui.add(
         Image::new(logo)
@@ -239,6 +239,27 @@ impl Studio {
                             self.save(action == SaveAction::SaveAs);
                         }
                         self.export_menu(ui);
+                        if ui
+                            .add_enabled(
+                                !self.bench.block_keys()
+                                    && self.pending.is_none()
+                                    && self.library.renaming.is_none()
+                                    && self.project.assembly.as_ref().is_some_and(|a| {
+                                        a.parts.iter().any(|p| self.bench.shown(p))
+                                    }),
+                                Btn::new(tr!("预览", "Preview"))
+                                    .size(Size::Sm)
+                                    .variant(Variant::Outline)
+                                    .icon(&ic::EYE),
+                            )
+                            .on_hover_text(tr!(
+                                "只读预览，导出图片或循环视频",
+                                "Preview and export an image or looping video"
+                            ))
+                            .clicked()
+                        {
+                            self.begin_preview(ui.ctx());
+                        }
                         if let Some(a) = &self.project.assembly
                             && ui
                                 .add(

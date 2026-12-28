@@ -194,6 +194,13 @@ impl Bench {
                 }
             }
             ui.separator();
+            menu_switch(
+                ui,
+                tr!("自由视角自然透视", "Perspective in free view"),
+                None,
+                &mut self.natural,
+            );
+            ui.separator();
             if row(ui, tr!("重置视角", "Reset view"), None, "0", true, false) {
                 *cam = Camera::default();
                 self.fit(a);
@@ -220,7 +227,13 @@ impl Bench {
             if self.photo_active {
                 tr!("照片", "Photo")
             } else {
-                tr!("客厅", "Room")
+                match self.backdrop {
+                    Backdrop::Sofa if w < 72. => tr!("暖光", "Sofa"),
+                    Backdrop::Blue if w < 72. => tr!("餐边", "Blue"),
+                    Backdrop::Sheer if w < 72. => tr!("窗边", "Soft"),
+                    Backdrop::Oak if w < 72. => tr!("原木", "Oak"),
+                    scene => scene.label(),
+                }
             }
         } else {
             colors
@@ -229,6 +242,7 @@ impl Bench {
                 .map_or(tr!("自定", "Custom"), |v| v.0)
         };
         toolbar_menu(ui, ToolbarMenu::Background, bg, |ui| {
+            ui.set_width(212.);
             for (label, color) in colors {
                 let (r, response) =
                     ui.allocate_exact_size(vec2(ui.available_width(), 31.), Sense::click());
@@ -276,11 +290,14 @@ impl Bench {
                 Some(&ic::SOFA),
                 "",
                 true,
-                self.room_bg && !self.photo_active,
+                self.active_backdrop() == Some(Backdrop::Room),
             ) {
-                self.room_bg = true;
-                self.photo_active = false;
+                self.select_backdrop(Backdrop::Room);
             }
+            if self.scene_picker(ui) {
+                ui.close();
+            }
+            ui.separator();
             if row(
                 ui,
                 tr!("上传照片", "Choose photo"),

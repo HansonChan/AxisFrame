@@ -26,6 +26,8 @@ impl Default for Camera {
     }
 }
 pub struct View {
+    // Focus and inverse viewing distance, only for photographic previews.
+    pub perspective: Option<(V, f32)>,
     pub m: Mat4,
     pub eye: V,
     pub scale: f32,
@@ -59,6 +61,14 @@ impl Camera {
         }
     }
 
+    // Snap only at the end of a hand orbit, retaining the chosen elevation.
+    pub fn align_near_axis(&mut self) {
+        let quarter = std::f32::consts::FRAC_PI_2;
+        let goal = (self.yaw / quarter).round() * quarter;
+        if (self.yaw - goal).abs() < 1.0_f32.to_radians() {
+            self.yaw = goal;
+        }
+    }
     pub fn can_drag_layer(self) -> bool {
         self.tilt.cos().abs() > 0.09
     }
@@ -81,6 +91,7 @@ impl Camera {
         let m = Mat4::orthographic_rh(-x, x, -y, y, 1., 50000.)
             * Mat4::look_at_rh(center + eye * 20000., center, up);
         View {
+            perspective: None,
             m,
             eye,
             scale,
@@ -314,6 +325,7 @@ impl Camera {
         let m = Mat4::orthographic_rh(-x, x, -y, y, -85000., 85000.)
             * Mat4::look_to_rh(center, -eye, up);
         View {
+            perspective: None,
             m,
             eye,
             scale,
@@ -322,18 +334,58 @@ impl Camera {
     }
 }
 impl View {
+    pub fn eye_at(&self, p: V) -> V {
+        self.perspective.map_or(self.eye, |(center, k)| {
+            (self.eye - (p - center) * k).normalize()
+        })
+    }
+    pub fn scale_at(&self, p: V) -> f32 {
+        self.scale / self.m.row(3).dot(p.extend(1.)).max(0.01)
+    }
     pub fn motion(&self, d: Delta) -> V {
-        let right = self.m.row(0).truncate().normalize();
-        let up = self.m.row(1).truncate().normalize();
-        (right * d.x - up * d.y) / self.scale
+        let center = self.perspective.map_or(V::ZERO, |v| v.0);
+        let clip = self.m * center.extend(1.);
+        let axis = |i| {
+            (self.m.row(i) - self.m.row(3) * clip[i])
+                .truncate()
+                .normalize()
+        };
+        (axis(0) * d.x - axis(1) * d.y) / self.scale
+    }
+    fn ray(&self, pos: Pos2) -> (V, V) {
+        let n = (pos - self.rect.center()) / self.rect.size() * 2.;
+        let start = self.m.inverse().project_point3(V::new(n.x, -n.y, 0.));
+        (start, -self.eye_at(start))
+    }
+    pub fn on_plane(&self, pos: Pos2, anchor: V) -> V {
+        if self.perspective.is_none() {
+            return anchor + self.motion(pos - self.project(anchor));
+        }
+        let (start, ray) = self.ray(pos);
+        let dot = ray.dot(self.eye);
+        if dot.abs() < 1e-5 {
+            return anchor;
+        }
+        start + ray * ((anchor - start).dot(self.eye) / dot)
+    }
+    // Local derivative and change in homogeneous depth per millimetre.
+    pub fn projected_axis(&self, anchor: V, axis: V) -> (Delta, f32) {
+        let p = self.m * anchor.extend(1.);
+        let v = self.m * axis.extend(0.);
+        let slope = v.w / p.w;
+        let q = (v - p * slope) / p.w;
+        (vec2(q.x, -q.y) * self.rect.size() * 0.5, slope)
+    }
+    pub fn axis_motion(&self, anchor: V, axis: V, delta: Delta) -> f32 {
+        let (q, slope) = self.projected_axis(anchor, axis);
+        let shift = delta.dot(q) / q.length_sq().max(1e-8);
+        shift / (1. - shift * slope).max(0.05)
     }
     pub fn hit(&self, a: &Assembly, pos: Pos2) -> Option<u32> {
         self.hit_point(a, pos).map(|(id, _)| id)
     }
     pub fn hit_point(&self, a: &Assembly, pos: Pos2) -> Option<(u32, V)> {
-        let n = (pos - self.rect.center()) / self.rect.size() * 2.;
-        let start = self.m.inverse().transform_point3(V::new(n.x, -n.y, 0.));
-        let ray = -self.eye;
+        let (start, ray) = self.ray(pos);
         let mut nearest = f32::MAX;
         let mut hit = None;
         for p in &a.parts {
@@ -342,7 +394,7 @@ impl View {
             let origin = q * (start - p.pos) - mid;
             let dir = q * ray;
             if p.bores.is_empty() && p.def().family != "pegboard-600" {
-                half = half.max(V::splat((4. / self.scale).min(12.)));
+                half = half.max(V::splat((4. / self.scale_at(p.pos)).min(12.)));
             }
             let mut near = 0f32;
             let mut far = f32::MAX;

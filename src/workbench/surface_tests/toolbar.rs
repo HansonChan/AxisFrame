@@ -1080,6 +1080,11 @@ fn metal_orbit_direction_switch_and_restore() {
 #[test]
 fn metal_free_orbit_crosses_both_poles_and_keeps_parallel_scale() {
     let mut h = studio();
+    assert!(h.view().perspective.is_some());
+    hover(&mut h, "自由");
+    h.click("自由视角自然透视");
+    h.key(Key::Escape, Modifiers::NONE);
+    assert!(h.view().perspective.is_none());
     let project = h.app.project.clone();
     let from = h.view().rect.left_center() + vec2(58., 0.);
     let step = std::f32::consts::FRAC_PI_4;
@@ -1124,4 +1129,90 @@ fn metal_orbit_keeps_angle_when_pointer_leaves_window() {
     h.tick(vec![Event::PointerGone]);
     assert!(h.app.bench.moving.is_none());
     assert!(moved.distance(h.view().eye) < 0.001);
+}
+
+#[test]
+fn metal_backdrop_picker_preserves_model_and_preferences() {
+    let mut h = studio();
+    let path = std::env::temp_dir().join(format!("axisframe-scene-{}.json", std::process::id()));
+    std::fs::write(
+        &path,
+        r#"{"english":false,"dark":false,"rgb":[32,48,60],"room":true}"#,
+    )
+    .unwrap();
+    h.app.restore_preferences(&h.ctx, path.clone());
+    assert_eq!(h.app.bench.active_backdrop(), Some(Backdrop::Room));
+    let initial = h.app.project.clone();
+    let camera = h.app.cam;
+    h.app.bench.pick = vec![1];
+    for (old, scene) in [
+        ("客厅", Backdrop::Sofa),
+        ("沙发暖光", Backdrop::Blue),
+        ("蓝调餐边", Backdrop::Sheer),
+        ("窗边柔光", Backdrop::Oak),
+    ] {
+        hover(&mut h, old);
+        assert!(h.labels.contains_key("上传照片"));
+        h.click(scene.label());
+        h.tick(vec![]);
+        let (shown, img) = h.app.bench.room.as_ref().unwrap();
+        assert_eq!((*shown, img.size()), (scene, [1536, 1024]));
+        assert_eq!(h.app.bench.active_backdrop(), Some(scene));
+        assert_eq!(h.app.bench.pick, [1]);
+        assert_eq!(h.app.cam.zoom, camera.zoom);
+        assert_eq!(h.app.cam.pan, camera.pan);
+    }
+    hover(&mut h, "展示");
+    h.click("沙发暖光");
+    assert_eq!(h.app.bench.active_backdrop(), Some(Backdrop::Sofa));
+    h.click("客厅背景");
+    assert_eq!(h.app.bench.active_backdrop(), Some(Backdrop::Room));
+    Popup::close_all(&h.ctx);
+    h.tick(vec![]);
+    h.click("设置");
+    h.tick(vec![]);
+    h.click("蓝调餐边");
+    h.tick(vec![]);
+    assert_eq!(h.app.bench.active_backdrop(), Some(Backdrop::Blue));
+    assert_eq!(h.app.project, initial);
+    assert!(h.app.undo.is_empty());
+    let mut reopened = studio();
+    reopened
+        .app
+        .restore_preferences(&reopened.ctx, path.clone());
+    assert_eq!(reopened.app.bench.active_backdrop(), Some(Backdrop::Blue));
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn metal_natural_camera_pick_and_drag_at_two_depths() {
+    let mut h = studio();
+    let mut a = Assembly::default();
+    let near = a.add("SHAFT-12-500", V::new(-140., 250., 240.));
+    let far = a.add("SHAFT-12-500", V::new(140., 250., -240.));
+    h.app.bench.fit(&a);
+    h.app.bench.pick.clear();
+    h.app.project = Project::free(a);
+    h.app.snap = false;
+    h.app.cam = Camera {
+        yaw: 0.,
+        tilt: 0.36,
+        pan: vec2(18., -13.),
+        zoom: 1.05,
+    };
+    h.tick(vec![]);
+    for id in [near, far] {
+        let v = h.view();
+        assert!(v.perspective.is_some());
+        let start = v.project(h.a().get(id).unwrap().pos);
+        assert_eq!(v.hit(h.a(), start), Some(id));
+        let end = start + vec2(28., 21.);
+        h.drag(start, end, false);
+        assert_eq!(h.app.bench.pick, [id]);
+        assert!(h.view().project(h.a().get(id).unwrap().pos).distance(end) < 1.);
+    }
+    for key in [Key::Num1, Key::Num2, Key::Num3] {
+        h.key(key, Modifiers::NONE);
+        assert!(h.view().perspective.is_none());
+    }
 }

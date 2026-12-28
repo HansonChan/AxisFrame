@@ -53,9 +53,17 @@ Selecting a part on the canvas opens Properties with actions for that part. Drag
 
 Select one shaft or connector to use Quick rotate at the top of Properties, in the context menu, or under **Actions → Flip and rotate**. Hover over an angle to preview the direction and result on the canvas. Move away to cancel, or click to apply one step. Each click can be undone separately. A shaft turns around its midpoint along X, Y or Z. An attached connector turns about the centerline of its shaft. If a turn would break a connection, the part stays in place and a message explains why.
 
-The canvas uses parallel projection at every angle, so distance does not change the apparent size of parts. Drag empty space to orbit continuously over and under the assembly. Press `0` to reset the view, or `1`, `2` or `3` for front, side or top views.
+Free orbit uses mild perspective by default. Near parts look slightly larger and posts stay vertical. Turn off **View → Perspective in free view** for parallel projection. This choice persists across restarts. Front, side and top views always use parallel projection. Drag empty space to orbit continuously over and under the assembly. Press `0` to reset the view, or `1`, `2` or `3` for front, side or top views.
 
 Change the orbit direction in **Settings → General → Canvas**. The new default (Normal) reverses both drag directions from previous versions. Choose **Reverse (legacy)** to restore the previous controls. This preference applies to the assembly canvas and 3D drilling preview and persists across restarts. Panning, zooming and part rotation are unchanged.
+
+Use **BG** above the canvas to choose a built-in scene by thumbnail (Sofa, Counter, Window or Oak). The same choices are available under **View** and **Settings → General → Canvas**. Images crop to fit the window without stretching. The selected scene persists across restarts without changing part dimensions or positions.
+
+Click **Preview** in the top bar to view the visible parts in read-only mode. Drag to orbit, right-drag to pan, scroll to zoom and double-click to fit. Try another background, choose an angle, switch between perspective and parallel projection or start auto rotation. Press Esc to return to your original camera, selection and project.
+
+Click **Export** and choose a folder to save a PNG. Turn on auto-rotation to also see **Export loop video** in the **Export** menu. The MP4 makes one full turn from the current angle in 20 seconds at 30 fps. Enable repeat in your player for continuous playback. You can cancel video export at any time.
+
+Both formats support 3:4 (default), 1:1, 9:16 and 16:9. The optional title and dimensions appear side by side in landscape. The header and footer each span about 60% of the frame width. The footer includes the app logo and the credit “使用AxisFrame2.0设计”. After export, open the folder or copy the image directly.
 
 Drag a panel or pegboard edge, a shaft end, or a dimension in Properties to snap the final size to the nearest millimeter. Click a value to type a decimal. If a shaft is connected to a pegboard grid, edge dragging follows the hole pitch to preserve the connection.
 
@@ -114,4 +122,4 @@ Use Rust 1.93 or later. The UI uses egui and rendering uses wgpu. Run `cargo run
 - macOS requires Xcode Command Line Tools. Run `cargo test --release --locked --all-targets` and `./scripts/package-macos.sh`. Then run `./scripts/package-dmg.sh` to create a DMG from the app in the PKG.
 - Windows x64 requires MSVC, the Windows SDK and Inno Setup 6. Run `./scripts/package-windows.ps1` in PowerShell. Graphical regression tests require Metal on a Mac. Run `./scripts/package-windows.ps1 -Portable` to build a standalone ZIP with a local Data folder.
 
-Installers are written to `dist/`. The project uses the [MIT license](LICENSE). Source Han Sans is distributed under the [SIL OFL](assets/fonts/SourceHanSans-LICENSE.txt).
+Installers are written to `dist/`. The project uses the [MIT license](LICENSE). Source Han Sans is distributed under the [SIL OFL](assets/fonts/SourceHanSans-LICENSE.txt). Video export uses bundled [OpenH264 and mp4](assets/Video-LICENSE.txt).

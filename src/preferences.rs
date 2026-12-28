@@ -8,15 +8,19 @@ pub(crate) struct Appearance {
     pub dark: bool,
     #[serde(default)]
     pub updates_disabled: bool,
-    #[serde(default = "default_show_gaps")]
+    #[serde(default = "default_on")]
     pub show_gaps: bool,
+    #[serde(default = "default_on")]
+    pub natural: bool,
     #[serde(default)]
     pub reverse_orbit: bool,
     pub rgb: [u8; 3],
     pub room: bool,
+    #[serde(default)]
+    pub backdrop: crate::workbench::Backdrop,
 }
 // Existing installations showed the rulers automatically.
-fn default_show_gaps() -> bool {
+fn default_on() -> bool {
     true
 }
 pub(crate) struct Preferences {
@@ -30,10 +34,12 @@ impl Studio {
             english: self.english,
             updates_disabled: self.updates.disabled,
             show_gaps: self.bench.show_gaps,
+            natural: self.bench.natural,
             reverse_orbit: self.bench.reverse_orbit,
             dark: ctx.global_style().visuals.dark_mode,
             rgb,
             room,
+            backdrop: self.bench.backdrop,
         }
     }
     pub(crate) fn restore_preferences(&mut self, ctx: &Context, file: PathBuf) {
@@ -45,9 +51,11 @@ impl Studio {
             self.english = saved.english;
             self.updates.disabled = saved.updates_disabled;
             self.bench.show_gaps = saved.show_gaps;
+            self.bench.natural = saved.natural;
             self.bench.reverse_orbit = saved.reverse_orbit;
             language::set(self.english);
             self.bench.set_background(saved.rgb, saved.room);
+            self.bench.backdrop = saved.backdrop;
             ctx.set_theme(if saved.dark {
                 ThemePreference::Dark
             } else {

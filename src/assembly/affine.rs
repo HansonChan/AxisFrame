@@ -6,7 +6,7 @@ pub(super) fn identity(m: &Mat3) -> bool {
 }
 impl Part {
     // Share the exact rendered bounds with whole-assembly dimensions and alignment.
-    fn world_bounds(&self) -> (V, V) {
+    pub(crate) fn world_bounds(&self) -> (V, V) {
         use std::{cell::RefCell, collections::VecDeque};
         thread_local! {
             static BOUNDS: RefCell<VecDeque<(Part, V, V)>> = const { RefCell::new(VecDeque::new()) };

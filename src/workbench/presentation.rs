@@ -181,11 +181,15 @@ impl Bench {
             }
         });
         ui.add_space(3.);
-        let room = self.room_bg && !self.photo_active;
+        let room = self.active_backdrop() == Some(Backdrop::Room);
         if view_row(ui, &ic::SOFA, tr!("客厅背景", "Room"), room, None) {
-            self.room_bg = !room;
-            self.photo_active = false;
+            if room {
+                self.room_bg = false;
+            } else {
+                self.select_backdrop(Backdrop::Room);
+            }
         }
+        self.scene_picker(ui);
         ui.separator();
         docks::menu_switch(
             ui,
