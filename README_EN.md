@@ -4,15 +4,15 @@
 
 Design shelving and workbenches with 2020 aluminium profiles, shafts and panels. Assemble the model, adjust dimensions and check hole positions on your computer, then export a shopping list and dimensioned panel drawings. No account or local server required.
 
-## Download and install · [0.8.24](https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.24)
+## Download and install · [0.8.25](https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.25)
 
 This page and the [website](https://hansonchan.github.io/AxisFrame/#download) sync with stable GitHub Releases once all four packages and the checksum file are available. [See the last three releases](https://hansonchan.github.io/AxisFrame/#history).
 
 | Platform | Installer | Where to find the app |
 | --- | --- | --- |
-| macOS · Apple M-series | [Download DMG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.24/AxisFrame-0.8.24-macOS-arm64.dmg) · [Download PKG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.24/AxisFrame-0.8.24-macOS-arm64.pkg) | Applications → AxisFrame 2.0 |
-| Windows · x64 | [Download EXE](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.24/AxisFrame-0.8.24-Windows-x64-Setup.exe) | Current user’s Start menu |
-| Windows · x64 Portable | [Download ZIP](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.24/AxisFrame-0.8.24-Windows-x64-Portable.zip) | Extract the entire folder and run AxisFrame.exe |
+| macOS · Apple M-series | [Download DMG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.25/AxisFrame-0.8.25-macOS-arm64.dmg) · [Download PKG](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.25/AxisFrame-0.8.25-macOS-arm64.pkg) | Applications → AxisFrame 2.0 |
+| Windows · x64 | [Download EXE](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.25/AxisFrame-0.8.25-Windows-x64-Setup.exe) | Current user’s Start menu |
+| Windows · x64 Portable | [Download ZIP](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.25/AxisFrame-0.8.25-Windows-x64-Portable.zip) | Extract the entire folder and run AxisFrame.exe |
 
 **Download mirrors**　[Baidu Netdisk (code gj48)](https://pan.baidu.com/s/15srqefgmg0rfBHy9vHzwfg?pwd=gj48) · [Quark Drive (code 42DM)](https://pan.quark.cn/s/2e0b76607c81?pwd=42DM)
 
@@ -27,7 +27,7 @@ Save and quit before updating.
 - **Mac** uses an ad hoc signature for the app. It does not verify the developer’s identity. The DMG and PKG are unsigned and have not been notarized by Apple.
 - **Windows** Setup and AxisFrame.exe in the portable ZIP are unsigned. You may see “Unknown publisher” or a SmartScreen warning.
 
-Compare the downloaded file against [SHA256SUMS.txt](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.24/SHA256SUMS.txt). A match confirms that the file matches the release. Stop if the source is uncertain, the hash differs or the system reports malware.
+Compare the downloaded file against [SHA256SUMS.txt](https://github.com/HansonChan/AxisFrame/releases/download/v0.8.25/SHA256SUMS.txt). A match confirms that the file matches the release. Stop if the source is uncertain, the hash differs or the system reports malware.
 
 In the download folder, replace `filename` with the full file name and run `shasum -a 256 "filename"` in Terminal on Mac or `Get-FileHash -LiteralPath "filename" -Algorithm SHA256` in PowerShell on Windows.
 
