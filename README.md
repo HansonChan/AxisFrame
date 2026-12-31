@@ -2,7 +2,7 @@
 
 [English](README_EN.md) · [软件主页](https://hansonchan.github.io/AxisFrame/) · [版本记录](https://github.com/HansonChan/AxisFrame/releases)
 
-用光轴、连接件和层板设计置物架。直接在电脑上搭建模型、调整尺寸、检查孔位，再导出采购清单和板材尺寸图。无需账号或本地服务器。
+用 2020 铝型材、光轴和板材设计置物架与工作台。直接在电脑上搭建模型、调整尺寸、检查孔位，再导出采购清单和板材尺寸图。无需账号或本地服务器。
 
 ## 下载安装 · [0.8.24](https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.24)
 

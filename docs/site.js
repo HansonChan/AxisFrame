@@ -1,14 +1,14 @@
 const model = document.querySelector('.model');
 const shot = document.querySelector('.shot');
 const captions = {
-  studio: document.querySelector('#detail').textContent,
-  turn: '单选光轴或连接件，悬停在角度按钮上预览旋转。点击一次转一步，若会断开连接，零件会留在原位并提示原因。',
-  size: '多选后打开「整体尺寸」。把架子加宽 100 毫米，横杆和层板一起加长，两侧立柱各向外移 50 毫米。',
-  gap: '选中两个零件，三色标尺会标出 X、Y、Z 方向的边缘间距。可在画布底部的「展示」菜单里关闭标尺。',
-  align: '多选零件后点右键，可沿 X、Y、Z 轴对齐两侧或中心。最后选中的零件保持原位，其他编组整体移动。',
-  fit: '输入离地高度，或直接设定两层之间的净空。光轴穿过层板时，画布会提示可以打孔的位置。',
-  drill: '拖动洞洞板边缘调整尺寸。用「四角打孔」预览安装孔，或按光轴位置打孔。导出的孔位表会单独列出安装孔。',
-  list: '清单自动按规格汇总零件数量。导出 Excel，分别查看采购汇总、零件明细、孔位和板材尺寸图。'
+  aluminum: document.querySelector('#detail').textContent,
+  studio: '拖动光轴，让它吸附到连接件的孔位。想在铝型材框架上加一根挂杆？把光轴支座靠近型材，就能预览推荐的转接件。',
+  size: '多选零件后打开「整体尺寸」。比如把架子加宽 100 毫米，横杆和层板一起加长，两侧立柱各向外移 50 毫米。',
+  fit: '层板可以按离地高度定位，也可以直接输入两层之间要留的净空。选中两个零件，还能查看三个方向的间距。',
+  drill: '给洞洞板四角打孔，或按光轴位置给层板开孔。先预览孔位，确认后再应用，导出的孔位表会单独列出安装孔。',
+  round: '层板和洞洞板都能做圆角。四个角可以统一设置半径，也可以只把靠人的两个角做圆，靠墙一侧保留直角。',
+  share: '点「预览」换个背景，选好画面比例。导出一张 PNG 效果图，或一段展示架子各个角度的 360° 旋转视频。',
+  bill: '型材要切多长、螺丝要买几颗，都能在清单里核对。导出 Excel，查看采购汇总、零件明细、孔位和板材尺寸图。'
 };
 function bindGroup(selector, update) {
   const buttons = document.querySelectorAll(selector);
@@ -25,7 +25,8 @@ bindGroup('.swatches button', button => {
     '四根光轴贯穿三层' + button.ariaLabel + '层板，每个孔上下各有一个限位器，宽 600 毫米、深 300 毫米';
 });
 // Keep decoded previews ready, including on file:// and GitHub project pages.
-const previews = new Map([['studio', shot.querySelector('img')]]);
+const initial = document.querySelector('.tabs [aria-pressed="true"]').dataset.image;
+const previews = new Map([[initial, shot.querySelector('img')]]);
 function preview(name) {
   if (!previews.has(name)) {
     const image = new Image();
@@ -44,7 +45,7 @@ if ('IntersectionObserver' in window) {
   }, {rootMargin:'450px'});
   preload.observe(document.querySelector('#preview'));
 }
-let current = 'studio';
+let current = initial;
 bindGroup('.tabs button', async button => {
   const name = current = button.dataset.image;
   const image = preview(name);

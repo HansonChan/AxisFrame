@@ -2,7 +2,7 @@
 
 [中文](README.md) · [Website](https://hansonchan.github.io/AxisFrame/) · [Release history](https://github.com/HansonChan/AxisFrame/releases)
 
-Design shelving with shafts, connectors and panels. Assemble the model, adjust dimensions and check hole positions on your computer, then export a shopping list and dimensioned panel drawings. No account or local server required.
+Design shelving and workbenches with 2020 aluminium profiles, shafts and panels. Assemble the model, adjust dimensions and check hole positions on your computer, then export a shopping list and dimensioned panel drawings. No account or local server required.
 
 ## Download and install · [0.8.24](https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.24)
 

@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AxisFrame 2.0 · DIY 置物架 3D 设计工具</title>
-<meta name="description" content="在 Mac 和 Windows 上用光轴、连接件和层板搭建 3D 置物架，检查孔位，导出 Excel 采购清单和尺寸图。免费下载 AxisFrame 2.0。">
+<meta name="description" content="在 Mac 和 Windows 上用 2020 铝型材、光轴和板材设计置物架与工作台，检查孔位，导出采购清单和尺寸图。免费下载 AxisFrame 2.0。">
 <meta name="theme-color" content="#faf9f5">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="site.css?v=0819">
-<script src="site.js?v=0819" defer></script>
+<link rel="stylesheet" href="site.css?v=0822">
+<script src="site.js?v=0822" defer></script>
 </head>
 <body>
 <header><nav class="wrap">
@@ -23,7 +23,7 @@
 <a class="version" href="#history"><i></i>桌面版 <!--version-->0.8.20 <span>版本记录 ↓</span></a>
 <h1>AxisFrame <em>2.0</em></h1>
 <h2>先在电脑上，搭好你的架子。</h2>
-<p>选两个零件看间距，悬停预览光轴和连接件的转向。改一次整架宽度，横杆和层板跟着伸缩，再导出采购清单和尺寸图。</p>
+<p>用 2020 铝型材搭框架，配上光轴挂杆和洞洞板。先在电脑上调好尺寸、核对孔位，再导出采购清单和板材尺寸图。</p>
 <div class="downloads">
 <a data-release="dmg" href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.20/AxisFrame-0.8.20-macOS-arm64.dmg">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.1 1c.1 2.8-2.2 5.2-4.9 5.1C12 3.5 14.4 1.1 17.1 1ZM21.6 17.3c-.6 1.6-2.6 5.6-5 5.6-1.6 0-2.2-.9-4.1-.9-1.8 0-2.6.9-4.1.9-2.2 0-5.8-5.2-5.8-10.2 0-3.8 2.5-6.3 5.5-6.3 1.6 0 3.1 1.1 4.1 1.1 1 0 2.9-1.3 4.8-1.2 2 .1 3.4.8 4.5 2.3-3.9 2.3-3.7 6.9.1 8.7Z"/></svg>
@@ -115,17 +115,17 @@
 <section id="preview" class="showcase">
 <div class="wrap">
 <div class="intro"><h2>从设计到下单</h2><div role="group" aria-label="选择功能截图" class="tabs">
-<button aria-pressed="true" data-image="studio">自由装配</button>
-<button aria-pressed="false" data-image="turn">快捷旋转</button>
-<button aria-pressed="false" data-image="size">整体尺寸</button>
-<button aria-pressed="false" data-image="gap">双选间距</button>
-<button aria-pressed="false" data-image="align">多选对齐</button>
+<button aria-pressed="true" data-image="aluminum">铝型材</button>
+<button aria-pressed="false" data-image="studio">光轴装配</button>
+<button aria-pressed="false" data-image="size">整架调尺寸</button>
 <button aria-pressed="false" data-image="fit">层板定位</button>
-<button aria-pressed="false" data-image="drill">洞洞板打孔</button>
-<button aria-pressed="false" data-image="list">零件清单</button>
+<button aria-pressed="false" data-image="drill">安装孔位</button>
+<button aria-pressed="false" data-image="round">板材圆角</button>
+<button aria-pressed="false" data-image="share">预览分享</button>
+<button aria-pressed="false" data-image="bill">采购清单</button>
 </div></div>
-<p id="detail" aria-live="polite">从公共模板里选一个架子，或从空白工程开始。拖动整组零件，让光轴吸附到匹配的孔位。</p>
-<a class="shot" href="studio.webp" target="_blank" rel="noopener"><img src="studio.webp" alt="AxisFrame 自由装配工作台" decoding="async"></a>
+<p id="detail" aria-live="polite">从双层木架、光轴挂杆架或洞洞板工作台开始。拖动 2020 铝型材改变长度，连接板吸附后，对准的孔位会自动装上螺丝。</p>
+<a class="shot" href="aluminum.webp" target="_blank" rel="noopener"><img src="aluminum.webp" alt="AxisFrame 铝型材组件库与双层木架" decoding="async"></a>
 <div class="samples"><strong>试试双层板示例</strong><a href="sample.axisframe" download>下载工程 ↓</a><a href="sample.xlsx" download>下载 Excel 清单 ↓</a></div>
 </div></section>
 <section id="history" class="wrap guide history" aria-labelledby="history-title">

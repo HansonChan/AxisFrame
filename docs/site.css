@@ -60,6 +60,11 @@ figcaption{position:absolute;right:3%;bottom:2%;gap:13px;font-size:12px;padding:
 .swatches button[aria-pressed=true]{box-shadow:0 0 0 1.5px var(--ink)}
 .showcase{background:#efeee8;padding:70px 0 82px;border-block:1px solid var(--line)}
 .intro{justify-content:space-between;gap:20px}
+.intro h2{flex-shrink:0}
+@media(max-width:1100px){
+  .intro{align-items:flex-start;flex-direction:column}
+  .tabs{width:100%;display:grid;grid-template-columns:repeat(4,1fr)}
+}
 .tabs{gap:4px;flex-wrap:wrap}
 .tabs button{padding:8px 12px;border-radius:30px;font-size:15px;font-weight:500}
 .tabs button:hover{background:#fff}
