@@ -2,7 +2,7 @@
 
 [中文](README.md) · [Website](https://hansonchan.github.io/AxisFrame/) · [Release history](https://github.com/HansonChan/AxisFrame/releases)
 
-Design shelving and workbenches with 2020 aluminium profiles, shafts and panels. Assemble the model, adjust dimensions and check hole positions on your computer, then export a shopping list and dimensioned panel drawings. No account or local server required.
+Design shelving and workbenches with 2020 aluminium profiles, shafts and panels. Assemble the model, adjust dimensions and check hole positions on your computer, then export a shopping list, dimensioned panel drawings and a step-by-step assembly manual. No account or local server required.
 
 ## Download and install · [0.8.25](https://github.com/HansonChan/AxisFrame/releases/tag/v0.8.25)
 
@@ -101,6 +101,15 @@ Search for “corner” in Joints. Right-click to choose a bore or change it in 
 | 10, 12 | 30 × 30 × 20 | 10 | 3 × M4 × 5 |
 | 14, 16 | 40 × 40 × 25 | 15 | 3 × M5 × 5 |
 | 18, 20 | 45 × 45 × 30 | 15 | 3 × M5 × 5 |
+
+## Assembly manuals and draft cleanup
+
+- In the editor, choose **Export → Assembly manual** and select a folder.
+- **Preparation**　Sort parts by picture. Matching shafts, profiles, panels and fittings share a manual code. Different hole patterns or corner radii get separate panel codes. The parts list shows totals and first use.
+- **Assembly**　Each step shows how many to take, with callouts and measurements for placement. Each step uses one to three new parts in green, with previous work in grey. Joint details use recorded connections to show hole centers from rail ends or board edges. Recognized drop-leaf and sliding assemblies get separate trial fitting steps. Verify actual movement with the hardware. Where the top is clear, lay the desktop and leaf face down to fit underside supports, mounts and shafts. When all upright shafts match through holes in the bottom panel, level it first, then insert and clamp one shaft at a time. Other multi-post frames start flat before adding shelves. Check support in the working pose before turning over or unclamping. MCP exports follow the same process for HTML and PDF. Placeholder items are excluded. The guide does not verify load capacity or safety.
+- Exports include offline HTML and an A4 PDF. Existing names get a numbered suffix. PDF conversion uses a temporary local Chrome or Edge profile. If no compatible browser is available, open the HTML and choose **Print / Save PDF**.
+- The parts list, Excel, CSV and manual show installation screw sizes and quantities for review. Counts include screws supplied in kits. Avoid ordering them twice and verify missing dimensions against the hardware. Paired MCP clients can read `screw_check` with `inspect` and use the `html` or `pdf` format with `export`.
+- **Settings → Local files → Recovery → Clean up drafts** keeps the newest draft per project and moves older copies to the app’s Trash for recovery. Active drafts are protected. Named legacy drafts are grouped by file name. Unnamed or ambiguous legacy copies are merged only when identical. Emptying Trash is permanent.
 
 ## Check for updates (from 0.8.17)
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AxisFrame 2.0 · DIY 置物架 3D 设计工具</title>
-<meta name="description" content="在 Mac 和 Windows 上用 2020 铝型材、光轴和板材设计置物架与工作台，检查孔位，导出采购清单和尺寸图。免费下载 AxisFrame 2.0。">
+<meta name="description" content="在 Mac 和 Windows 上用 2020 铝型材、光轴和板材设计置物架与工作台，检查孔位，导出采购清单、尺寸图和组装手册。免费下载 AxisFrame 2.0。">
 <meta name="theme-color" content="#faf9f5">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -23,7 +23,7 @@
 <a class="version" href="#history"><i></i>桌面版 <!--version-->0.8.20 <span>版本记录 ↓</span></a>
 <h1>AxisFrame <em>2.0</em></h1>
 <h2>先在电脑上，搭好你的架子。</h2>
-<p>用 2020 铝型材搭框架，配上光轴挂杆和洞洞板。先在电脑上调好尺寸、核对孔位，再导出采购清单和板材尺寸图。</p>
+<p>用 2020 铝型材搭框架，配上光轴挂杆和洞洞板。先在电脑上调好尺寸、核对孔位，再导出采购清单、板材尺寸图和分步组装手册。</p>
 <div class="downloads">
 <a data-release="dmg" href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.20/AxisFrame-0.8.20-macOS-arm64.dmg">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.1 1c.1 2.8-2.2 5.2-4.9 5.1C12 3.5 14.4 1.1 17.1 1ZM21.6 17.3c-.6 1.6-2.6 5.6-5 5.6-1.6 0-2.2-.9-4.1-.9-1.8 0-2.6.9-4.1.9-2.2 0-5.8-5.2-5.8-10.2 0-3.8 2.5-6.3 5.5-6.3 1.6 0 3.1 1.1 4.1 1.1 1 0 2.9-1.3 4.8-1.2 2 .1 3.4.8 4.5 2.3-3.9 2.3-3.7 6.9.1 8.7Z"/></svg>
@@ -147,6 +147,7 @@
 <p>将结果与 <a data-release="txt" href="https://github.com/HansonChan/AxisFrame/releases/download/v0.8.20/SHA256SUMS.txt">SHA256SUMS.txt</a> 中同名文件的校验值对比，核对全部 64 个字符，忽略字母大小写。校验值一致只说明文件与发布版本相符。来源不明、校验不符或系统报告恶意软件时，请停止安装。</p>
 </details>
 <details><summary>怎样检查更新？</summary><p>从 0.8.17 起，软件会在启动时和持续运行期间每隔 24 小时检查一次 GitHub 上的最新正式版。发现新版时，你可以查看更新或选择稍后提醒。检查时不会上传工程，也不会自动下载或安装。</p><p>打开「设置 → 软件更新」可以立即检查更新，也可以关闭自动检查。旧版入口为「工程 → 检查更新」。使用更早版本的用户请先从本页下载新版，手动升级一次。</p></details>
+<details><summary>画好以后，怎么照图组装？</summary><p>点「导出 → 组装手册」，选好文件夹。先按编号和数量分好零件，再跟着步骤图装。绿色标出本步要加的零件，灰色表示已经装好。连接处可看孔位和距离，螺丝按规格核对。手册能离线查看，也能打印成 A4 PDF。自动生成 PDF 需要 Chrome 或 Edge，缺少浏览器时可打开 HTML 手动打印。</p></details>
 <details><summary>怎样让 AI 助手操作画布？</summary><p>打开「设置 → MCP」，开启本机服务，把「复制接入说明」里的内容发给支持 MCP 的本机助手。核对六位请求码，确认配对后就能让助手搭架子、调尺寸、打孔和导出清单。批量编辑可一步撤销。</p><p>配对在重启后仍然有效。助手能读取当前工程，使用云端模型时可能会把内容发给模型。可随时关闭服务或取消配对。</p></details>
 <details><summary>怎样打开 .axisframe 工程和旧版备份？</summary><p>.axisframe 文件保留零件、尺寸、孔位和连接关系。安装桌面版后双击即可继续编辑，也可右键选择「打开方式 → AxisFrame 2.0」。Windows 便携版请在软件内点「打开」。</p><p>保留原来的 JSON 备份，在桌面版里点「打开」，选择备份并导入所需工程。检查连接和尺寸，再另存为 .axisframe 文件。</p></details>
 <details><summary>导出的图纸能直接加工吗？</summary><p>Excel 包含采购汇总、零件明细、孔位和板材尺寸图。加工前请核对模型缩放、孔心位置、孔径和加工余量。</p></details>
